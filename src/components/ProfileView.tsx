@@ -367,11 +367,11 @@ export function ProfileView({
                 <div>
                   <p className="text-xs text-slate-500">{t.helplineLabel}</p>
                   <p className="font-mono text-sm font-bold tabular-nums text-slate-900 mt-0.5">
-                    +91 40 2345 6789
+                    9491954341
                   </p>
                 </div>
                 <a
-                  href="tel:+914023456789"
+                  href="tel:9491954341"
                   className="min-h-[42px] px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Phone className="w-3.5 h-3.5" />

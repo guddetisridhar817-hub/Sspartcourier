@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import {
-  BellRing,
   CheckCircle2,
   ClipboardList,
   Home,
@@ -9,7 +8,6 @@ import {
   LogIn,
   ShieldCheck,
   User,
-  VolumeX,
 } from 'lucide-react';
 import {
   playBookingAlert,
@@ -27,6 +25,7 @@ import {
   ViewType,
 } from './types';
 import {
+  CUSTOMER_CARE_PHONE,
   INITIAL_ADDRESSES,
   INITIAL_BOOKINGS,
   INITIAL_PROFILE,
@@ -60,11 +59,26 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
+const BOOKINGS_CHANNEL_NAME = 'sspart_bookings_channel';
+
+function detectCareUrlParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    new URLSearchParams(window.location.search).get('care') ===
+    CUSTOMER_CARE_PHONE
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(() =>
     loadFromStorage<Language>(STORAGE_KEYS.lang, 'te')
   );
-  const [view, setView] = useState<ViewType>('customer');
+  const [view, setView] = useState<ViewType>(() =>
+    detectCareUrlParam() ? 'admin' : 'customer'
+  );
+  const [isCareAuthenticated, setIsCareAuthenticated] = useState<boolean>(() =>
+    detectCareUrlParam()
+  );
   const [bookings, setBookings] = useState<Booking[]>(() =>
     loadFromStorage<Booking[]>(STORAGE_KEYS.bookings, INITIAL_BOOKINGS)
   );
@@ -105,6 +119,75 @@ export default function App() {
       stopBookingAlert();
     };
   }, []);
+
+  // Ensure ringtone never plays outside the authenticated Customer Care panel
+  useEffect(() => {
+    if (view !== 'admin' || !isCareAuthenticated) {
+      stopBookingAlert();
+      setIsRinging(false);
+      setActiveAlertBooking(null);
+    }
+  }, [view, isCareAuthenticated]);
+
+  // Real-time cross-tab booking listener for the Customer Care panel (9491954341)
+  useEffect(() => {
+    const triggerCareRingIfAuthorized = (incoming: Booking) => {
+      if (view !== 'admin' || !isCareAuthenticated) return;
+      const svcName = lang === 'te' ? incoming.serviceTe : incoming.serviceEn;
+      setActiveAlertBooking(incoming);
+      setIsRinging(true);
+      playBookingAlert(
+        t.incomingAlertTitle,
+        `${svcName} · ${incoming.customer} (${incoming.address})`
+      );
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
+      channel.onmessage = (event) => {
+        const data = event.data as
+          | { type: 'NEW_BOOKING'; booking: Booking }
+          | { type: 'SYNC_BOOKINGS'; bookings: Booking[] }
+          | undefined;
+        if (!data) return;
+
+        if (data.type === 'NEW_BOOKING') {
+          setBookings((prev) => {
+            if (prev.some((b) => b.id === data.booking.id)) return prev;
+            return [data.booking, ...prev];
+          });
+          triggerCareRingIfAuthorized(data.booking);
+        } else if (data.type === 'SYNC_BOOKINGS') {
+          setBookings(data.bookings);
+        }
+      };
+    }
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key !== STORAGE_KEYS.bookings || !ev.newValue) return;
+      try {
+        const nextBookings = JSON.parse(ev.newValue) as Booking[];
+        setBookings((prev) => {
+          const newest = nextBookings.find(
+            (nb) => nb.status === 'pending' && !prev.some((pb) => pb.id === nb.id)
+          );
+          if (newest) {
+            triggerCareRingIfAuthorized(newest);
+          }
+          return nextBookings;
+        });
+      } catch {
+        // ignore invalid storage payload
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      channel?.close();
+    };
+  }, [view, isCareAuthenticated, lang, t.incomingAlertTitle]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -210,13 +293,29 @@ export default function App() {
     setView('my-bookings');
     showToast(t.bookingSuccessToast);
 
-    const svcName = lang === 'te' ? newBooking.serviceTe : newBooking.serviceEn;
-    setActiveAlertBooking(newBooking);
-    setIsRinging(true);
-    playBookingAlert(
-      t.incomingAlertTitle,
-      `${svcName} · ${newBooking.customer} (${newBooking.address})`
-    );
+    // Notify any open authenticated Customer Care tab (never rings on customer view)
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
+      channel.postMessage({ type: 'NEW_BOOKING', booking: newBooking });
+      channel.close();
+    }
+  };
+
+  const handleCareLogin = (pin: string): boolean => {
+    if (pin !== CUSTOMER_CARE_PHONE) return false;
+    setIsCareAuthenticated(true);
+    unlockAlertAudioAndNotifications().then((perm) => {
+      setAlertsReady(perm === 'granted' || perm === 'unsupported');
+    });
+    showToast(t.careLoginSuccessToast);
+    return true;
+  };
+
+  const handleCareLogout = () => {
+    stopBookingAlert();
+    setIsRinging(false);
+    setActiveAlertBooking(null);
+    setIsCareAuthenticated(false);
   };
 
   const handleStopRingtone = () => {
@@ -230,6 +329,7 @@ export default function App() {
   };
 
   const handleTestAlert = () => {
+    if (view !== 'admin' || !isCareAuthenticated) return;
     const sample =
       bookings.find((b) => b.status === 'pending') ?? bookings[0] ?? null;
     setActiveAlertBooking(sample);
@@ -241,9 +341,13 @@ export default function App() {
   };
 
   const handleUpdateStatus = (id: number, status: BookingStatus) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status } : b))
-    );
+    const updatedList = bookings.map((b) => (b.id === id ? { ...b, status } : b));
+    setBookings(updatedList);
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
+      channel.postMessage({ type: 'SYNC_BOOKINGS', bookings: updatedList });
+      channel.close();
+    }
     if (status === 'accepted' || status === 'completed' || status === 'cancelled') {
       stopBookingAlert();
       setIsRinging(false);
@@ -377,53 +481,6 @@ export default function App() {
 
         {/* Main Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
-          {isRinging && (
-            <div
-              role="alert"
-              className="mb-6 p-4 rounded-2xl bg-orange-50 border border-orange-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-                  <BellRing className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    {t.incomingAlertTitle}
-                  </p>
-                  <p className="text-xs text-slate-700 mt-0.5">
-                    {activeAlertBooking
-                      ? `${
-                          lang === 'te'
-                            ? activeAlertBooking.serviceTe
-                            : activeAlertBooking.serviceEn
-                        } · ${activeAlertBooking.customer} (${activeAlertBooking.address})`
-                      : t.ringingStatus}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {activeAlertBooking && activeAlertBooking.status === 'pending' && (
-                  <button
-                    type="button"
-                    onClick={() => handleUpdateStatus(activeAlertBooking.id, 'accepted')}
-                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
-                  >
-                    {t.acceptAndSilenceBtn}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleStopRingtone}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <VolumeX className="w-3.5 h-3.5" />
-                  <span>{t.stopRingtoneBtn}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
           {toastMessage && (
             <div
               role="status"
@@ -472,8 +529,12 @@ export default function App() {
             <AdminDashboardView
               lang={lang}
               bookings={bookings}
+              isCareAuthenticated={isCareAuthenticated}
               isRinging={isRinging}
+              activeAlertBooking={activeAlertBooking}
               alertsReady={alertsReady}
+              onCareLogin={handleCareLogin}
+              onCareLogout={handleCareLogout}
               onEnableAlerts={handleEnableAlerts}
               onTestAlert={handleTestAlert}
               onStopRingtone={handleStopRingtone}

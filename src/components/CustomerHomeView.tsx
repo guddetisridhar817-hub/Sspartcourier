@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  Headphones,
   Info,
   MapPin,
   Navigation,
   Package,
+  Phone,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -14,7 +16,11 @@ import {
   ServiceCategory,
   ServiceItem,
 } from '../types';
-import { SERVICES_LIST, TRANSLATIONS } from '../data/sspartData';
+import {
+  CUSTOMER_CARE_PHONE,
+  SERVICES_LIST,
+  TRANSLATIONS,
+} from '../data/sspartData';
 import { ServiceIcon } from './ServiceIcon';
 import { HyderabadRouteMap, RouteSelection } from './HyderabadRouteMap';
 import { SafetyPolicyCard } from './SafetyPolicyCard';
@@ -123,6 +129,31 @@ export function CustomerHomeView({
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
               {t.heroDesc}
             </p>
+
+            {/* Customer Care direct call banner directly under main hero headline */}
+            <div className="mt-4 p-3 sm:p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-white border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+                  <Headphones className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-600 font-semibold leading-snug">
+                    {t.heroCareSub}
+                  </p>
+                  <p className="text-sm font-bold text-blue-950 leading-snug">
+                    {t.heroCareTitle}
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={`tel:${CUSTOMER_CARE_PHONE}`}
+                className="min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0" />
+                <span>{CUSTOMER_CARE_PHONE}</span>
+              </a>
+            </div>
           </div>
 
           <div className="mt-6 space-y-3">
@@ -456,6 +487,31 @@ export function CustomerHomeView({
 
       {/* Courier Safety Policy & Restricted Items */}
       <SafetyPolicyCard lang={lang} />
+
+      {/* Customer Care Direct Helpline */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-slate-500">
+            {t.careDirectHelpLabel}
+          </p>
+          <p className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+            {t.careCallLabel}:{' '}
+            <span className="font-mono tabular-nums text-[#1D6FB8]">
+              {CUSTOMER_CARE_PHONE}
+            </span>
+          </p>
+        </div>
+
+        <a
+          href={`tel:${CUSTOMER_CARE_PHONE}`}
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+        >
+          <Phone className="w-4 h-4" />
+          <span>
+            {t.careCallLabel}: {CUSTOMER_CARE_PHONE}
+          </span>
+        </a>
+      </section>
     </div>
   );
 }

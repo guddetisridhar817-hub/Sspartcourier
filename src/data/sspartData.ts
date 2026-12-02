@@ -1,5 +1,7 @@
 import { Booking, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
 
+export const CUSTOMER_CARE_PHONE = '9491954341';
+
 export const HYDERABAD_LOCALITIES = [
   'Vanasthalipuram',
   'LB Nagar',
@@ -459,6 +461,33 @@ export const TRANSLATIONS: Record<
     homeTechSectionTitle: string;
     allTechniciansCardTitle: string;
     allTechniciansCardDesc: string;
+    careLoginTitle: string;
+    careLoginSub: string;
+    carePinPlaceholder: string;
+    careLoginBtn: string;
+    careLoginInvalid: string;
+    carePanelTitle: string;
+    careOnlineStatus: string;
+    careLogoutBtn: string;
+    careDirectHelpLabel: string;
+    careCallLabel: string;
+    careWaitingEmpty: string;
+    completedLeads: string;
+    careStatusNew: string;
+    careStatusAccepted: string;
+    careStatusCompleted: string;
+    careMarkCompletedBtn: string;
+    heroCareSub: string;
+    heroCareTitle: string;
+    carePhoneLabel: string;
+    careSendOtpBtn: string;
+    careUnauthorizedError: string;
+    careOtpSentInfo: string;
+    careOtpTestHint: string;
+    careEnterOtpLabel: string;
+    careVerifyLoginBtn: string;
+    careBackToPhoneBtn: string;
+    careLoginSuccessToast: string;
   }
 > = {
   te: {
@@ -468,7 +497,7 @@ export const TRANSLATIONS: Record<
     navHome: 'హోమ్',
     navBookings: 'నా బుకింగ్స్',
     navProfile: 'ప్రొఫైల్',
-    navAdmin: 'అడ్మిన్',
+    navAdmin: 'కేర్ లాగిన్',
     navLogin: 'లాగిన్',
     cityTag: 'హైదరాబాద్ · సేమ్-డే కొరియర్ & స్పాట్ డెలివరీ',
     heroTitle: 'సేమ్-డే కొరియర్ & నమ్మకమైన ఇంటి రిపేర్లు',
@@ -533,11 +562,11 @@ export const TRANSLATIONS: Record<
     adminDashboard: 'Sspart అడ్మిన్ & డెలివరీ డ్యాష్‌బోర్డ్',
     adminSub: 'హైదరాబాద్ లైవ్ సర్వీస్ లీడ్స్ & పార్సల్ డెలివరీ నిర్వహణ',
     backToCustomer: 'కస్టమర్ వ్యూకి వెళ్ళు',
-    totalLeads: 'మొత్తం ఆర్డర్లు / జాబ్స్',
-    pendingLeads: 'పెండింగ్ లీడ్స్',
-    acceptedJobs: 'యాక్సెప్ట్ అయినవి',
+    totalLeads: 'మొత్తం (Total)',
+    pendingLeads: 'పెండింగ్ (New)',
+    acceptedJobs: 'పనిలో ఉన్నవి (Accepted)',
     estimatedValue: 'మొత్తం అంచనా విలువ',
-    newBookings: 'వచ్చిన బుకింగ్స్ & డెలివరీ లీడ్స్',
+    newBookings: 'అన్ని బుకింగ్‌ల స్టేటస్',
     searchPlaceholder: 'కస్టమర్ పేరు, ఫోన్ లేదా ప్రాంతం వెతకండి...',
     customerLabel: 'కస్టమర్',
     addressLabel: 'అడ్రస్ / వివరాలు',
@@ -559,7 +588,7 @@ export const TRANSLATIONS: Record<
     cancelBtn: 'వద్దు',
     validationError: 'దయచేసి సరైన పేరు, 10-అంకెల ఫోన్ నంబర్ మరియు చిరునామా నమోదు చేయండి.',
     bookingSuccessToast:
-      'Sspart ద్వారా మీ బుకింగ్ విజయవంతంగా నమోదైంది! త్వరలో మన పార్టనర్ మిమ్మల్ని సంప్రదిస్తారు.',
+      'మీ బుకింగ్ విజయవంతమైంది! Sspart కస్టమర్ కేర్ (9491954341) కు సమాచారం పంపబడింది. త్వరలోనే మిమ్మల్ని సంప్రదిస్తారు.',
     statusUpdatedToast: 'బుకింగ్ స్థితి అప్‌డేట్ చేయబడింది.',
     phoneCopiedToast: 'ఫోన్ నంబర్ కాపీ చేయబడింది.',
     profileSavedToast: 'ప్రొఫైల్ వివరాలు సేవ్ చేయబడ్డాయి.',
@@ -657,6 +686,34 @@ export const TRANSLATIONS: Record<
     allTechniciansCardTitle: 'ఆల్ టెక్నీషియన్ సర్వీసెస్ (All Technicians)',
     allTechniciansCardDesc:
       'ఎలక్ట్రిషియన్, ప్లంబర్, ఏసీ మెకానిక్, కార్పెంటర్ & అన్ని రకాల హోమ్ రిపేర్ సర్వీసులు',
+    careLoginTitle: 'Sspart కస్టమర్ కేర్ లాగిన్',
+    careLoginSub: 'అధికారిక సిబ్బందికి మాత్రమే (OTP వెరిఫికేషన్ అవసరం)',
+    carePinPlaceholder: '9491954341 ఎంటర్ చేయండి',
+    careLoginBtn: 'డాష్‌బోర్డ్ ఓపెన్ చేయండి',
+    careLoginInvalid: 'తప్పు కస్టమర్ కేర్ నంబర్! దయచేసి 9491954341 ఎంటర్ చేయండి.',
+    carePanelTitle: 'కస్టమర్ కేర్ లైవ్ ప్యానెల్',
+    careOnlineStatus: 'ఆన్‌లైన్',
+    careLogoutBtn: 'కేర్ లాగౌట్',
+    careDirectHelpLabel: 'అత్యవసర బుకింగ్ లేదా సహాయం కోసం:',
+    careCallLabel: 'కస్టమర్ కేర్',
+    careWaitingEmpty: 'కొత్త బుకింగ్స్ కోసం వేచి చూస్తోంది... కస్టమర్ బుక్ చేయగానే ఇక్కడ రింగ్ అవుతుంది.',
+    completedLeads: 'పూర్తయినవి (Completed)',
+    careStatusNew: 'కొత్తది (New)',
+    careStatusAccepted: 'పనిలో ఉంది (Accepted)',
+    careStatusCompleted: 'పూర్తయింది (Completed)',
+    careMarkCompletedBtn: 'పూర్తి అయిందిగా మార్చు',
+    heroCareSub: 'కొరియర్, డెలివరీ & టెక్నీషియన్ సహాయం కోసం',
+    heroCareTitle: 'కస్టమర్ కేర్ సేవలు అందుబాటులో ఉన్నాయి',
+    carePhoneLabel: 'కస్టమర్ కేర్ మొబైల్ నంబర్',
+    careSendOtpBtn: 'OTP పంపండి (Send OTP)',
+    careUnauthorizedError:
+      'ఇది కస్టమర్ కేర్ నంబర్ కాదు! సాధారణ కస్టమర్‌లు ఇక్కడ లాగిన్ అవ్వడానికి అనుమతి లేదు.',
+    careOtpSentInfo: 'మీ కస్టమర్ కేర్ నంబర్‌కు OTP పంపబడింది:',
+    careOtpTestHint: 'మీ కస్టమర్ కేర్ OTP (SMS ప్రివ్యూ):',
+    careEnterOtpLabel: '4 అంకెల OTP ఎంటర్ చేయండి',
+    careVerifyLoginBtn: 'లాగిన్ నిర్ధారించండి (Verify & Login)',
+    careBackToPhoneBtn: 'నెంబర్ మార్చండి / వెనక్కి వెళ్ళండి',
+    careLoginSuccessToast: 'కస్టమర్ కేర్ లాగిన్ విజయవంతమైంది!',
   },
   en: {
     brand: 'Sspart',
@@ -665,7 +722,7 @@ export const TRANSLATIONS: Record<
     navHome: 'Home',
     navBookings: 'My Bookings',
     navProfile: 'Profile',
-    navAdmin: 'Admin',
+    navAdmin: 'Care Login',
     navLogin: 'Login',
     cityTag: 'Hyderabad · Same-Day Courier & Spot Delivery',
     heroTitle: 'Same-Day Courier & Trusted Home Repairs',
@@ -730,11 +787,11 @@ export const TRANSLATIONS: Record<
     adminDashboard: 'Sspart Admin & Delivery Dashboard',
     adminSub: 'Live Hyderabad home service leads and parcel dispatch queue',
     backToCustomer: 'Customer View',
-    totalLeads: 'Total Orders / Jobs',
-    pendingLeads: 'Pending Leads',
-    acceptedJobs: 'Accepted Active',
+    totalLeads: 'Total Bookings',
+    pendingLeads: 'Pending (New)',
+    acceptedJobs: 'Accepted',
     estimatedValue: 'Est. Lead Value',
-    newBookings: 'Incoming Bookings & Deliveries',
+    newBookings: 'All Bookings Status',
     searchPlaceholder: 'Search by customer, phone, or locality...',
     customerLabel: 'Customer',
     addressLabel: 'Address / Details',
@@ -756,7 +813,8 @@ export const TRANSLATIONS: Record<
     confirmBookingBtn: 'Confirm Booking',
     cancelBtn: 'Cancel',
     validationError: 'Please enter your name, a valid 10-digit mobile number, and full address.',
-    bookingSuccessToast: 'Booking confirmed via Sspart! Our partner will contact you shortly.',
+    bookingSuccessToast:
+      'Booking confirmed! Details sent to Sspart Customer Care (9491954341). Our team will reach out shortly.',
     statusUpdatedToast: 'Booking status updated.',
     phoneCopiedToast: 'Phone number copied to clipboard.',
     profileSavedToast: 'Profile details updated.',
@@ -854,5 +912,33 @@ export const TRANSLATIONS: Record<
     allTechniciansCardTitle: 'All Technician Services',
     allTechniciansCardDesc:
       'Electrician, plumber, AC mechanic, carpenter & all home repair services',
+    careLoginTitle: 'Sspart Customer Care Login',
+    careLoginSub: 'Authorized staff only (OTP verification required)',
+    carePinPlaceholder: 'Enter 9491954341',
+    careLoginBtn: 'Open Care Dashboard',
+    careLoginInvalid: 'Incorrect Customer Care number. Please enter 9491954341.',
+    carePanelTitle: 'Customer Care Live Panel',
+    careOnlineStatus: 'Online',
+    careLogoutBtn: 'Care Log Out',
+    careDirectHelpLabel: 'For urgent bookings or immediate assistance:',
+    careCallLabel: 'Customer Care',
+    careWaitingEmpty: 'Waiting for incoming bookings... Alerts will ring here when a customer books.',
+    completedLeads: 'Completed',
+    careStatusNew: 'New',
+    careStatusAccepted: 'Accepted',
+    careStatusCompleted: 'Completed',
+    careMarkCompletedBtn: 'Mark Completed',
+    heroCareSub: 'For courier, delivery & technician assistance',
+    heroCareTitle: 'Customer Care Support Available',
+    carePhoneLabel: 'Customer Care Mobile Number',
+    careSendOtpBtn: 'Send Care OTP',
+    careUnauthorizedError:
+      'Not an official Customer Care number. Regular customers cannot sign in here.',
+    careOtpSentInfo: 'OTP sent to your Care number:',
+    careOtpTestHint: 'Your Care OTP (SMS preview):',
+    careEnterOtpLabel: 'Enter 4-Digit OTP',
+    careVerifyLoginBtn: 'Verify & Open Dashboard',
+    careBackToPhoneBtn: 'Change Number / Go Back',
+    careLoginSuccessToast: 'Customer Care login verified!',
   },
 };
