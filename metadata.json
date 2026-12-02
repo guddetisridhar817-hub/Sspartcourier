@@ -1,0 +1,6 @@
+{
+  "name": "Sspart — Home Services & Courier",
+  "description": "Bilingual Telugu & English hyperlocal home services (Electrician, Plumber, AC Repair, Carpenter, Washing Machine) and same-day courier delivery in Hyderabad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

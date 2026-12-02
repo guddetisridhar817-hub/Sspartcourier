@@ -1,0 +1,858 @@
+import { Booking, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
+
+export const HYDERABAD_LOCALITIES = [
+  'Vanasthalipuram',
+  'LB Nagar',
+  'Ameerpet',
+  'Dilsukhnagar',
+  'Madhapur',
+  'Kukatpally',
+  'Secunderabad',
+  'Gachibowli',
+  'Uppal',
+  'Jubilee Hills',
+  'Banjara Hills',
+  'Miyapur',
+];
+
+export const HYDERABAD_CENTER = { lat: 17.385, lng: 78.4867 };
+
+export const HYDERABAD_LOCALITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  Vanasthalipuram: { lat: 17.3292, lng: 78.5567 },
+  'LB Nagar': { lat: 17.3457, lng: 78.5522 },
+  Ameerpet: { lat: 17.4375, lng: 78.4482 },
+  Dilsukhnagar: { lat: 17.3688, lng: 78.5247 },
+  Madhapur: { lat: 17.4483, lng: 78.3915 },
+  Kukatpally: { lat: 17.4948, lng: 78.3996 },
+  Secunderabad: { lat: 17.4399, lng: 78.4983 },
+  Gachibowli: { lat: 17.4401, lng: 78.3489 },
+  Uppal: { lat: 17.4018, lng: 78.5602 },
+  'Jubilee Hills': { lat: 17.4326, lng: 78.4071 },
+  'Banjara Hills': { lat: 17.4156, lng: 78.4347 },
+  Miyapur: { lat: 17.4968, lng: 78.3614 },
+};
+
+export const TIME_SLOTS = [
+  { id: 'now', te: 'వెంటనే (60 నిమిషాల్లో)', en: 'Express (Within 60 mins)' },
+  { id: 'morning', te: 'ఉదయం (9:00 AM – 12:00 PM)', en: 'Morning (9:00 AM – 12:00 PM)' },
+  { id: 'afternoon', te: 'మధ్యాహ్నం (12:00 PM – 4:00 PM)', en: 'Afternoon (12:00 PM – 4:00 PM)' },
+  { id: 'evening', te: 'సాయంత్రం (4:00 PM – 8:00 PM)', en: 'Evening (4:00 PM – 8:00 PM)' },
+];
+
+export const SERVICES_LIST: ServiceItem[] = [
+  {
+    id: 'courier',
+    te: 'కొరియర్ & పార్సల్ డెలివరీ',
+    en: 'Courier & Parcel Delivery',
+    descTe: 'హైదరాబాద్ అంతటా సేమ్-డే పికప్ & డోర్-టు-డోర్ డెలివరీ',
+    descEn: 'Same-day point-to-point pickup & drop across Hyderabad',
+    etaTe: '30 నిమిషాల్లో పికప్',
+    etaEn: 'Pickup in 30 mins',
+    type: 'courier',
+  },
+  {
+    id: 'elec',
+    te: 'ఎలక్ట్రీషియన్',
+    en: 'Electrician',
+    descTe: 'స్విచ్ బోర్డులు, ఫ్యాన్, వైరింగ్ & ఎంసీబీ రిపేర్లు',
+    descEn: 'Switchboards, ceiling fans, wiring & MCB repairs',
+    etaTe: '45–60 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 45–60 mins',
+    type: 'service',
+  },
+  {
+    id: 'plumb',
+    te: 'ప్లంబర్',
+    en: 'Plumber',
+    descTe: 'ట్యాప్ లీకేజ్, పైప్ ఫిట్టింగ్, బాత్రూమ్ & సింక్ పనులు',
+    descEn: 'Tap leaks, pipe fittings, bathroom & sink repairs',
+    etaTe: '45–60 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 45–60 mins',
+    type: 'service',
+  },
+  {
+    id: 'ac',
+    te: 'ఏసీ రిపేర్ & సర్వీస్',
+    en: 'AC Repair & Service',
+    descTe: 'స్ప్లిట్/విండో ఏసీ జెట్ సర్వీస్, గ్యాస్ చెక్ & ఇన్‌స్టాలేషన్',
+    descEn: 'Split/Window AC foam jet service, gas check & installation',
+    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
+    etaEn: 'Same-day technician visit',
+    type: 'service',
+  },
+  {
+    id: 'carp',
+    te: 'కార్పెంటర్',
+    en: 'Carpenter',
+    descTe: 'తలుపు తాళాలు, కీలు, ఫర్నిచర్ & కబోర్డ్ రిపేర్లు',
+    descEn: 'Door locks, hinges, furniture assembly & cupboard repairs',
+    etaTe: 'అదే రోజు విజిట్',
+    etaEn: 'Same-day visit',
+    type: 'service',
+  },
+  {
+    id: 'wash',
+    te: 'వాషింగ్ మెషీన్ రిపేర్',
+    en: 'Washing Machine Repair',
+    descTe: 'టాప్ లోడ్ & ఫ్రంట్ లోడ్ డ్రమ్, డ్రైన్ & మోటార్ సర్వీస్',
+    descEn: 'Top-load & front-load drum, drain & motor diagnostics',
+    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
+    etaEn: 'Same-day technician visit',
+    type: 'service',
+  },
+  {
+    id: 'physio',
+    te: 'ఫిజియోథెరపీ డాక్టర్ (Physiotherapy Doctor)',
+    en: 'Physiotherapy Doctor',
+    descTe: 'ఇంటి వద్దకే వచ్చి ఫిజియోథెరపీ చికిత్స అందించే నిపుణులు',
+    descEn: 'Home-visit physiotherapy specialists for pain relief and rehabilitation',
+    etaTe: 'అదే రోజు హోమ్ విజిట్',
+    etaEn: 'Same-day home visit',
+    type: 'service',
+  },
+  {
+    id: 'beauty',
+    te: 'బ్యూటిషన్ & హెయిర్ సెలూన్ బాయ్ (Beauty & Salon)',
+    en: 'Beauty & Salon Services',
+    descTe: 'ఇంటి వద్దే బ్యూటీ మరియు హెయిర్ కేర్ సర్వీసులు',
+    descEn: 'Doorstep beauty, grooming, and hair salon services',
+    etaTe: '60 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 60 mins',
+    type: 'service',
+  },
+  {
+    id: 'dryclean',
+    te: 'డ్రై క్లీనింగ్ టెక్నీషియన్ (Dry Cleaning Service)',
+    en: 'Dry Cleaning Service',
+    descTe: 'బట్టల డ్రై క్లీనింగ్ పికప్ మరియు డెలివరీ',
+    descEn: 'Garment dry cleaning pickup and doorstep delivery',
+    etaTe: '30 నిమిషాల్లో పికప్',
+    etaEn: 'Pickup in 30 mins',
+    type: 'service',
+  },
+  {
+    id: 'tuition',
+    te: 'ట్యూషన్ టీచర్ (Home Tuition Teacher)',
+    en: 'Home Tuition Teacher',
+    descTe: 'విద్యార్థుల కోసం గృహ ఆధారిత ట్యూషన్ సేవలు',
+    descEn: 'Personalized home-based tuition teachers for school students',
+    etaTe: 'అదే రోజు డెమో విజిట్',
+    etaEn: 'Same-day demo visit',
+    type: 'service',
+  },
+  {
+    id: 'carwash',
+    te: 'కార్ వాషింగ్ బాయ్ (Car Washing Service)',
+    en: 'Car Washing Service',
+    descTe: 'ఇంటి వద్దే కార్ వాషింగ్ మరియు క్లీనింగ్',
+    descEn: 'Doorstep car washing, foam wash, and interior cleaning',
+    etaTe: '45–60 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 45–60 mins',
+    type: 'service',
+  },
+  {
+    id: 'earthmoving',
+    te: 'ఎర్త్ మూవింగ్ టెక్నీషియన్ (Earth Moving Machinery)',
+    en: 'Earth Moving Machinery',
+    descTe: 'జెసిబి మరియు ఇతర ఎర్త్ మూవింగ్ వెహికల్స్ సేవలు',
+    descEn: 'JCB and heavy earth-moving machinery operators and site support',
+    etaTe: 'అదే రోజు సైట్ విజిట్',
+    etaEn: 'Same-day site dispatch',
+    type: 'service',
+  },
+  {
+    id: 'welding',
+    te: 'వెల్డింగ్ మాన్ (Welding Technician)',
+    en: 'Welding Technician',
+    descTe: 'ఇంటి వద్దే వెల్డింగ్ మరియు ఫ్యాబ్రికేషన్ పనులు',
+    descEn: 'On-site gate, grill welding, and custom fabrication repairs',
+    etaTe: '60 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 60 mins',
+    type: 'service',
+  },
+  {
+    id: 'carmech',
+    te: 'కార్ మెకానిక్ (Car Mechanic)',
+    en: 'Car Mechanic',
+    descTe: 'ఎమర్జెన్సీ కార్ రిపేర్ మరియు ఆన్-సైట్ సర్వీసెస్',
+    descEn: 'Emergency car breakdown repair and on-site diagnostics',
+    etaTe: '30–45 నిమిషాల్లో విజిట్',
+    etaEn: 'Visit in 30–45 mins',
+    type: 'service',
+  },
+  {
+    id: 'cctv',
+    te: 'సీసీ కెమెరా టెక్నీషియన్ (CCTV Camera Technician)',
+    en: 'CCTV Camera Technician',
+    descTe: 'సీసీ కెమెరాల ఇన్‌స్టాలేషన్ మరియు రిపేర్',
+    descEn: 'CCTV camera installation, DVR configuration, and repair',
+    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
+    etaEn: 'Same-day technician visit',
+    type: 'service',
+  },
+  {
+    id: 'driver',
+    te: 'టెంపరరీ / ఆన్-డిమాండ్ డ్రైవర్ (Temporary Driver)',
+    en: 'Temporary Driver',
+    descTe: 'మీ కార్ డ్రైవింగ్ కోసం అనుభవజ్ఞులైన డ్రైవర్లు',
+    descEn: 'Experienced temporary and on-demand drivers for your car',
+    etaTe: '30–45 నిమిషాల్లో రిపోర్ట్',
+    etaEn: 'Arrival in 30–45 mins',
+    type: 'service',
+  },
+];
+
+export const INITIAL_BOOKINGS: Booking[] = [
+  {
+    id: 1001,
+    serviceId: 'elec',
+    serviceTe: 'ఎలక్ట్రీషియన్',
+    serviceEn: 'Electrician',
+    customer: 'రమేష్ / Ramesh',
+    phone: '9876543210',
+    address: 'Plot 14, Phase 2, Vanasthalipuram, Hyderabad',
+    estimatedAmount: 199,
+    timeSlot: 'now',
+    notes: 'Main MCB tripping intermittently',
+    type: 'service',
+    status: 'pending',
+    createdAt: 'Today, 09:15 AM',
+  },
+  {
+    id: 1002,
+    serviceId: 'courier',
+    serviceTe: 'కొరియర్ & పార్సల్ డెలివరీ',
+    serviceEn: 'Courier & Parcel Delivery',
+    customer: 'కిరణ్ / Kiran',
+    phone: '9123456789',
+    address: 'LB Nagar to Ameerpet (5 km)',
+    pickupLocality: 'LB Nagar',
+    dropLocality: 'Ameerpet',
+    distanceKm: 5,
+    estimatedAmount: 50,
+    timeSlot: 'now',
+    notes: 'Document envelope — handle dry',
+    type: 'courier',
+    status: 'accepted',
+    createdAt: 'Today, 08:40 AM',
+  },
+];
+
+export const INITIAL_ADDRESSES: SavedAddress[] = [
+  {
+    id: 'addr-1',
+    labelTe: 'ఇల్లు',
+    labelEn: 'Home',
+    locality: 'Vanasthalipuram',
+    details: 'Flat 204, Sri Sai Residency, NGOs Colony, Vanasthalipuram',
+  },
+  {
+    id: 'addr-2',
+    labelTe: 'ఆఫీస్',
+    labelEn: 'Office',
+    locality: 'Ameerpet',
+    details: '3rd Floor, Maitrivanam Complex Road, Ameerpet',
+  },
+];
+
+export const INITIAL_PROFILE: UserProfile = {
+  name: 'శ్రీధర్ / Sridhar',
+  phone: '9876543210',
+  defaultLocality: 'Vanasthalipuram',
+};
+
+export function calculateCourierFare(distanceKm: number): number {
+  const cleanKm = Math.max(1, Math.round(distanceKm));
+  if (cleanKm <= 3) return 30;
+  return 30 + (cleanKm - 3) * 10;
+}
+
+export const TRANSLATIONS: Record<
+  Language,
+  {
+    brand: string;
+    subtitle: string;
+    langToggle: string;
+    navHome: string;
+    navBookings: string;
+    navProfile: string;
+    navAdmin: string;
+    navLogin: string;
+    cityTag: string;
+    heroTitle: string;
+    heroDesc: string;
+    homeServiceRuleTitle: string;
+    homeServiceRuleDesc: string;
+    courierRuleTitle: string;
+    courierRuleDesc: string;
+    noteBannerPrefix: string;
+    noteBannerBody: string;
+    availableServices: string;
+    filterAll: string;
+    filterServices: string;
+    filterCourier: string;
+    regChargeLabel: string;
+    courierLabel: string;
+    bookNow: string;
+    estimatorTitle: string;
+    estimatorSub: string;
+    distanceLabel: string;
+    estimatedFareLabel: string;
+    fareFormulaNote: string;
+    bookCourierAt: string;
+    bookingsHistory: string;
+    bookingsSub: string;
+    noBookingsTitle: string;
+    noBookingsDesc: string;
+    exploreServices: string;
+    statusAll: string;
+    statusPending: string;
+    statusAccepted: string;
+    statusCompleted: string;
+    statusCancelled: string;
+    cancelBooking: string;
+    rebookService: string;
+    phoneLabel: string;
+    timeSlotLabel: string;
+    regFeeTag: string;
+    courierFareTag: string;
+    profileHeader: string;
+    editProfile: string;
+    saveProfile: string;
+    savedAddresses: string;
+    addAddress: string;
+    addressLabelInput: string;
+    localityInput: string;
+    fullAddressInput: string;
+    saveAddressBtn: string;
+    removeBtn: string;
+    supportHelp: string;
+    supportDesc: string;
+    helplineLabel: string;
+    faq1Q: string;
+    faq1A: string;
+    faq2Q: string;
+    faq2A: string;
+    techAdminMode: string;
+    techAdminDesc: string;
+    adminDashboard: string;
+    adminSub: string;
+    backToCustomer: string;
+    totalLeads: string;
+    pendingLeads: string;
+    acceptedJobs: string;
+    estimatedValue: string;
+    newBookings: string;
+    searchPlaceholder: string;
+    customerLabel: string;
+    addressLabel: string;
+    acceptBtn: string;
+    completeBtn: string;
+    callBtn: string;
+    copyPhone: string;
+    bookingModalTitle: string;
+    pickupLocality: string;
+    dropLocality: string;
+    fullNameLabel: string;
+    mobileNumberLabel: string;
+    serviceAddressLabel: string;
+    quickFillAddress: string;
+    notesLabel: string;
+    notesPlaceholder: string;
+    inspectionNotice: string;
+    confirmBookingBtn: string;
+    cancelBtn: string;
+    validationError: string;
+    bookingSuccessToast: string;
+    statusUpdatedToast: string;
+    phoneCopiedToast: string;
+    profileSavedToast: string;
+    addressSavedToast: string;
+    hyderabadMapTitle: string;
+    hyderabadMapSub: string;
+    useLiveLocation: string;
+    locatingLabel: string;
+    locationDeniedError: string;
+    pinPickupMode: string;
+    pinDropMode: string;
+    pickupPointLabel: string;
+    dropPointLabel: string;
+    liveGpsLabel: string;
+    mapPinLabel: string;
+    tapMapHint: string;
+    routeDistanceLabel: string;
+    routeDurationLabel: string;
+    calculatingRoute: string;
+    routeError: string;
+    mapsUnavailable: string;
+    dropAddressPlaceholder: string;
+    showRouteTrackingBtn: string;
+    gpsCapturedLabel: string;
+    invalidDropAddress: string;
+    searchingAddress: string;
+    liveTrackingActive: string;
+    stopTracking: string;
+    incomingAlertTitle: string;
+    incomingAlertBody: string;
+    stopRingtoneBtn: string;
+    acceptAndSilenceBtn: string;
+    enableAlertsBtn: string;
+    alertsEnabledLabel: string;
+    testAlertBtn: string;
+    ringingStatus: string;
+    loginTitle: string;
+    loginSub: string;
+    loginPhoneLabel: string;
+    loginPhonePlaceholder: string;
+    sendOtpBtn: string;
+    invalidPhoneMsg: string;
+    otpSentNotice: string;
+    enterOtpLabel: string;
+    otpPlaceholder: string;
+    verifyOtpBtn: string;
+    wrongOtpMsg: string;
+    changeNumberBtn: string;
+    resendOtpBtn: string;
+    loginSuccessTitle: string;
+    loginRedirectingMsg: string;
+    welcomeAppToast: string;
+    loggedInAccountLabel: string;
+    logoutBtn: string;
+    loggedOutToast: string;
+    notSignedInLabel: string;
+    signInWithOtpBtn: string;
+    sspartServicesTitle: string;
+    deliveryCourierSectionTitle: string;
+    courierBookingCardTitle: string;
+    courierBookingCardDesc: string;
+    deliveryTrackingCardTitle: string;
+    deliveryTrackingCardDesc: string;
+    technicianSectionTitle: string;
+    elecPlumbCardTitle: string;
+    elecPlumbCardDesc: string;
+    otherTechCardTitle: string;
+    otherTechCardDesc: string;
+    serviceSelectedToastSuffix: string;
+    spotDeliveryHubTitle: string;
+    instantBookingKicker: string;
+    serviceTypeLabel: string;
+    spotDeliveryOption: string;
+    standardCourierOption: string;
+    pickupGpsFieldLabel: string;
+    dropAddressFieldLabel: string;
+    spotDropPlaceholder: string;
+    bookAndShowRouteBtn: string;
+    gpsAutoSetLabel: string;
+    safetyPolicyTitle: string;
+    safetyPolicyKicker: string;
+    restrictedItemsHeading: string;
+    verifiedAtPickupNote: string;
+    restrictedCashTitle: string;
+    restrictedCashDesc: string;
+    restrictedAlcoholTitle: string;
+    restrictedAlcoholDesc: string;
+    restrictedHazardousTitle: string;
+    restrictedHazardousDesc: string;
+    sspartCourierServicesTitle: string;
+    spotDeliveryCardTitle: string;
+    spotDeliveryCardDesc: string;
+    homeTechSectionTitle: string;
+    allTechniciansCardTitle: string;
+    allTechniciansCardDesc: string;
+  }
+> = {
+  te: {
+    brand: 'Sspart',
+    subtitle: 'కొరియర్ & హోమ్ సర్వీసెస్',
+    langToggle: 'English',
+    navHome: 'హోమ్',
+    navBookings: 'నా బుకింగ్స్',
+    navProfile: 'ప్రొఫైల్',
+    navAdmin: 'అడ్మిన్',
+    navLogin: 'లాగిన్',
+    cityTag: 'హైదరాబాద్ · సేమ్-డే కొరియర్ & స్పాట్ డెలివరీ',
+    heroTitle: 'సేమ్-డే కొరియర్ & నమ్మకమైన ఇంటి రిపేర్లు',
+    heroDesc:
+      'హైదరాబాద్ అంతటా వేగవంతమైన కొరియర్, స్పాట్ పార్సల్ డెలివరీ మరియు మీ ఇంటి వద్దే నమ్మకమైన హోమ్ టెక్నీషియన్ సేవలు. ముందే స్పష్టమైన ధరలు.',
+    homeServiceRuleTitle: 'హోమ్ సర్వీస్ రిజిస్ట్రేషన్',
+    homeServiceRuleDesc: '₹199 మాత్రమే · టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు',
+    courierRuleTitle: 'కొరియర్ & పార్సల్ రేట్లు',
+    courierRuleDesc: 'మినిమం 3 కి.మీ: ₹30 · అదనపు ప్రతి కి.మీకు ₹10 మాత్రమే',
+    noteBannerPrefix: 'గమనిక:',
+    noteBannerBody:
+      'కొరియర్‌కు మినిమం 3 కి.మీ: ₹30, అదనపు కి.మీకు: ₹10. హోమ్ సర్వీస్‌లకు రిజిస్ట్రేషన్ చార్జ్ ₹199 మాత్రమే (టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు).',
+    availableServices: 'Sspart సర్వీసులు & కొరియర్',
+    filterAll: 'అన్నీ (16)',
+    filterServices: 'హోమ్ & ప్రొఫెషనల్ సర్వీసులు',
+    filterCourier: 'కొరియర్',
+    regChargeLabel: 'రిజిస్ట్రేషన్: ₹199',
+    courierLabel: 'మినిమం 3 కి.మీ: ₹30 + ₹10/కి.మీ',
+    bookNow: 'బుక్ చేయండి',
+    estimatorTitle: 'తక్షణ కొరియర్ ధర అంచనా',
+    estimatorSub: 'పికప్ నుండి డ్రాప్ దూరాన్ని ఎంచుకుని ధరను ముందే తెలుసుకోండి',
+    distanceLabel: 'అంచనా దూరం',
+    estimatedFareLabel: 'అంచనా కొరియర్ చార్జ్',
+    fareFormulaNote: 'మొదటి 3 కి.మీ ₹30 + అదనపు కి.మీ × ₹10',
+    bookCourierAt: 'ఈ ధరతో కొరియర్ బుక్ చేయండి',
+    bookingsHistory: 'మీ బుకింగ్స్ హిస్టరీ',
+    bookingsSub: 'మీ హోమ్ సర్వీస్ మరియు కొరియర్ ఆర్డర్ల స్థితిని ఇక్కడ చూడండి',
+    noBookingsTitle: 'ఈ విభాగంలో బుకింగ్స్ లేవు',
+    noBookingsDesc: 'మీకు కావాల్సిన హోమ్ సర్వీస్ లేదా కొరియర్‌ను తక్షణమే బుక్ చేయండి.',
+    exploreServices: 'సర్వీసులు చూడండి',
+    statusAll: 'అన్నీ',
+    statusPending: 'పెండింగ్',
+    statusAccepted: 'యాక్సెప్ట్ అయింది',
+    statusCompleted: 'పూర్తయింది',
+    statusCancelled: 'రద్దు చేయబడింది',
+    cancelBooking: 'రద్దు చేయి',
+    rebookService: 'మళ్ళీ బుక్ చేయి',
+    phoneLabel: 'ఫోన్',
+    timeSlotLabel: 'సమయం',
+    regFeeTag: 'రిజిస్ట్రేషన్ ఫీజు',
+    courierFareTag: 'అంచనా కొరియర్ ఫీజు',
+    profileHeader: 'Sspart వినియోగదారుడి ప్రొఫైల్',
+    editProfile: 'వివరాలు మార్చు',
+    saveProfile: 'సేవ్ చేయి',
+    savedAddresses: 'సేవ్ చేసిన చిరునామాలు',
+    addAddress: 'కొత్త అడ్రస్ జోడించు',
+    addressLabelInput: 'పేరు (ఉదా: ఇల్లు / ఆఫీస్)',
+    localityInput: 'హైదరాబాద్ ప్రాంతం',
+    fullAddressInput: 'పూర్తి చిరునామా (ఇంటి నం., వీధి, ల్యాండ్‌మార్క్)',
+    saveAddressBtn: 'చిరునామా సేవ్ చేయి',
+    removeBtn: 'తొలగించు',
+    supportHelp: 'కస్టమర్ సపోర్ట్ & హెల్ప్',
+    supportDesc: 'బుకింగ్స్ లేదా ధరలపై సందేహాల కోసం హైదరాబాద్ హెల్ప్‌లైన్',
+    helplineLabel: 'హెల్ప్‌లైన్ (ఉదయం 7 – రాత్రి 10)',
+    faq1Q: '₹199 రిజిస్ట్రేషన్ చార్జ్ ఎందుకు?',
+    faq1A:
+      'టెక్నీషియన్ మీ ఇంటికి వచ్చి సమస్యను పరిశీలించడానికి ఇది విజిట్ ఫీజు. పని ఖర్చును తనిఖీ తర్వాతే చెప్తారు.',
+    faq2Q: 'కొరియర్ డెలివరీ ఎంత సమయంలో పూర్తవుతుంది?',
+    faq2A: 'హైదరాబాద్ నగరంలో పికప్ చేసిన అదే రోజు (2–4 గంటల్లో) డెలివరీ చేయబడుతుంది.',
+    techAdminMode: 'పార్టనర్ / అడ్మిన్ మోడ్',
+    techAdminDesc: 'వచ్చిన కొత్త ఆర్డర్లను యాక్సెప్ట్ చేయడానికి అడ్మిన్ డ్యాష్‌బోర్డ్‌కు వెళ్ళండి',
+    adminDashboard: 'Sspart అడ్మిన్ & డెలివరీ డ్యాష్‌బోర్డ్',
+    adminSub: 'హైదరాబాద్ లైవ్ సర్వీస్ లీడ్స్ & పార్సల్ డెలివరీ నిర్వహణ',
+    backToCustomer: 'కస్టమర్ వ్యూకి వెళ్ళు',
+    totalLeads: 'మొత్తం ఆర్డర్లు / జాబ్స్',
+    pendingLeads: 'పెండింగ్ లీడ్స్',
+    acceptedJobs: 'యాక్సెప్ట్ అయినవి',
+    estimatedValue: 'మొత్తం అంచనా విలువ',
+    newBookings: 'వచ్చిన బుకింగ్స్ & డెలివరీ లీడ్స్',
+    searchPlaceholder: 'కస్టమర్ పేరు, ఫోన్ లేదా ప్రాంతం వెతకండి...',
+    customerLabel: 'కస్టమర్',
+    addressLabel: 'అడ్రస్ / వివరాలు',
+    acceptBtn: 'యాక్సెప్ట్ చేయి',
+    completeBtn: 'పూర్తయిందని గుర్తించు',
+    callBtn: 'కాల్ చేయి',
+    copyPhone: 'నంబర్ కాపీ',
+    bookingModalTitle: 'బుకింగ్ వివరాలు నమోదు చేయండి',
+    pickupLocality: 'పికప్ ప్రాంతం (హైదరాబాద్)',
+    dropLocality: 'డ్రాప్ ప్రాంతం (హైదరాబాద్)',
+    fullNameLabel: 'మీ పూర్తి పేరు',
+    mobileNumberLabel: '10-అంకెల మొబైల్ నంబర్',
+    serviceAddressLabel: 'ఇంటి చిరునామా / ల్యాండ్‌మార్క్',
+    quickFillAddress: 'సేవ్ చేసిన చిరునామా ఎంచుకోండి:',
+    notesLabel: 'అదనపు వివరాలు (ఐచ్ఛికం)',
+    notesPlaceholder: 'సమస్య లేదా పార్సల్ వివరాలు వ్రాయండి...',
+    inspectionNotice: 'టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు. ఇప్పుడే ఆన్‌లైన్ పేమెంట్ అవసరం లేదు.',
+    confirmBookingBtn: 'బుకింగ్ ఖరారు చేయి',
+    cancelBtn: 'వద్దు',
+    validationError: 'దయచేసి సరైన పేరు, 10-అంకెల ఫోన్ నంబర్ మరియు చిరునామా నమోదు చేయండి.',
+    bookingSuccessToast:
+      'Sspart ద్వారా మీ బుకింగ్ విజయవంతంగా నమోదైంది! త్వరలో మన పార్టనర్ మిమ్మల్ని సంప్రదిస్తారు.',
+    statusUpdatedToast: 'బుకింగ్ స్థితి అప్‌డేట్ చేయబడింది.',
+    phoneCopiedToast: 'ఫోన్ నంబర్ కాపీ చేయబడింది.',
+    profileSavedToast: 'ప్రొఫైల్ వివరాలు సేవ్ చేయబడ్డాయి.',
+    addressSavedToast: 'కొత్త చిరునామా సేవ్ చేయబడింది.',
+    hyderabadMapTitle: 'హైదరాబాద్ లైవ్ పికప్ & డ్రాప్ రూట్ మ్యాప్',
+    hyderabadMapSub:
+      'మీ లైవ్ లొకేషన్ లేదా మ్యాప్‌పై క్లిక్ చేసి పికప్ మరియు డ్రాప్ పాయింట్లను ఎంచుకోండి',
+    useLiveLocation: 'నా లైవ్ లొకేషన్ తీసుకోండి',
+    locatingLabel: 'లొకేషన్ వెతుకుతోంది...',
+    locationDeniedError: 'లొకేషన్ యాక్సెస్ అనుమతించబడలేదు. మ్యాప్ లేదా ప్రాంతాన్ని ఎంచుకోండి.',
+    pinPickupMode: 'పికప్ పిన్',
+    pinDropMode: 'డ్రాప్ పిన్',
+    pickupPointLabel: 'పికప్ లొకేషన్',
+    dropPointLabel: 'డ్రాప్ లొకేషన్',
+    liveGpsLabel: 'మీ లైవ్ లొకేషన్',
+    mapPinLabel: 'మ్యాప్ పిన్',
+    tapMapHint: 'పిన్ ఉంచడానికి హైదరాబాద్ మ్యాప్‌పై ఎక్కడైనా క్లిక్ చేయండి',
+    routeDistanceLabel: 'డ్రైవింగ్ దూరం',
+    routeDurationLabel: 'అంచనా సమయం',
+    calculatingRoute: 'రూట్ లెక్కిస్తోంది...',
+    routeError: 'రూట్ లోడ్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    mapsUnavailable: 'మ్యాప్ లోడ్ చేయడానికి నెట్‌వర్క్ లేదా API కీ తనిఖీ చేయండి.',
+    dropAddressPlaceholder: 'డ్రాప్ అడ్రస్ ఎంటర్ చేయండి (ఉదా: LB Nagar, Hyderabad)',
+    showRouteTrackingBtn: 'రూట్ మరియు లైవ్ ట్రాకింగ్ చూపించు',
+    gpsCapturedLabel: 'ప్రస్తుత లైవ్ లొకేషన్ (GPS Captured)',
+    invalidDropAddress: 'దయచేసి సరైన డ్రాప్ అడ్రస్ ఇవ్వండి.',
+    searchingAddress: 'అడ్రస్ వెతుకుతోంది...',
+    liveTrackingActive: 'లైవ్ ట్రాకింగ్ సక్రియంగా ఉంది',
+    stopTracking: 'ట్రాకింగ్ ఆపండి',
+    incomingAlertTitle: 'కొత్త బుకింగ్ వచ్చింది! (New Booking)',
+    incomingAlertBody: 'కస్టమర్ నుండి పార్సల్/సర్వీస్ బుకింగ్ వచ్చింది.',
+    stopRingtoneBtn: 'రింగ్‌టోన్ ఆపండి',
+    acceptAndSilenceBtn: 'యాక్సెప్ట్ చేసి ఆపండి',
+    enableAlertsBtn: 'సౌండ్ & నోటిఫికేషన్లు ఆన్ చేయి',
+    alertsEnabledLabel: 'అలర్ట్‌లు సిద్ధంగా ఉన్నాయి',
+    testAlertBtn: 'టెస్ట్ అలర్ట్ మోగించు',
+    ringingStatus: 'కొత్త బుకింగ్ రింగ్‌టోన్ మోగుతోంది',
+    loginTitle: 'Sspart Courier Login',
+    loginSub: 'మీ 10 అంకెల మొబైల్ నెంబర్‌తో తక్షణ OTP లాగిన్ చేయండి',
+    loginPhoneLabel: 'ఫోన్ నెంబర్ (Phone Number):',
+    loginPhonePlaceholder: '10 అంకెల మొబైల్ నెంబర్',
+    sendOtpBtn: 'OTP పంపండి',
+    invalidPhoneMsg: 'దయచేసి సరైన 10 అంకెల మొబైల్ నెంబర్ ఎంటర్ చేయండి!',
+    otpSentNotice: 'మీ ఫోన్‌కు పంపబడిన OTP:',
+    enterOtpLabel: 'OTP ఎంటర్ చేయండి:',
+    otpPlaceholder: '4 అంకెల OTP (ఉదా: 1234)',
+    verifyOtpBtn: 'OTP వెరిఫై & లాగిన్',
+    wrongOtpMsg: 'తప్పు OTP! దయచేసి మళ్లీ ప్రయత్నించండి.',
+    changeNumberBtn: 'నెంబర్ మార్చండి',
+    resendOtpBtn: 'OTP మళ్ళీ పంపండి',
+    loginSuccessTitle: 'లాగిన్ విజయవంతమైంది!',
+    loginRedirectingMsg: 'మిమ్మల్ని హోమ్ పేజీకి మళ్లిస్తున్నాము...',
+    welcomeAppToast: 'యాప్‌లోకి స్వాగతం!',
+    loggedInAccountLabel: 'లాగిన్ అయిన మొబైల్',
+    logoutBtn: 'లాగౌట్',
+    loggedOutToast: 'మీరు లాగౌట్ అయ్యారు.',
+    notSignedInLabel: 'OTP లాగిన్ ఇంకా పూర్తి కాలేదు',
+    signInWithOtpBtn: 'OTP తో లాగిన్ చేయండి',
+    sspartServicesTitle: 'Sspart Services',
+    deliveryCourierSectionTitle: 'డెలివరీ & కొరియర్ సర్వీసెస్',
+    courierBookingCardTitle: 'కొరియర్ & పార్సల్ బుకింగ్',
+    courierBookingCardDesc: 'ఇంటివద్దనే పార్సల్ పికప్ మరియు సేఫ్ డెలివరీ',
+    deliveryTrackingCardTitle: 'డెలివరీ బాయ్ లైవ్ ట్రాకింగ్',
+    deliveryTrackingCardDesc: 'పికప్ నుండి డ్రాప్ వరకు లైవ్ మ్యాప్ రూట్',
+    technicianSectionTitle: 'టెక్నీషియన్ సర్వీసెస్',
+    elecPlumbCardTitle: 'ఎలక్ట్రీషియన్ & ప్లంబర్',
+    elecPlumbCardDesc: 'అర్జెంట్ హోమ్ రిపేర్ మరియు టెక్నీషియన్ సర్వీసెస్',
+    otherTechCardTitle: 'ఇతర టెక్నీషియన్ సర్వీసెస్',
+    otherTechCardDesc: 'అప్లయెన్సెస్ రిపేర్ మరియు హోమ్ సర్వీసెస్',
+    serviceSelectedToastSuffix: 'ఎంచుకోబడింది!',
+    spotDeliveryHubTitle: 'Sspart Courier & Spot Delivery',
+    instantBookingKicker: 'ఇన్‌స్టెంట్ బుకింగ్ · హైదరాబాద్',
+    serviceTypeLabel: 'సేవ రకం (Service Type):',
+    spotDeliveryOption: 'స్పాట్ డెలివరీ (Instant Spot Delivery)',
+    standardCourierOption: 'సాధారణ కొరియర్ & పార్సల్ (Standard Courier)',
+    pickupGpsFieldLabel: 'పికప్ లొకేషన్ (Pickup Location - GPS):',
+    dropAddressFieldLabel: 'డ్రాప్ లొకేషన్ (Drop Location Address):',
+    spotDropPlaceholder: 'గమ్యస్థానం అడ్రస్ ఎంటర్ చేయండి (ఉదా: D-Mart, Vanasthalipuram)',
+    bookAndShowRouteBtn: 'బుక్ & లైవ్ రూట్ చూపించు',
+    gpsAutoSetLabel: 'ప్రస్తుత లైవ్ GPS లొకేషన్ ఆటో-సెట్ అయింది',
+    safetyPolicyTitle: 'భద్రతా నిబంధనలు',
+    safetyPolicyKicker: 'Safety Policy',
+    restrictedItemsHeading: 'మేము తీసుకెళ్లని వస్తువులు (Restricted Items)',
+    verifiedAtPickupNote: 'భద్రత కోసం పికప్ వద్ద తనిఖీ చేయబడుతుంది (Verified at pickup for safety)',
+    restrictedCashTitle: 'Cash & valuables (నగదు & బంగారం)',
+    restrictedCashDesc: 'కరెన్సీ నోట్లు, బంగారం, వెండి, విలువైన రాళ్ళు మరియు బులియన్.',
+    restrictedAlcoholTitle: 'Alcohol & narcotics (మద్యం & నిషేధిత వస్తువులు)',
+    restrictedAlcoholDesc: 'మద్యం, బీరు, పొగాకు ఉత్పత్తులు, చట్టవిరుద్ధ డ్రగ్స్ మరియు నిషేధిత పదార్థాలు.',
+    restrictedHazardousTitle: 'Hazardous materials (ప్రమాదకర వస్తువులు)',
+    restrictedHazardousDesc: 'బాణసంచా, మండే ద్రవాలు, గ్యాస్ సిలిండర్లు, ఆమ్లాలు మరియు ఆయుధాలు.',
+    sspartCourierServicesTitle: 'Sspart Courier & All Services',
+    spotDeliveryCardTitle: 'స్పాట్ డెలివరీ (Instant Spot Delivery)',
+    spotDeliveryCardDesc: 'క్షణాల్లో ఆన్-డిమాండ్ పికప్ మరియు తక్షణ డెలివరీ',
+    homeTechSectionTitle: 'హోమ్ & ప్రొఫెషనల్ సర్వీసెస్',
+    allTechniciansCardTitle: 'ఆల్ టెక్నీషియన్ సర్వీసెస్ (All Technicians)',
+    allTechniciansCardDesc:
+      'ఎలక్ట్రిషియన్, ప్లంబర్, ఏసీ మెకానిక్, కార్పెంటర్ & అన్ని రకాల హోమ్ రిపేర్ సర్వీసులు',
+  },
+  en: {
+    brand: 'Sspart',
+    subtitle: 'Courier & Home Services',
+    langToggle: 'తెలుగు',
+    navHome: 'Home',
+    navBookings: 'My Bookings',
+    navProfile: 'Profile',
+    navAdmin: 'Admin',
+    navLogin: 'Login',
+    cityTag: 'Hyderabad · Same-Day Courier & Spot Delivery',
+    heroTitle: 'Same-Day Courier & Trusted Home Repairs',
+    heroDesc:
+      'Rapid point-to-point courier and spot parcel delivery across Hyderabad, followed by verified home technician services at your doorstep with upfront, transparent pricing.',
+    homeServiceRuleTitle: 'Home Service Registration',
+    homeServiceRuleDesc: '₹199 only · Final repair quote provided after on-site inspection',
+    courierRuleTitle: 'Courier & Parcel Rates',
+    courierRuleDesc: 'Min 3 km: ₹30 · ₹10 per additional km across Hyderabad',
+    noteBannerPrefix: 'Note:',
+    noteBannerBody:
+      'Courier: Min 3 km ₹30, Extra km ₹10/km. Home services have a Registration Charge of ₹199 only (Final amount quoted after inspection).',
+    availableServices: 'Sspart Services & Courier',
+    filterAll: 'All (16)',
+    filterServices: 'Home & Professional',
+    filterCourier: 'Courier',
+    regChargeLabel: 'Reg Charge: ₹199',
+    courierLabel: 'Min 3 km: ₹30 + ₹10/km',
+    bookNow: 'Book Now',
+    estimatorTitle: 'Quick Courier Fare Estimator',
+    estimatorSub: 'Slide or adjust distance between Hyderabad pickup and drop points',
+    distanceLabel: 'Estimated Distance',
+    estimatedFareLabel: 'Estimated Courier Fare',
+    fareFormulaNote: '₹30 for first 3 km + ₹10 per extra km',
+    bookCourierAt: 'Book Courier at',
+    bookingsHistory: 'Your Bookings History',
+    bookingsSub: 'Track status of your home technician visits and parcel deliveries',
+    noBookingsTitle: 'No bookings in this view',
+    noBookingsDesc: 'Book a verified technician or same-day courier across Hyderabad.',
+    exploreServices: 'Browse Services',
+    statusAll: 'All',
+    statusPending: 'Pending',
+    statusAccepted: 'Accepted',
+    statusCompleted: 'Completed',
+    statusCancelled: 'Cancelled',
+    cancelBooking: 'Cancel',
+    rebookService: 'Book Again',
+    phoneLabel: 'Phone',
+    timeSlotLabel: 'Preferred Slot',
+    regFeeTag: 'Registration Charge',
+    courierFareTag: 'Estimated Courier Fare',
+    profileHeader: 'Sspart Customer Profile',
+    editProfile: 'Edit Profile',
+    saveProfile: 'Save Changes',
+    savedAddresses: 'Saved Addresses',
+    addAddress: 'Add New Address',
+    addressLabelInput: 'Label (e.g. Home, Office)',
+    localityInput: 'Hyderabad Locality',
+    fullAddressInput: 'Flat / House No., Street, Landmark',
+    saveAddressBtn: 'Save Address',
+    removeBtn: 'Remove',
+    supportHelp: 'Customer Support & Help',
+    supportDesc: 'Hyderabad support desk for bookings, rescheduling, and billing clarity',
+    helplineLabel: 'Helpline (7:00 AM – 10:00 PM)',
+    faq1Q: 'What does the ₹199 registration charge cover?',
+    faq1A:
+      'It covers the technician doorstep visit and inspection in Hyderabad. Final work charges are shared transparently before repair begins.',
+    faq2Q: 'How fast is Sspart same-day courier delivery?',
+    faq2A: 'Pickups happen within 30 minutes and point-to-point drops complete within 2–4 hours across Hyderabad.',
+    techAdminMode: 'Partner / Admin Mode',
+    techAdminDesc: 'Switch to partner operations dashboard to review and accept incoming leads',
+    adminDashboard: 'Sspart Admin & Delivery Dashboard',
+    adminSub: 'Live Hyderabad home service leads and parcel dispatch queue',
+    backToCustomer: 'Customer View',
+    totalLeads: 'Total Orders / Jobs',
+    pendingLeads: 'Pending Leads',
+    acceptedJobs: 'Accepted Active',
+    estimatedValue: 'Est. Lead Value',
+    newBookings: 'Incoming Bookings & Deliveries',
+    searchPlaceholder: 'Search by customer, phone, or locality...',
+    customerLabel: 'Customer',
+    addressLabel: 'Address / Details',
+    acceptBtn: 'Accept Job',
+    completeBtn: 'Mark Completed',
+    callBtn: 'Call Now',
+    copyPhone: 'Copy Phone',
+    bookingModalTitle: 'Confirm Booking Details',
+    pickupLocality: 'Pickup Locality (Hyderabad)',
+    dropLocality: 'Drop Locality (Hyderabad)',
+    fullNameLabel: 'Full Name',
+    mobileNumberLabel: '10-Digit Mobile Number',
+    serviceAddressLabel: 'Doorstep Address & Landmark',
+    quickFillAddress: 'Fill from Saved Addresses:',
+    notesLabel: 'Issue or Parcel Notes (Optional)',
+    notesPlaceholder: 'Describe repair issue or parcel instructions...',
+    inspectionNotice:
+      'Final repair quote is confirmed on-site after inspection. Pay directly upon visit/delivery.',
+    confirmBookingBtn: 'Confirm Booking',
+    cancelBtn: 'Cancel',
+    validationError: 'Please enter your name, a valid 10-digit mobile number, and full address.',
+    bookingSuccessToast: 'Booking confirmed via Sspart! Our partner will contact you shortly.',
+    statusUpdatedToast: 'Booking status updated.',
+    phoneCopiedToast: 'Phone number copied to clipboard.',
+    profileSavedToast: 'Profile details updated.',
+    addressSavedToast: 'Saved address added.',
+    hyderabadMapTitle: 'Live Hyderabad Pickup & Drop Route Map',
+    hyderabadMapSub:
+      'Detect your live pickup location or tap anywhere on the map to pin your drop point',
+    useLiveLocation: 'Use My Live Location',
+    locatingLabel: 'Locating...',
+    locationDeniedError: 'Location access was declined. Select a locality or tap the map instead.',
+    pinPickupMode: 'Pin Pickup',
+    pinDropMode: 'Pin Drop',
+    pickupPointLabel: 'Pickup Location',
+    dropPointLabel: 'Drop Location',
+    liveGpsLabel: 'Live GPS Location',
+    mapPinLabel: 'Pinned on Map',
+    tapMapHint: 'Tap anywhere on the Hyderabad map to place the active pin',
+    routeDistanceLabel: 'Driving Distance',
+    routeDurationLabel: 'Est. Drive Time',
+    calculatingRoute: 'Calculating route...',
+    routeError: 'Unable to load route data. Please check your network or try again.',
+    mapsUnavailable: 'Unable to load Google Maps right now. You can still use locality distance estimates.',
+    dropAddressPlaceholder: 'Enter drop address (e.g. LB Nagar, Hyderabad)',
+    showRouteTrackingBtn: 'Show Route & Live Tracking',
+    gpsCapturedLabel: 'Current Live Location (GPS Captured)',
+    invalidDropAddress: 'Please enter a valid Hyderabad drop address.',
+    searchingAddress: 'Finding address...',
+    liveTrackingActive: 'Live Courier Tracking Active',
+    stopTracking: 'Pause Tracking',
+    incomingAlertTitle: 'New Booking Received! (కొత్త బుకింగ్)',
+    incomingAlertBody: 'A new parcel delivery or home service booking has arrived.',
+    stopRingtoneBtn: 'Stop Ringtone',
+    acceptAndSilenceBtn: 'Accept & Silence',
+    enableAlertsBtn: 'Enable Sound & Alerts',
+    alertsEnabledLabel: 'Alerts Enabled',
+    testAlertBtn: 'Test Alert Ringtone',
+    ringingStatus: 'Incoming booking alert ringing',
+    loginTitle: 'Sspart Courier Login',
+    loginSub: 'Sign in quickly with your 10-digit mobile number and OTP',
+    loginPhoneLabel: 'Phone Number:',
+    loginPhonePlaceholder: '10-digit mobile number',
+    sendOtpBtn: 'Send OTP',
+    invalidPhoneMsg: 'Please enter a valid 10-digit mobile number!',
+    otpSentNotice: 'OTP sent to your phone:',
+    enterOtpLabel: 'Enter OTP:',
+    otpPlaceholder: '4-digit OTP (e.g. 1234)',
+    verifyOtpBtn: 'Verify OTP & Login',
+    wrongOtpMsg: 'Incorrect OTP! Please try again.',
+    changeNumberBtn: 'Change Number',
+    resendOtpBtn: 'Resend OTP',
+    loginSuccessTitle: 'Login Successful!',
+    loginRedirectingMsg: 'Redirecting you to the home page...',
+    welcomeAppToast: 'Welcome to Sspart Courier!',
+    loggedInAccountLabel: 'Signed-in Mobile',
+    logoutBtn: 'Log Out',
+    loggedOutToast: 'You have signed out.',
+    notSignedInLabel: 'OTP verification not completed yet',
+    signInWithOtpBtn: 'Sign In with OTP',
+    sspartServicesTitle: 'Sspart Services',
+    deliveryCourierSectionTitle: 'Delivery & Courier Services',
+    courierBookingCardTitle: 'Courier & Parcel Booking',
+    courierBookingCardDesc: 'Doorstep parcel pickup and safe delivery',
+    deliveryTrackingCardTitle: 'Delivery Boy Live Tracking',
+    deliveryTrackingCardDesc: 'Live map route from pickup to drop',
+    technicianSectionTitle: 'Technician Services',
+    elecPlumbCardTitle: 'Electrician & Plumber',
+    elecPlumbCardDesc: 'Urgent home repair and technician services',
+    otherTechCardTitle: 'Other Technician Services',
+    otherTechCardDesc: 'Appliance repair and home services',
+    serviceSelectedToastSuffix: 'selected!',
+    spotDeliveryHubTitle: 'Sspart Courier & Spot Delivery',
+    instantBookingKicker: 'Instant Booking · Hyderabad',
+    serviceTypeLabel: 'Service Type:',
+    spotDeliveryOption: 'Instant Spot Delivery',
+    standardCourierOption: 'Standard Courier & Parcel',
+    pickupGpsFieldLabel: 'Pickup Location (GPS):',
+    dropAddressFieldLabel: 'Drop Location Address:',
+    spotDropPlaceholder: 'Enter destination address (e.g. D-Mart, Vanasthalipuram)',
+    bookAndShowRouteBtn: 'Book & Show Live Route',
+    gpsAutoSetLabel: 'Current live GPS location auto-set',
+    safetyPolicyTitle: 'Safety Policy',
+    safetyPolicyKicker: 'Sspart Courier Guidelines',
+    restrictedItemsHeading: 'Restricted Items We Do Not Carry',
+    verifiedAtPickupNote: 'Verified at pickup for safety',
+    restrictedCashTitle: 'Cash & valuables (నగదు & బంగారం)',
+    restrictedCashDesc: 'Currency notes, gold, silver, precious stones, and high-value bullion.',
+    restrictedAlcoholTitle: 'Alcohol & narcotics (మద్యం & నిషేధిత వస్తువులు)',
+    restrictedAlcoholDesc: 'Liquor, beer, tobacco products, illegal drugs, and banned substances.',
+    restrictedHazardousTitle: 'Hazardous materials (ప్రమాదకర వస్తువులు)',
+    restrictedHazardousDesc: 'Fireworks, flammable liquids, gas cylinders, acids, and weapons.',
+    sspartCourierServicesTitle: 'Sspart Courier & All Services',
+    spotDeliveryCardTitle: 'Instant Spot Delivery',
+    spotDeliveryCardDesc: 'On-demand pickup and rapid doorstep delivery in minutes',
+    homeTechSectionTitle: 'Home & Professional Services',
+    allTechniciansCardTitle: 'All Technician Services',
+    allTechniciansCardDesc:
+      'Electrician, plumber, AC mechanic, carpenter & all home repair services',
+  },
+};
