@@ -91,11 +91,13 @@ export function ProfileView({
               <div className="min-w-0">
                 <p className="text-xs font-medium text-indigo-700">{t.profileHeader}</p>
                 <h1 className="text-lg font-bold text-slate-900 truncate mt-0.5">
-                  {profile.name}
+                  {profile.name || t.guestCustomerLabel}
                 </h1>
-                <p className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
-                  +91 {profile.phone}
-                </p>
+                {profile.phone && (
+                  <p className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
+                    +91 {profile.phone}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -127,6 +129,7 @@ export function ProfileView({
                   required
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
+                  placeholder="మీ పూర్తి పేరు రాయండి (Enter Full Name)"
                   className="w-full h-11 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
@@ -137,8 +140,12 @@ export function ProfileView({
                 <input
                   type="tel"
                   required
+                  maxLength={10}
                   value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
+                  onChange={(e) =>
+                    setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  placeholder="10 అంకెల మొబైల్ నంబర్ (Enter Mobile Number)"
                   className="w-full h-11 px-3 rounded-lg border border-slate-200 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
@@ -288,6 +295,7 @@ export function ProfileView({
                   required
                   value={addrDetails}
                   onChange={(e) => setAddrDetails(e.target.value)}
+                  placeholder={t.fullAddressInput}
                   className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>

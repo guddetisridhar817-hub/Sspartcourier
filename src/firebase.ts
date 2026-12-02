@@ -1,0 +1,288 @@
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import {
+  browserLocalPersistence,
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  setPersistence,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  doc,
+  enableNetwork,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  serverTimestamp,
+  type FieldValue,
+  type Firestore,
+} from 'firebase/firestore';
+import type { CourierDeliveryMode, ServiceCategory } from './types';
+
+// Hardcoded Firebase config for direct Android WebView / APK & web initialization (no process.env dependency)
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyBuL_dFWdKRAMxx4RBMPLvQ3XlDqMWdao0',
+  authDomain: 'resounding-computer-0bpf3.firebaseapp.com',
+  projectId: 'resounding-computer-0bpf3',
+  storageBucket: 'resounding-computer-0bpf3.firebasestorage.app',
+  messagingSenderId: '699953541020',
+  appId: '1:699953541020:web:b3008aad33fd54b086e259',
+  measurementId: '',
+  firestoreDatabaseId:
+    'ai-studio-ssparthomeservic-90d45f37-3b59-4a90-8a34-31b195462a4f',
+} as const;
+
+const app = getApps().length > 0 ? getApp() : initializeApp(FIREBASE_CONFIG);
+
+function createFirestoreInstance(): Firestore {
+  try {
+    // experimentalForceLongPolling ensures reliable real-time Firestore sync inside Android WebView APKs
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true,
+      },
+      FIREBASE_CONFIG.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
+export const auth = getAuth(app);
+
+void setPersistence(auth, browserLocalPersistence).catch(() => {
+  // Default persistence remains active if storage is restricted
+});
+
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
+export const ADMIN_EMAIL = 'guddetisridhar817@gmail.com';
+
+// Blueprint-synchronized validation boundaries (matches firebase-blueprint.json & firestore.rules verbatim)
+export const BOOKING_SCHEMA_LIMITS = {
+  ownerUidPattern: /^[a-zA-Z0-9_\-]+$/,
+  ownerUidMax: 128,
+  serviceIdPattern: /^[a-zA-Z0-9_\-]+$/,
+  serviceIdMax: 40,
+  serviceTitleMax: 120,
+  customerMax: 100,
+  phonePattern: /^[0-9]{10,15}$/,
+  phoneMax: 15,
+  addressMax: 400,
+  localityMax: 120,
+  notesMax: 400,
+  timeSlotMax: 40,
+  createdAtLabelMax: 60,
+} as const;
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) ?? [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection() {
+  try {
+    await enableNetwork(db);
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+void testConnection();
+
+export async function signInWithGoogle(): Promise<User | null> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function resolveGoogleRedirectSignIn(): Promise<User | null> {
+  const result = await getRedirectResult(auth);
+  return result?.user ?? null;
+}
+
+export async function signOutFirebase(): Promise<void> {
+  await signOut(auth);
+}
+
+export interface NewFirestoreBookingInput {
+  orderNumber: number;
+  serviceId: string;
+  serviceTe: string;
+  serviceEn: string;
+  customer: string;
+  phone: string;
+  address: string;
+  pickupLocality?: string;
+  dropLocality?: string;
+  courierMode?: CourierDeliveryMode;
+  distanceKm?: number;
+  estimatedAmount: number;
+  timeSlot: string;
+  notes?: string;
+  type: ServiceCategory;
+  createdAtLabel: string;
+}
+
+export interface FirestoreBookingWriteDoc {
+  orderNumber: number;
+  ownerUid: string;
+  serviceId: string;
+  serviceTe: string;
+  serviceEn: string;
+  customer: string;
+  phone: string;
+  address: string;
+  pickupLocality?: string;
+  dropLocality?: string;
+  courierMode?: CourierDeliveryMode;
+  distanceKm?: number;
+  estimatedAmount: number;
+  timeSlot: string;
+  notes?: string;
+  type: ServiceCategory;
+  status: 'pending';
+  createdAtLabel: string;
+  createdAt: FieldValue;
+  updatedAt: FieldValue;
+}
+
+function clampString(value: string, max: number): string {
+  return value.trim().slice(0, max);
+}
+
+export function buildValidatedFirestoreBooking(
+  input: NewFirestoreBookingInput,
+  user: User
+): FirestoreBookingWriteDoc {
+  const cleanedPhone = input.phone.replace(/\D/g, '').slice(-10);
+  if (!BOOKING_SCHEMA_LIMITS.phonePattern.test(cleanedPhone)) {
+    throw new Error('Invalid customer phone number format.');
+  }
+  if (!BOOKING_SCHEMA_LIMITS.serviceIdPattern.test(input.serviceId)) {
+    throw new Error('Invalid service identifier.');
+  }
+  if (!BOOKING_SCHEMA_LIMITS.ownerUidPattern.test(user.uid)) {
+    throw new Error('Invalid authenticated user identifier.');
+  }
+
+  const docData: FirestoreBookingWriteDoc = {
+    orderNumber: Math.max(1000, Math.min(99999999, Math.round(input.orderNumber))),
+    ownerUid: clampString(user.uid, BOOKING_SCHEMA_LIMITS.ownerUidMax),
+    serviceId: clampString(input.serviceId, BOOKING_SCHEMA_LIMITS.serviceIdMax),
+    serviceTe: clampString(input.serviceTe, BOOKING_SCHEMA_LIMITS.serviceTitleMax) || 'Service',
+    serviceEn: clampString(input.serviceEn, BOOKING_SCHEMA_LIMITS.serviceTitleMax) || 'Service',
+    customer: clampString(input.customer, BOOKING_SCHEMA_LIMITS.customerMax) || 'Customer',
+    phone: cleanedPhone,
+    address: clampString(input.address, BOOKING_SCHEMA_LIMITS.addressMax) || 'Hyderabad',
+    estimatedAmount: Math.max(0, Math.min(100000, Math.round(input.estimatedAmount))),
+    timeSlot: clampString(input.timeSlot, BOOKING_SCHEMA_LIMITS.timeSlotMax) || 'asap',
+    type: input.type,
+    status: 'pending',
+    createdAtLabel: clampString(
+      input.createdAtLabel,
+      BOOKING_SCHEMA_LIMITS.createdAtLabelMax
+    ),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.pickupLocality?.trim()) {
+    docData.pickupLocality = clampString(
+      input.pickupLocality,
+      BOOKING_SCHEMA_LIMITS.localityMax
+    );
+  }
+  if (input.dropLocality?.trim()) {
+    docData.dropLocality = clampString(
+      input.dropLocality,
+      BOOKING_SCHEMA_LIMITS.localityMax
+    );
+  }
+  if (input.courierMode) {
+    docData.courierMode = input.courierMode;
+  }
+  if (typeof input.distanceKm === 'number' && !Number.isNaN(input.distanceKm)) {
+    docData.distanceKm = Math.max(1, Math.min(200, Math.round(input.distanceKm)));
+  }
+  if (input.notes?.trim()) {
+    docData.notes = clampString(input.notes, BOOKING_SCHEMA_LIMITS.notesMax);
+  }
+
+  return docData;
+}

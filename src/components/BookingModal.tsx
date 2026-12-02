@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, X, Info, Check, ShieldCheck } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { CheckCircle2, LogIn, MapPin, X, Info, Check, ShieldCheck } from 'lucide-react';
 import {
   Booking,
   CourierDeliveryMode,
@@ -10,11 +11,13 @@ import {
 } from '../types';
 import {
   calculateCourierFare,
-  HYDERABAD_LOCALITIES,
   TIME_SLOTS,
   TRANSLATIONS,
 } from '../data/sspartData';
+import { BOOKING_SCHEMA_LIMITS } from '../firebase';
 import { ServiceIcon } from './ServiceIcon';
+import { TechnicianUpiPaymentCard } from './TechnicianUpiPaymentCard';
+import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
 
 interface BookingModalProps {
   service: ServiceItem | null;
@@ -25,44 +28,58 @@ interface BookingModalProps {
   lang: Language;
   userProfile: UserProfile;
   savedAddresses: SavedAddress[];
+  firebaseUser: User | null;
+  isSubmitting?: boolean;
+  onSignInWithGoogle: () => Promise<User | null>;
   onClose: () => void;
-  onConfirm: (booking: Omit<Booking, 'id' | 'status' | 'createdAt'>) => void;
+  onConfirm: (
+    booking: Omit<Booking, 'id' | 'status' | 'createdAt'>,
+    authenticatedUser: User
+  ) => Promise<void> | void;
 }
 
 export function BookingModal({
   service,
-  initialDistanceKm = 5,
+  initialDistanceKm,
   initialPickupLabel,
   initialDropLabel,
   initialCourierMode = 'SpotDelivery',
   lang,
-  userProfile,
   savedAddresses,
+  firebaseUser,
+  isSubmitting = false,
+  onSignInWithGoogle,
   onClose,
   onConfirm,
 }: BookingModalProps) {
   const t = TRANSLATIONS[lang];
-  const [customerName, setCustomerName] = useState(userProfile.name);
-  const [phone, setPhone] = useState(userProfile.phone);
-  const [address, setAddress] = useState(savedAddresses[0]?.details || '');
-  const [pickupLocality, setPickupLocality] = useState(
-    initialPickupLabel || userProfile.defaultLocality || HYDERABAD_LOCALITIES[0]
-  );
-  const [dropLocality, setDropLocality] = useState(
-    initialDropLabel || HYDERABAD_LOCALITIES[2]
-  );
+
+  // Empty default customer input states across all sections
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [dropAddress, setDropAddress] = useState('');
+
   const [courierMode, setCourierMode] =
     useState<CourierDeliveryMode>(initialCourierMode);
-  const [distanceKm, setDistanceKm] = useState(initialDistanceKm);
+  const [distanceInput, setDistanceInput] = useState<string>('');
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0].id);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setDistanceKm(initialDistanceKm);
-    if (initialPickupLabel) setPickupLocality(initialPickupLabel);
-    if (initialDropLabel) setDropLocality(initialDropLabel);
-    if (initialCourierMode) setCourierMode(initialCourierMode);
+    setCustomerName('');
+    setCustomerPhone('');
+    setPickupAddress(initialPickupLabel || '');
+    setDropAddress(initialDropLabel || '');
+    setDistanceInput(
+      typeof initialDistanceKm === 'number' && initialDistanceKm > 0
+        ? String(initialDistanceKm)
+        : ''
+    );
+    setCourierMode(initialCourierMode || 'SpotDelivery');
+    setTimeSlot(TIME_SLOTS[0].id);
+    setNotes('');
     setError('');
   }, [
     service,
@@ -85,43 +102,71 @@ export function BookingModal({
   if (!service) return null;
 
   const isCourier = service.type === 'courier';
-  const estimatedAmount = isCourier ? calculateCourierFare(distanceKm) : 199;
+  const parsedDistance = Number(distanceInput);
+  const effectiveDistanceKm =
+    distanceInput.trim() !== '' && !Number.isNaN(parsedDistance) && parsedDistance > 0
+      ? Math.max(1, Math.min(200, Math.round(parsedDistance)))
+      : 1;
+  const estimatedAmount = isCourier
+    ? calculateCourierFare(effectiveDistanceKm, courierMode)
+    : 199;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanedPhone = phone.replace(/\D/g, '');
+    const cleanedPhone = customerPhone.replace(/\D/g, '');
     if (!customerName.trim() || cleanedPhone.length < 10) {
       setError(t.validationError);
       return;
     }
 
-    if (!isCourier && !address.trim()) {
+    if (isCourier && (!pickupAddress.trim() || !dropAddress.trim())) {
       setError(t.validationError);
       return;
     }
 
-    const formattedAddress = isCourier
-      ? `${pickupLocality} to ${dropLocality} (${distanceKm} km)${
-          address.trim() ? ` · ${address.trim()}` : ''
-        }`
-      : address.trim();
+    if (!isCourier && !dropAddress.trim()) {
+      setError(t.validationError);
+      return;
+    }
 
-    onConfirm({
-      serviceId: service.id,
-      serviceTe: service.te,
-      serviceEn: service.en,
-      customer: customerName.trim(),
-      phone: cleanedPhone.slice(-10),
-      address: formattedAddress,
-      pickupLocality: isCourier ? pickupLocality : undefined,
-      dropLocality: isCourier ? dropLocality : undefined,
-      courierMode: isCourier ? courierMode : undefined,
-      distanceKm: isCourier ? distanceKm : undefined,
-      estimatedAmount,
-      timeSlot,
-      notes: notes.trim() || undefined,
-      type: service.type,
-    });
+    let activeUser = firebaseUser;
+    if (!activeUser) {
+      activeUser = await onSignInWithGoogle();
+      if (!activeUser) {
+        setError(t.googleSignInRequiredBooking);
+        return;
+      }
+    }
+
+    const formattedAddress = isCourier
+      ? `${pickupAddress.trim()} → ${dropAddress.trim()} (${effectiveDistanceKm} km)`
+      : dropAddress.trim();
+
+    await onConfirm(
+      {
+        serviceId: service.id,
+        serviceTe: service.te,
+        serviceEn: service.en,
+        customer: customerName.trim().slice(0, BOOKING_SCHEMA_LIMITS.customerMax),
+        phone: cleanedPhone.slice(-10),
+        address: formattedAddress.slice(0, BOOKING_SCHEMA_LIMITS.addressMax),
+        pickupLocality: isCourier
+          ? pickupAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+          : undefined,
+        dropLocality: isCourier
+          ? dropAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+          : undefined,
+        courierMode: isCourier ? courierMode : undefined,
+        distanceKm: isCourier ? effectiveDistanceKm : undefined,
+        estimatedAmount,
+        timeSlot: timeSlot.slice(0, BOOKING_SCHEMA_LIMITS.timeSlotMax),
+        notes: notes.trim()
+          ? notes.trim().slice(0, BOOKING_SCHEMA_LIMITS.notesMax)
+          : undefined,
+        type: service.type,
+      },
+      activeUser
+    );
   };
 
   return (
@@ -143,8 +188,8 @@ export function BookingModal({
             <div
               className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                 isCourier
-                  ? 'bg-orange-50 text-orange-600 border border-orange-200'
-                  : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                  ? 'bg-blue-50 text-[#1D6FB8] border border-blue-200'
+                  : 'bg-orange-50 text-[#EA580C] border border-orange-200'
               }`}
             >
               <ServiceIcon serviceId={service.id} className="w-5 h-5" />
@@ -184,8 +229,9 @@ export function BookingModal({
             </div>
           )}
 
+          {/* Courier & Instant Spot Delivery: Distance-based fare (₹9/km, Min ₹30) ONLY — no QR/₹199 */}
           {isCourier && (
-            <div className="p-4 rounded-xl bg-orange-50/60 border border-orange-200 space-y-3">
+            <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   {t.serviceTypeLabel}
@@ -195,147 +241,187 @@ export function BookingModal({
                   onChange={(e) =>
                     setCourierMode(e.target.value as CourierDeliveryMode)
                   }
-                  className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
                 >
                   <option value="SpotDelivery">{t.spotDeliveryOption}</option>
                   <option value="Courier">{t.standardCourierOption}</option>
                 </select>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    {t.pickupLocality}
-                  </label>
-                  <select
-                    value={pickupLocality}
-                    onChange={(e) => setPickupLocality(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    {!HYDERABAD_LOCALITIES.includes(pickupLocality) && (
-                      <option value={pickupLocality}>{pickupLocality}</option>
-                    )}
-                    {HYDERABAD_LOCALITIES.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    {t.dropLocality}
-                  </label>
-                  <select
-                    value={dropLocality}
-                    onChange={(e) => setDropLocality(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    {!HYDERABAD_LOCALITIES.includes(dropLocality) && (
-                      <option value={dropLocality}>{dropLocality}</option>
-                    )}
-                    {HYDERABAD_LOCALITIES.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
 
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-medium text-slate-700">{t.distanceLabel}</span>
-                  <span className="font-mono font-semibold tabular-nums text-orange-700">
-                    {distanceKm} km · ₹{estimatedAmount}
-                  </span>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <label htmlFor="modal-distance-num" className="font-medium text-slate-700">
+                    {t.distanceInputLabel}
+                  </label>
+                  <input
+                    id="modal-distance-num"
+                    type="number"
+                    min={1}
+                    max={200}
+                    value={distanceInput}
+                    placeholder={t.distancePlaceholder}
+                    onChange={(e) => setDistanceInput(e.target.value)}
+                    className="w-36 h-9 px-2.5 rounded-lg border border-blue-200 bg-white text-sm font-mono font-bold tabular-nums text-[#1D6FB8] placeholder:font-sans placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                  />
                 </div>
                 <input
                   type="range"
                   min={1}
                   max={35}
-                  value={distanceKm}
-                  onChange={(e) => setDistanceKm(Number(e.target.value))}
-                  className="w-full accent-orange-600 cursor-pointer"
+                  value={Math.min(35, effectiveDistanceKm)}
+                  onChange={(e) => setDistanceInput(e.target.value)}
+                  className="w-full accent-[#1D6FB8] cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
-                  <span>1 km (₹30)</span>
-                  <span>15 km (₹150)</span>
-                  <span>35 km (₹350)</span>
+                <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums">
+                  <span>1–3 km (₹30 Min)</span>
+                  <span>15 km (₹{calculateCourierFare(15, courierMode)})</span>
+                  <span>35 km (₹{calculateCourierFare(35, courierMode)})</span>
                 </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-white border border-blue-200 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold text-slate-800 block">
+                    {courierMode === 'Courier'
+                      ? t.courierPerKmChargeLabel
+                      : t.totalDeliveryChargeLabel}
+                  </span>
+                  <span className="text-[11px] text-slate-600">
+                    {t.courierPerKmSub}
+                  </span>
+                </div>
+                <span className="font-mono text-lg font-extrabold tabular-nums text-blue-900">
+                  ₹{estimatedAmount}
+                </span>
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Home Technician Section ONLY: ₹199 Visiting Charge, Company QR Scanner & Direct UPI Pay ₹199 Now */}
+          {!isCourier && <TechnicianUpiPaymentCard lang={lang} compact />}
+
+          {/* Unified Empty Form Fields for All Sections */}
+          <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                {t.fullNameLabel}
+              <label className="block text-xs font-bold text-slate-700">
+                Full Name
               </label>
               <input
                 type="text"
                 required
+                maxLength={BOOKING_SCHEMA_LIMITS.customerMax}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                placeholder="మీ పూర్తి పేరు రాయండి (Enter Full Name)"
+                className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                {t.mobileNumberLabel}
+              <label className="block text-xs font-bold text-slate-700">
+                10-Digit Mobile Number
               </label>
               <input
                 type="tel"
-                required
                 inputMode="numeric"
-                maxLength={14}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="9876543210"
-                className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                required
+                maxLength={10}
+                value={customerPhone}
+                onChange={(e) =>
+                  setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
+                placeholder="10 అంకెల మొబైల్ నంబర్ (Enter Mobile Number)"
+                className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm font-mono tabular-nums bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              {t.serviceAddressLabel}
-            </label>
-            <textarea
-              rows={2}
-              required={!isCourier}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder={
-                isCourier
-                  ? 'Flat / Landmark for pickup & drop contact'
-                  : 'Flat 204, Street, Vanasthalipuram, Hyderabad'
-              }
-              className="w-full px-3 py-2.5 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
-            />
-            {savedAddresses.length > 0 && (
-              <div className="mt-2">
-                <p className="text-[11px] text-slate-500 mb-1.5">{t.quickFillAddress}</p>
-                <div className="flex flex-wrap gap-2">
-                  {savedAddresses.map((addr) => (
-                    <button
-                      key={addr.id}
-                      type="button"
-                      onClick={() => {
-                        setAddress(addr.details);
-                        if (isCourier) setPickupLocality(addr.locality);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-medium text-slate-700 transition-colors whitespace-nowrap"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>
-                        {lang === 'te' ? addr.labelTe : addr.labelEn} · {addr.locality}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+            {isCourier && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">
+                  Pickup Address & Landmark
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  maxLength={BOOKING_SCHEMA_LIMITS.localityMax}
+                  value={pickupAddress}
+                  onChange={(e) => setPickupAddress(e.target.value)}
+                  placeholder="పికప్ అడ్రస్ మరియు ల్యాండ్‌మార్క్ రాయండి (Enter Pickup Address)"
+                  className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                />
+                {savedAddresses.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {savedAddresses.map((addr) => (
+                      <button
+                        key={`pickup-${addr.id}`}
+                        type="button"
+                        onClick={() =>
+                          setPickupAddress(`${addr.locality} · ${addr.details}`)
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 text-[11px] font-medium text-slate-700 transition-colors"
+                      >
+                        <MapPin className="w-3 h-3 text-[#1D6FB8]" />
+                        <span>{lang === 'te' ? addr.labelTe : addr.labelEn}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700">
+                {isCourier
+                  ? 'Drop / Delivery Address & Landmark'
+                  : 'Doorstep Address & Landmark'}
+              </label>
+              <textarea
+                rows={2}
+                required
+                maxLength={
+                  isCourier
+                    ? BOOKING_SCHEMA_LIMITS.localityMax
+                    : BOOKING_SCHEMA_LIMITS.addressMax
+                }
+                value={dropAddress}
+                onChange={(e) => setDropAddress(e.target.value)}
+                placeholder={
+                  isCourier
+                    ? 'డెలివరీ అడ్రస్ మరియు ల్యాండ్‌మార్క్ రాయండి (Enter Drop Address)'
+                    : 'ఇంటి చిరునామా మరియు ల్యాండ్‌మార్క్ రాయండి (Enter Doorstep Address)'
+                }
+                className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+              />
+              {savedAddresses.length > 0 && (
+                <div className="mt-1.5">
+                  <p className="text-[11px] text-slate-500 mb-1">
+                    {t.quickFillAddress}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {savedAddresses.map((addr) => (
+                      <button
+                        key={`drop-${addr.id}`}
+                        type="button"
+                        onClick={() =>
+                          setDropAddress(
+                            isCourier
+                              ? `${addr.locality} · ${addr.details}`
+                              : addr.details
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-medium text-slate-700 transition-colors whitespace-nowrap"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>
+                          {lang === 'te' ? addr.labelTe : addr.labelEn} ·{' '}
+                          {addr.locality}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div>
@@ -370,6 +456,7 @@ export function BookingModal({
             </label>
             <input
               type="text"
+              maxLength={BOOKING_SCHEMA_LIMITS.notesMax}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t.notesPlaceholder}
@@ -380,9 +467,15 @@ export function BookingModal({
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-950 leading-relaxed">
-              {isCourier ? t.fareFormulaNote : t.inspectionNotice}
+              {isCourier
+                ? courierMode === 'Courier'
+                  ? t.courierPerKmSub
+                  : t.spotFareRuleSub
+                : t.inspectionNotice}
             </p>
           </div>
+
+          {!isCourier && <TechnicianDisclaimerCard lang={lang} compact />}
 
           {isCourier && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
@@ -399,23 +492,59 @@ export function BookingModal({
             </div>
           )}
 
+          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+            {firebaseUser ? (
+              <div className="flex items-center gap-2 text-xs text-blue-950 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="truncate">
+                  {t.googleSignedInAs}{' '}
+                  <strong className="font-semibold">{firebaseUser.email}</strong>
+                </span>
+              </div>
+            ) : (
+              <>
+                <span className="text-xs text-blue-900 font-medium">
+                  {t.googleSignInRequiredBooking}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void onSignInWithGoogle()}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{t.googleSignInBtn}</span>
+                </button>
+              </>
+            )}
+          </div>
+
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              disabled={isSubmitting}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               {t.cancelBtn}
             </button>
             <button
               type="submit"
-              className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 ${
+              disabled={isSubmitting}
+              className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
                 isCourier
                   ? 'bg-orange-600 hover:bg-orange-700'
                   : 'bg-indigo-700 hover:bg-indigo-800'
               }`}
             >
-              {t.confirmBookingBtn} · ₹{estimatedAmount}
+              {isSubmitting
+                ? t.savingBookingLabel
+                : `${
+                    isCourier
+                      ? courierMode === 'Courier'
+                        ? t.bookCourierBtnLabel
+                        : t.instantBookAtBtn
+                      : t.confirmBookingBtn
+                  } (₹${estimatedAmount})`}
             </button>
           </div>
         </form>

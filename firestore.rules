@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'guddetisridhar817@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation blueprint for Booking documents
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'orderNumber',
+        'ownerUid',
+        'serviceId',
+        'serviceTe',
+        'serviceEn',
+        'customer',
+        'phone',
+        'address',
+        'estimatedAmount',
+        'timeSlot',
+        'type',
+        'status',
+        'createdAtLabel',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderNumber',
+        'ownerUid',
+        'serviceId',
+        'serviceTe',
+        'serviceEn',
+        'customer',
+        'phone',
+        'address',
+        'pickupLocality',
+        'dropLocality',
+        'courierMode',
+        'distanceKm',
+        'estimatedAmount',
+        'timeSlot',
+        'notes',
+        'type',
+        'status',
+        'createdAtLabel',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.orderNumber is number
+      && data.orderNumber >= 1000
+      && data.orderNumber <= 99999999
+      && data.ownerUid is string
+      && data.ownerUid.size() >= 1
+      && data.ownerUid.size() <= 128
+      && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.serviceId is string
+      && data.serviceId.size() >= 1
+      && data.serviceId.size() <= 40
+      && data.serviceId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.serviceTe is string
+      && data.serviceTe.size() >= 1
+      && data.serviceTe.size() <= 120
+      && data.serviceEn is string
+      && data.serviceEn.size() >= 1
+      && data.serviceEn.size() <= 120
+      && data.customer is string
+      && data.customer.size() >= 1
+      && data.customer.size() <= 100
+      && data.phone is string
+      && data.phone.size() >= 10
+      && data.phone.size() <= 15
+      && data.phone.matches('^[0-9]{10,15}$')
+      && data.address is string
+      && data.address.size() >= 1
+      && data.address.size() <= 400
+      && (!('pickupLocality' in data) || (data.pickupLocality is string && data.pickupLocality.size() <= 120))
+      && (!('dropLocality' in data) || (data.dropLocality is string && data.dropLocality.size() <= 120))
+      && (!('courierMode' in data) || (data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier']))
+      && (!('distanceKm' in data) || (data.distanceKm is number && data.distanceKm >= 1 && data.distanceKm <= 200))
+      && data.estimatedAmount is number
+      && data.estimatedAmount >= 0
+      && data.estimatedAmount <= 100000
+      && data.timeSlot is string
+      && data.timeSlot.size() >= 1
+      && data.timeSlot.size() <= 40
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+      && data.type is string
+      && data.type.size() <= 20
+      && data.type in ['service', 'courier']
+      && data.status is string
+      && data.status.size() <= 20
+      && data.status in ['pending', 'accepted', 'completed', 'cancelled']
+      && data.createdAtLabel is string
+      && data.createdAtLabel.size() >= 1
+      && data.createdAtLabel.size() <= 60
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['email', 'role', 'createdAt'])
+      && data.email is string
+      && data.email.size() >= 3
+      && data.email.size() <= 160
+      && data.role is string
+      && data.role.size() <= 30
+      && data.role == 'care_admin'
+      && data.createdAt is timestamp;
+    }
+
+    function isCancelBookingAction() {
+      return existing().ownerUid == request.auth.uid
+        && existing().status in ['pending', 'accepted']
+        && incoming().status == 'cancelled'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isAdminStatusUpdateAction() {
+      return isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // Real-time courier & home service bookings collection
+    match /sspart_bookings/{bookingId} {
+      allow get: if isVerifiedUser() && isValidId(bookingId) && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+
+      // Cost-optimized list rule (no get/exists inside allow list)
+      allow list: if isBootstrappedAdmin() || (
+        isVerifiedUser() && resource.data.ownerUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().updatedAt == request.time
+        && (isAdminStatusUpdateAction() || isCancelBookingAction());
+
+      allow delete: if false;
+    }
+
+    // Customer Care authorized admin records
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (
+        userId == request.auth.uid || isBootstrappedAdmin()
+      );
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -21,6 +21,8 @@ export interface ServiceItem {
 
 export interface Booking {
   id: number;
+  docId?: string;
+  ownerUid?: string;
   serviceId: string;
   serviceTe: string;
   serviceEn: string;
@@ -37,6 +39,7 @@ export interface Booking {
   type: ServiceCategory;
   status: BookingStatus;
   createdAt: string;
+  createdAtMs?: number;
 }
 
 export interface SavedAddress {

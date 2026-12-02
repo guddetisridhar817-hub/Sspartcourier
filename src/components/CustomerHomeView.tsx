@@ -24,6 +24,8 @@ import {
 import { ServiceIcon } from './ServiceIcon';
 import { HyderabadRouteMap, RouteSelection } from './HyderabadRouteMap';
 import { SafetyPolicyCard } from './SafetyPolicyCard';
+import { TechnicianUpiPaymentCard } from './TechnicianUpiPaymentCard';
+import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
 
 interface CustomerHomeViewProps {
   lang: Language;
@@ -89,13 +91,13 @@ export function CustomerHomeView({
   ) => {
     if (option === 'Courier') {
       onNotify?.(`${t.courierBookingCardTitle} ${t.serviceSelectedToastSuffix}`);
-      onSelectService(courierService, 5, { courierMode: 'Courier' });
+      onSelectService(courierService, undefined, { courierMode: 'Courier' });
       return;
     }
 
     if (option === 'SpotDelivery') {
       onNotify?.(`${t.spotDeliveryCardTitle} ${t.serviceSelectedToastSuffix}`);
-      onSelectService(courierService, 5, { courierMode: 'SpotDelivery' });
+      onSelectService(courierService, undefined, { courierMode: 'SpotDelivery' });
       return;
     }
 
@@ -309,8 +311,8 @@ export function CustomerHomeView({
           </div>
         </div>
 
-        {/* 2. Home & Professional Services (Below Courier) */}
-        <div className="space-y-3">
+        {/* 2. Home & Professional Services (Below Courier — ₹199 Visiting Charge + QR/UPI Only Here) */}
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-base font-bold text-slate-900">
               <Wrench className="w-5 h-5 text-[#EA580C] shrink-0" />
@@ -326,6 +328,8 @@ export function CustomerHomeView({
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          <TechnicianUpiPaymentCard lang={lang} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {professionalServices.map((svc) => (
@@ -356,6 +360,8 @@ export function CustomerHomeView({
               </button>
             ))}
           </div>
+
+          <TechnicianDisclaimerCard lang={lang} />
         </div>
       </section>
 

@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  Timestamp,
+  updateDoc,
+  where,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import {
   CheckCircle2,
   ClipboardList,
@@ -9,6 +23,17 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
+import {
+  ADMIN_EMAIL,
+  auth,
+  buildValidatedFirestoreBooking,
+  db,
+  handleFirestoreError,
+  OperationType,
+  resolveGoogleRedirectSignIn,
+  signInWithGoogle,
+  SSPART_BOOKINGS_COLLECTION,
+} from './firebase';
 import {
   playBookingAlert,
   stopBookingAlert,
@@ -27,7 +52,6 @@ import {
 import {
   CUSTOMER_CARE_PHONE,
   INITIAL_ADDRESSES,
-  INITIAL_BOOKINGS,
   INITIAL_PROFILE,
   TRANSLATIONS,
 } from './data/sspartData';
@@ -47,6 +71,7 @@ const STORAGE_KEYS = {
   addresses: 'sspart_addresses_v1',
   profile: 'sspart_profile_v1',
   authPhone: 'sspart_auth_phone_v1',
+  careAuth: 'sspart_care_auth_v1',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -59,14 +84,52 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-const BOOKINGS_CHANNEL_NAME = 'sspart_bookings_channel';
-
 function detectCareUrlParam(): boolean {
   if (typeof window === 'undefined') return false;
   return (
     new URLSearchParams(window.location.search).get('care') ===
     CUSTOMER_CARE_PHONE
   );
+}
+
+function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
+  const data = snapshot.data() as Record<string, unknown>;
+  const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  return {
+    id: typeof data.orderNumber === 'number' ? data.orderNumber : 1001,
+    docId: snapshot.id,
+    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : undefined,
+    serviceId: typeof data.serviceId === 'string' ? data.serviceId : 'courier',
+    serviceTe: typeof data.serviceTe === 'string' ? data.serviceTe : '',
+    serviceEn: typeof data.serviceEn === 'string' ? data.serviceEn : '',
+    customer: typeof data.customer === 'string' ? data.customer : '',
+    phone: typeof data.phone === 'string' ? data.phone : '',
+    address: typeof data.address === 'string' ? data.address : '',
+    pickupLocality:
+      typeof data.pickupLocality === 'string' ? data.pickupLocality : undefined,
+    dropLocality:
+      typeof data.dropLocality === 'string' ? data.dropLocality : undefined,
+    courierMode:
+      data.courierMode === 'SpotDelivery' || data.courierMode === 'Courier'
+        ? data.courierMode
+        : undefined,
+    distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : undefined,
+    estimatedAmount:
+      typeof data.estimatedAmount === 'number' ? data.estimatedAmount : 0,
+    timeSlot: typeof data.timeSlot === 'string' ? data.timeSlot : 'asap',
+    notes: typeof data.notes === 'string' ? data.notes : undefined,
+    type: data.type === 'courier' ? 'courier' : 'service',
+    status:
+      data.status === 'pending' ||
+      data.status === 'accepted' ||
+      data.status === 'completed' ||
+      data.status === 'cancelled'
+        ? data.status
+        : 'pending',
+    createdAt:
+      typeof data.createdAtLabel === 'string' ? data.createdAtLabel : 'Today',
+    createdAtMs: ts ? ts.toMillis() : Date.now(),
+  };
 }
 
 export default function App() {
@@ -76,12 +139,15 @@ export default function App() {
   const [view, setView] = useState<ViewType>(() =>
     detectCareUrlParam() ? 'admin' : 'customer'
   );
-  const [isCareAuthenticated, setIsCareAuthenticated] = useState<boolean>(() =>
-    detectCareUrlParam()
-  );
-  const [bookings, setBookings] = useState<Booking[]>(() =>
-    loadFromStorage<Booking[]>(STORAGE_KEYS.bookings, INITIAL_BOOKINGS)
-  );
+  const [isCareAuthenticated, setIsCareAuthenticated] = useState<boolean>(() => {
+    if (detectCareUrlParam()) return true;
+    return loadFromStorage<boolean>(STORAGE_KEYS.careAuth, false);
+  });
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState<boolean>(false);
+  const [firestoreError, setFirestoreError] = useState<Error | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(() =>
     loadFromStorage<SavedAddress[]>(STORAGE_KEYS.addresses, INITIAL_ADDRESSES)
   );
@@ -93,7 +159,9 @@ export default function App() {
   );
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
-  const [presetDistanceKm, setPresetDistanceKm] = useState<number>(5);
+  const [presetDistanceKm, setPresetDistanceKm] = useState<number | undefined>(
+    undefined
+  );
   const [presetRoute, setPresetRoute] = useState<{
     pickupLabel?: string;
     dropLabel?: string;
@@ -113,11 +181,37 @@ export default function App() {
   });
 
   const t = TRANSLATIONS[lang];
+  const isCareAdminGoogle = Boolean(
+    firebaseUser?.emailVerified && firebaseUser?.email === ADMIN_EMAIL
+  );
+
+  if (firestoreError) {
+    throw firestoreError;
+  }
 
   useEffect(() => {
     return () => {
       stopBookingAlert();
     };
+  }, []);
+
+  // Track Firebase Auth readiness & redirect fallback before attaching Firestore listeners
+  useEffect(() => {
+    void resolveGoogleRedirectSignIn()
+      .then((user) => {
+        if (user) {
+          setFirebaseUser(user);
+        }
+      })
+      .catch(() => {
+        // Ignore redirect resolution errors when no redirect flow occurred
+      });
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
   }, []);
 
   // Ensure ringtone never plays outside the authenticated Customer Care panel
@@ -129,65 +223,84 @@ export default function App() {
     }
   }, [view, isCareAuthenticated]);
 
-  // Real-time cross-tab booking listener for the Customer Care panel (9491954341)
+  // Real-time Firestore onSnapshot listener on sspart_bookings
   useEffect(() => {
-    const triggerCareRingIfAuthorized = (incoming: Booking) => {
-      if (view !== 'admin' || !isCareAuthenticated) return;
-      const svcName = lang === 'te' ? incoming.serviceTe : incoming.serviceEn;
-      setActiveAlertBooking(incoming);
-      setIsRinging(true);
-      playBookingAlert(
-        t.incomingAlertTitle,
-        `${svcName} · ${incoming.customer} (${incoming.address})`
-      );
-    };
-
-    let channel: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
-      channel.onmessage = (event) => {
-        const data = event.data as
-          | { type: 'NEW_BOOKING'; booking: Booking }
-          | { type: 'SYNC_BOOKINGS'; bookings: Booking[] }
-          | undefined;
-        if (!data) return;
-
-        if (data.type === 'NEW_BOOKING') {
-          setBookings((prev) => {
-            if (prev.some((b) => b.id === data.booking.id)) return prev;
-            return [data.booking, ...prev];
-          });
-          triggerCareRingIfAuthorized(data.booking);
-        } else if (data.type === 'SYNC_BOOKINGS') {
-          setBookings(data.bookings);
-        }
-      };
+    if (!authReady || !firebaseUser) {
+      setBookings([]);
+      return;
     }
 
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.key !== STORAGE_KEYS.bookings || !ev.newValue) return;
-      try {
-        const nextBookings = JSON.parse(ev.newValue) as Booking[];
-        setBookings((prev) => {
-          const newest = nextBookings.find(
-            (nb) => nb.status === 'pending' && !prev.some((pb) => pb.id === nb.id)
-          );
-          if (newest) {
-            triggerCareRingIfAuthorized(newest);
-          }
-          return nextBookings;
-        });
-      } catch {
-        // ignore invalid storage payload
-      }
-    };
+    const isCareLiveStream =
+      view === 'admin' && isCareAuthenticated && isCareAdminGoogle;
 
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      channel?.close();
-    };
-  }, [view, isCareAuthenticated, lang, t.incomingAlertTitle]);
+    const bookingsQuery = isCareLiveStream
+      ? query(
+          collection(db, SSPART_BOOKINGS_COLLECTION),
+          orderBy('createdAt', 'desc')
+        )
+      : query(
+          collection(db, SSPART_BOOKINGS_COLLECTION),
+          where('ownerUid', '==', firebaseUser.uid)
+        );
+
+    let isInitialSnapshot = true;
+
+    const unsubscribe = onSnapshot(
+      bookingsQuery,
+      (snapshot) => {
+        const mapped = snapshot.docs.map(mapDocToBooking);
+        if (!isCareLiveStream) {
+          mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+        }
+        setBookings(mapped);
+
+        if (isInitialSnapshot) {
+          isInitialSnapshot = false;
+          return;
+        }
+
+        if (isCareLiveStream) {
+          const addedPending = snapshot
+            .docChanges()
+            .filter((change) => change.type === 'added')
+            .map((change) => mapDocToBooking(change.doc))
+            .find((bk) => bk.status === 'pending');
+
+          if (addedPending) {
+            const svcName =
+              lang === 'te' ? addedPending.serviceTe : addedPending.serviceEn;
+            setActiveAlertBooking(addedPending);
+            setIsRinging(true);
+            playBookingAlert(
+              t.incomingAlertTitle,
+              `${svcName} · ${addedPending.customer} (${addedPending.address})`
+            );
+          }
+        }
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            SSPART_BOOKINGS_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [
+    authReady,
+    firebaseUser,
+    view,
+    isCareAuthenticated,
+    isCareAdminGoogle,
+    lang,
+    t.incomingAlertTitle,
+  ]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -204,13 +317,7 @@ export default function App() {
     }
   }, [lang]);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookings));
-    } catch {
-      // ignore storage errors
-    }
-  }, [bookings]);
+  // Language & local profile helpers persisted cleanly in localStorage
 
   useEffect(() => {
     try {
@@ -246,6 +353,18 @@ export default function App() {
     }
   }, [loggedInPhone]);
 
+  useEffect(() => {
+    try {
+      if (isCareAuthenticated) {
+        window.localStorage.setItem(STORAGE_KEYS.careAuth, JSON.stringify(true));
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.careAuth);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isCareAuthenticated]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
@@ -266,38 +385,85 @@ export default function App() {
       courierMode?: CourierDeliveryMode;
     }
   ) => {
-    setPresetDistanceKm(distanceKm ?? 5);
+    setPresetDistanceKm(
+      typeof distanceKm === 'number' && distanceKm > 0 ? distanceKm : undefined
+    );
     setPresetRoute(routeInfo ?? {});
     setSelectedService(service);
   };
 
-  const handleConfirmBooking = (
-    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>
+  const handleGoogleSignIn = async (): Promise<FirebaseUser | null> => {
+    try {
+      const user = await signInWithGoogle();
+      if (user) {
+        setFirebaseUser(user);
+      }
+      return user;
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        return null;
+      }
+      showToast(
+        error instanceof Error ? error.message : 'Unable to sign in with Google.'
+      );
+      return null;
+    }
+  };
+
+  const handleConfirmBooking = async (
+    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>,
+    authenticatedUser: FirebaseUser
   ) => {
-    const nextId =
-      bookings.length > 0 ? Math.max(...bookings.map((b) => b.id)) + 1 : 1001;
-    const timeLabel = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    setIsSubmittingBooking(true);
+    try {
+      const nextOrderNumber =
+        bookings.length > 0
+          ? Math.max(...bookings.map((b) => b.id)) + 1
+          : Math.floor(1001 + (Date.now() % 8999));
+      const timeLabel = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
 
-    const newBooking: Booking = {
-      ...payload,
-      id: nextId,
-      status: 'pending',
-      createdAt: `Today, ${timeLabel}`,
-    };
+      const docPayload = buildValidatedFirestoreBooking(
+        {
+          ...payload,
+          orderNumber: nextOrderNumber,
+          createdAtLabel: `Today, ${timeLabel}`,
+        },
+        authenticatedUser
+      );
 
-    setBookings((prev) => [newBooking, ...prev]);
-    setSelectedService(null);
-    setView('my-bookings');
-    showToast(t.bookingSuccessToast);
-
-    // Notify any open authenticated Customer Care tab (never rings on customer view)
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
-      channel.postMessage({ type: 'NEW_BOOKING', booking: newBooking });
-      channel.close();
+      await addDoc(collection(db, SSPART_BOOKINGS_COLLECTION), docPayload);
+      setSelectedService(null);
+      setView('my-bookings');
+      showToast(t.bookingSuccessToast);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes('Quota exceeded')) {
+        showToast(
+          'Firestore daily quota reached. Quota resets tomorrow; please try again later.'
+        );
+        return;
+      }
+      try {
+        handleFirestoreError(
+          error,
+          OperationType.CREATE,
+          SSPART_BOOKINGS_COLLECTION
+        );
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+    } finally {
+      setIsSubmittingBooking(false);
     }
   };
 
@@ -316,6 +482,16 @@ export default function App() {
     setIsRinging(false);
     setActiveAlertBooking(null);
     setIsCareAuthenticated(false);
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.careAuth);
+      if (typeof window !== 'undefined' && window.location.search.includes('care=')) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('care');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch {
+      // ignore storage or history errors
+    }
   };
 
   const handleStopRingtone = () => {
@@ -340,14 +516,35 @@ export default function App() {
     playBookingAlert(t.incomingAlertTitle, body);
   };
 
-  const handleUpdateStatus = (id: number, status: BookingStatus) => {
-    const updatedList = bookings.map((b) => (b.id === id ? { ...b, status } : b));
-    setBookings(updatedList);
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel(BOOKINGS_CHANNEL_NAME);
-      channel.postMessage({ type: 'SYNC_BOOKINGS', bookings: updatedList });
-      channel.close();
+  const handleUpdateStatus = async (
+    id: number,
+    status: BookingStatus,
+    docId?: string
+  ) => {
+    const targetDocId =
+      docId || bookings.find((b) => b.id === id)?.docId;
+
+    if (targetDocId) {
+      const targetPath = `${SSPART_BOOKINGS_COLLECTION}/${targetDocId}`;
+      try {
+        await updateDoc(doc(db, SSPART_BOOKINGS_COLLECTION, targetDocId), {
+          status,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, targetPath);
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+        return;
+      }
+    } else {
+      setBookings((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, status } : b))
+      );
     }
+
     if (status === 'accepted' || status === 'completed' || status === 'cancelled') {
       stopBookingAlert();
       setIsRinging(false);
@@ -504,7 +701,11 @@ export default function App() {
             <MyBookingsView
               lang={lang}
               bookings={bookings}
-              onCancelBooking={(id) => handleUpdateStatus(id, 'cancelled')}
+              firebaseUser={firebaseUser}
+              onSignInWithGoogle={() => void handleGoogleSignIn()}
+              onCancelBooking={(id, docId) =>
+                void handleUpdateStatus(id, 'cancelled', docId)
+              }
               onRebook={(svc) => handleOpenBooking(svc)}
               onExploreServices={() => setView('customer')}
             />
@@ -530,15 +731,20 @@ export default function App() {
               lang={lang}
               bookings={bookings}
               isCareAuthenticated={isCareAuthenticated}
+              firebaseUser={firebaseUser}
+              isCareAdminGoogle={isCareAdminGoogle}
               isRinging={isRinging}
               activeAlertBooking={activeAlertBooking}
               alertsReady={alertsReady}
+              onSignInWithGoogle={() => void handleGoogleSignIn()}
               onCareLogin={handleCareLogin}
               onCareLogout={handleCareLogout}
               onEnableAlerts={handleEnableAlerts}
               onTestAlert={handleTestAlert}
               onStopRingtone={handleStopRingtone}
-              onUpdateStatus={handleUpdateStatus}
+              onUpdateStatus={(id, status, docId) =>
+                void handleUpdateStatus(id, status, docId)
+              }
               onCopyPhone={handleCopyPhone}
               onBackToCustomer={() => setView('customer')}
             />
@@ -562,7 +768,7 @@ export default function App() {
             <span>
               {t.brand} · {t.subtitle} · Hyderabad
             </span>
-            <span>₹199 Home Service Reg · ₹30 Base Courier (3 km)</span>
+            <span>₹199 Home Service Visiting Charge · ₹9/km Courier (Min ₹30)</span>
           </div>
         </footer>
 
@@ -637,6 +843,9 @@ export default function App() {
           lang={lang}
           userProfile={profile}
           savedAddresses={savedAddresses}
+          firebaseUser={firebaseUser}
+          isSubmitting={isSubmittingBooking}
+          onSignInWithGoogle={handleGoogleSignIn}
           onClose={() => setSelectedService(null)}
           onConfirm={handleConfirmBooking}
         />

@@ -1,4 +1,4 @@
-import { Booking, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
+import { Booking, CourierDeliveryMode, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
 
 export const CUSTOMER_CARE_PHONE = '9491954341';
 
@@ -240,33 +240,21 @@ export const INITIAL_BOOKINGS: Booking[] = [
   },
 ];
 
-export const INITIAL_ADDRESSES: SavedAddress[] = [
-  {
-    id: 'addr-1',
-    labelTe: 'ఇల్లు',
-    labelEn: 'Home',
-    locality: 'Vanasthalipuram',
-    details: 'Flat 204, Sri Sai Residency, NGOs Colony, Vanasthalipuram',
-  },
-  {
-    id: 'addr-2',
-    labelTe: 'ఆఫీస్',
-    labelEn: 'Office',
-    locality: 'Ameerpet',
-    details: '3rd Floor, Maitrivanam Complex Road, Ameerpet',
-  },
-];
+export const INITIAL_ADDRESSES: SavedAddress[] = [];
 
 export const INITIAL_PROFILE: UserProfile = {
-  name: 'శ్రీధర్ / Sridhar',
-  phone: '9876543210',
-  defaultLocality: 'Vanasthalipuram',
+  name: '',
+  phone: '',
+  defaultLocality: '',
 };
 
-export function calculateCourierFare(distanceKm: number): number {
+export function calculateCourierFare(
+  distanceKm: number,
+  _mode: CourierDeliveryMode = 'SpotDelivery'
+): number {
   const cleanKm = Math.max(1, Math.round(distanceKm));
-  if (cleanKm <= 3) return 30;
-  return 30 + (cleanKm - 3) * 10;
+  const calculated = cleanKm * 9;
+  return calculated < 30 ? 30 : calculated;
 }
 
 export const TRANSLATIONS: Record<
@@ -488,6 +476,46 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: string;
     careBackToPhoneBtn: string;
     careLoginSuccessToast: string;
+    googleSignInBtn: string;
+    googleSignedInAs: string;
+    googleSignOutBtn: string;
+    googleSignInRequiredBooking: string;
+    savingBookingLabel: string;
+    careGoogleSyncTitle: string;
+    careGoogleSyncSub: string;
+    careGoogleSwitchBtn: string;
+    careWrongGoogleAccount: string;
+    firestoreLiveSyncedLabel: string;
+    myBookingsSignInPrompt: string;
+    totalDeliveryChargeLabel: string;
+    distanceInputLabel: string;
+    instantBookAtBtn: string;
+    pickupCustomPlaceholder: string;
+    dropCustomPlaceholder: string;
+    whatsappSendBtn: string;
+    courierPerKmChargeLabel: string;
+    courierPerKmSub: string;
+    spotFareRuleSub: string;
+    bookCourierBtnLabel: string;
+    techVisitChargeTitle: string;
+    techVisitChargeSub: string;
+    scanAndPayQrTitle: string;
+    upiIdLabel: string;
+    copyUpiBtn: string;
+    upiCopiedToast: string;
+    pay199NowBtn: string;
+    upiAppsSupported: string;
+    guestCustomerLabel: string;
+    selectPickupPlaceholder: string;
+    distancePlaceholder: string;
+    techTermsTitle: string;
+    techTermsKicker: string;
+    techPlatformRoleTitle: string;
+    techPlatformRoleTe: string;
+    techPlatformRoleEn: string;
+    techCustomerLiabilityTitle: string;
+    techCustomerLiabilityTe: string;
+    techCustomerLiabilityEn: string;
   }
 > = {
   te: {
@@ -505,23 +533,23 @@ export const TRANSLATIONS: Record<
       'హైదరాబాద్ అంతటా వేగవంతమైన కొరియర్, స్పాట్ పార్సల్ డెలివరీ మరియు మీ ఇంటి వద్దే నమ్మకమైన హోమ్ టెక్నీషియన్ సేవలు. ముందే స్పష్టమైన ధరలు.',
     homeServiceRuleTitle: 'హోమ్ సర్వీస్ రిజిస్ట్రేషన్',
     homeServiceRuleDesc: '₹199 మాత్రమే · టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు',
-    courierRuleTitle: 'కొరియర్ & పార్సల్ రేట్లు',
-    courierRuleDesc: 'మినిమం 3 కి.మీ: ₹30 · అదనపు ప్రతి కి.మీకు ₹10 మాత్రమే',
+    courierRuleTitle: 'కొరియర్ & స్పాట్ డెలివరీ రేట్లు',
+    courierRuleDesc: 'ప్రతి కిలోమీటర్‌కు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
     noteBannerPrefix: 'గమనిక:',
     noteBannerBody:
-      'కొరియర్‌కు మినిమం 3 కి.మీ: ₹30, అదనపు కి.మీకు: ₹10. హోమ్ సర్వీస్‌లకు రిజిస్ట్రేషన్ చార్జ్ ₹199 మాత్రమే (టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు).',
+      'కొరియర్, పార్సల్ & ఇన్‌స్టంట్ స్పాట్ డెలివరీ: ప్రతి కి.మీకు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30). హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్: ₹199.',
     availableServices: 'Sspart సర్వీసులు & కొరియర్',
     filterAll: 'అన్నీ (16)',
     filterServices: 'హోమ్ & ప్రొఫెషనల్ సర్వీసులు',
     filterCourier: 'కొరియర్',
-    regChargeLabel: 'రిజిస్ట్రేషన్: ₹199',
-    courierLabel: 'మినిమం 3 కి.మీ: ₹30 + ₹10/కి.మీ',
+    regChargeLabel: 'విజిటింగ్ ఛార్జ్: ₹199',
+    courierLabel: '₹9/కి.మీ (కనీస ఛార్జ్ ₹30)',
     bookNow: 'బుక్ చేయండి',
     estimatorTitle: 'తక్షణ కొరియర్ ధర అంచనా',
     estimatorSub: 'పికప్ నుండి డ్రాప్ దూరాన్ని ఎంచుకుని ధరను ముందే తెలుసుకోండి',
     distanceLabel: 'అంచనా దూరం',
     estimatedFareLabel: 'అంచనా కొరియర్ చార్జ్',
-    fareFormulaNote: 'మొదటి 3 కి.మీ ₹30 + అదనపు కి.మీ × ₹10',
+    fareFormulaNote: 'ప్రతి కిలోమీటర్‌కు ₹9 (కనీస ఛార్జ్ ₹30)',
     bookCourierAt: 'ఈ ధరతో కొరియర్ బుక్ చేయండి',
     bookingsHistory: 'మీ బుకింగ్స్ హిస్టరీ',
     bookingsSub: 'మీ హోమ్ సర్వీస్ మరియు కొరియర్ ఆర్డర్ల స్థితిని ఇక్కడ చూడండి',
@@ -714,6 +742,56 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: 'లాగిన్ నిర్ధారించండి (Verify & Login)',
     careBackToPhoneBtn: 'నెంబర్ మార్చండి / వెనక్కి వెళ్ళండి',
     careLoginSuccessToast: 'కస్టమర్ కేర్ లాగిన్ విజయవంతమైంది!',
+    googleSignInBtn: 'Google తో సైన్ ఇన్ చేయండి',
+    googleSignedInAs: 'Google ఖాతా:',
+    googleSignOutBtn: 'సైన్ అవుట్',
+    googleSignInRequiredBooking:
+      'బుకింగ్‌ను Firestore క్లౌడ్‌లో సేవ్ చేయడానికి Google తో సైన్ ఇన్ చేయండి.',
+    savingBookingLabel: 'బుకింగ్ సేవ్ అవుతోంది...',
+    careGoogleSyncTitle: 'లైవ్ క్రాస్-డివైస్ బుకింగ్ సింక్ కోసం Google అడ్మిన్ సైన్ ఇన్ చేయండి',
+    careGoogleSyncSub:
+      'వేరే డివైస్‌ల నుండి వచ్చే కొత్త బుకింగ్స్ వెంటనే రింగ్ అవ్వడానికి అడ్మిన్ Google ఖాతాతో కనెక్ట్ అవ్వండి.',
+    careGoogleSwitchBtn: 'Google ఖాతా మార్చండి',
+    careWrongGoogleAccount:
+      'ఈ Google ఖాతాకు కస్టమర్ కేర్ అడ్మిన్ అనుమతి లేదు. దయచేసి అధికారిక అడ్మిన్ ఖాతాతో సైన్ ఇన్ చేయండి.',
+    firestoreLiveSyncedLabel: 'Firestore లైవ్ సింక్ యాక్టివ్',
+    myBookingsSignInPrompt:
+      'మీ ఫోన్ లేదా ఇతర డివైస్‌లలోని బుకింగ్స్ చూడటానికి Google తో సైన్ ఇన్ చేయండి.',
+    totalDeliveryChargeLabel: 'మొత్తం డెలివరీ ఛార్జ్ (₹9/కిమీ):',
+    distanceInputLabel: 'దూరం (కిలోమీటర్లు)',
+    instantBookAtBtn: 'డెలివరీ బుక్ చేయండి',
+    pickupCustomPlaceholder: 'ఉదా: తుర్కయంజాల్ / Vanasthalipuram',
+    dropCustomPlaceholder: 'ఉదా: దిల్‌సుఖ్‌నగర్ / LB Nagar',
+    whatsappSendBtn: 'WhatsApp లో పంపండి',
+    courierPerKmChargeLabel: 'మొత్తం కొరియర్ ఛార్జ్ (₹9/కిమీ):',
+    courierPerKmSub: 'ప్రతి కిలోమీటర్‌కు కేవలం ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
+    spotFareRuleSub: 'ప్రతి కిలోమీటర్‌కు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
+    bookCourierBtnLabel: 'కొరియర్ బుక్ చేయండి',
+    techVisitChargeTitle: 'హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్',
+    techVisitChargeSub:
+      'టెక్నీషియన్ విజిట్ కోసం ₹199 చెల్లించి వెంటనే బుకింగ్ కన్ఫర్మ్ చేయండి',
+    scanAndPayQrTitle: 'కంపెనీ QR కోడ్ స్కాన్ & పే',
+    upiIdLabel: 'UPI ID',
+    copyUpiBtn: 'UPI ID కాపీ',
+    upiCopiedToast: 'కాపీ అయింది',
+    pay199NowBtn: 'Pay ₹199 Now',
+    upiAppsSupported: 'BHIM UPI, PhonePe, Google Pay, Paytm & VYOM అందుబాటులో ఉన్నాయి',
+    guestCustomerLabel: 'Sspart కస్టమర్',
+    selectPickupPlaceholder: 'పికప్ ప్రాంతం ఎంచుకోండి (Select Pickup)',
+    distancePlaceholder: 'కి.మీ రాయండి (ఉదా: 5)',
+    techTermsTitle: 'హోమ్ టెక్నీషియన్ సర్వీస్ నిబంధనలు & బాధ్యత',
+    techTermsKicker: 'Home Technician Terms, Platform Role & Liability',
+    techPlatformRoleTitle: 'ప్లాట్‌ఫారమ్ పాత్ర (Platform Role)',
+    techPlatformRoleTe:
+      'Sspart కేవలం మిమ్మల్ని స్వతంత్ర సర్వీస్ టెక్నీషియన్లతో అనుసంధానించే వేదిక మాత్రమే. పని నాణ్యత, నిర్వహణ లేదా పని పూర్తి చేయడంపై మాకు ఎటువంటి బాధ్యత లేదు. రిపేర్ అంచనాలు, లేబర్ ఛార్జీలు మరియు తుది చెల్లింపులన్నీ నేరుగా టెక్నీషియన్‌తోనే పరిష్కరించుకోవాలి. రిపేర్ పని లేదా ఛార్జీలలో Sspart కు ఎటువంటి బాధ్యత లేదా ప్రమేయం లేదు.',
+    techPlatformRoleEn:
+      'Sspart is only a platform to connect you with independent service technicians. We are not responsible for the quality, execution, or completion of the work. All service estimates, labor charges, and final payments for repairs must be settled directly with the technician. Sspart has no liability or involvement in the repair work or charges.',
+    techCustomerLiabilityTitle:
+      'కస్టమర్ బాధ్యత (Customer Responsibility & Liability)',
+    techCustomerLiabilityTe:
+      'మీ ఇంటి వద్ద టెక్నీషియన్‌ను దగ్గరుండి పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యత. సర్వీస్ సమయంలో జరిగే ఏదైనా నష్టం, దొంగతనం, డ్యామేజ్ లేదా అనుకోని సంఘటనలకు Sspart బాధ్యత వహించదు. భద్రతను చూసుకోవడం మరియు పనిని పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యతే.',
+    techCustomerLiabilityEn:
+      'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
   },
   en: {
     brand: 'Sspart',
@@ -730,23 +808,23 @@ export const TRANSLATIONS: Record<
       'Rapid point-to-point courier and spot parcel delivery across Hyderabad, followed by verified home technician services at your doorstep with upfront, transparent pricing.',
     homeServiceRuleTitle: 'Home Service Registration',
     homeServiceRuleDesc: '₹199 only · Final repair quote provided after on-site inspection',
-    courierRuleTitle: 'Courier & Parcel Rates',
-    courierRuleDesc: 'Min 3 km: ₹30 · ₹10 per additional km across Hyderabad',
+    courierRuleTitle: 'Courier & Spot Delivery Rates',
+    courierRuleDesc: '₹9 per km (Minimum charge ₹30)',
     noteBannerPrefix: 'Note:',
     noteBannerBody:
-      'Courier: Min 3 km ₹30, Extra km ₹10/km. Home services have a Registration Charge of ₹199 only (Final amount quoted after inspection).',
+      'Courier, Parcel & Instant Spot Delivery: ₹9/km (Min ₹30). Home Technician Visiting Charge: ₹199.',
     availableServices: 'Sspart Services & Courier',
     filterAll: 'All (16)',
     filterServices: 'Home & Professional',
     filterCourier: 'Courier',
-    regChargeLabel: 'Reg Charge: ₹199',
-    courierLabel: 'Min 3 km: ₹30 + ₹10/km',
+    regChargeLabel: 'Visiting Charge: ₹199',
+    courierLabel: '₹9/km (Min ₹30)',
     bookNow: 'Book Now',
     estimatorTitle: 'Quick Courier Fare Estimator',
     estimatorSub: 'Slide or adjust distance between Hyderabad pickup and drop points',
     distanceLabel: 'Estimated Distance',
     estimatedFareLabel: 'Estimated Courier Fare',
-    fareFormulaNote: '₹30 for first 3 km + ₹10 per extra km',
+    fareFormulaNote: '₹9 per km (Minimum charge ₹30)',
     bookCourierAt: 'Book Courier at',
     bookingsHistory: 'Your Bookings History',
     bookingsSub: 'Track status of your home technician visits and parcel deliveries',
@@ -940,5 +1018,52 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: 'Verify & Open Dashboard',
     careBackToPhoneBtn: 'Change Number / Go Back',
     careLoginSuccessToast: 'Customer Care login verified!',
+    googleSignInBtn: 'Sign in with Google',
+    googleSignedInAs: 'Signed in:',
+    googleSignOutBtn: 'Sign Out',
+    googleSignInRequiredBooking:
+      'Sign in with Google to save your booking securely to Firestore cloud.',
+    savingBookingLabel: 'Saving booking...',
+    careGoogleSyncTitle: 'Connect Admin Google Account for Live Cross-Device Sync',
+    careGoogleSyncSub:
+      'Sign in with your authorized Care Google account to receive real-time rings and notifications from any customer device.',
+    careGoogleSwitchBtn: 'Switch Google Account',
+    careWrongGoogleAccount:
+      'This Google account does not have Customer Care admin access. Please switch to the authorized admin account.',
+    firestoreLiveSyncedLabel: 'Firestore Live Sync Active',
+    myBookingsSignInPrompt:
+      'Sign in with Google to view your synced bookings across devices.',
+    totalDeliveryChargeLabel: 'Total Delivery Charge (₹9/km):',
+    distanceInputLabel: 'Distance (km)',
+    instantBookAtBtn: 'Book Delivery Now',
+    pickupCustomPlaceholder: 'e.g. Turkayamjal / Vanasthalipuram',
+    dropCustomPlaceholder: 'e.g. Dilsukhnagar / LB Nagar',
+    whatsappSendBtn: 'Send via WhatsApp',
+    courierPerKmChargeLabel: 'Total Courier Charge (₹9/km):',
+    courierPerKmSub: '₹9 per km (Minimum charge ₹30)',
+    spotFareRuleSub: '₹9 per km (Minimum charge ₹30)',
+    bookCourierBtnLabel: 'Book Courier',
+    techVisitChargeTitle: 'Home Technician Visiting Charge',
+    techVisitChargeSub:
+      'Pay the ₹199 visiting charge via Company QR or UPI app to book your technician visit',
+    scanAndPayQrTitle: 'Company QR Code · Scan & Pay',
+    upiIdLabel: 'UPI ID',
+    copyUpiBtn: 'Copy UPI ID',
+    upiCopiedToast: 'Copied',
+    pay199NowBtn: 'Pay ₹199 Now',
+    upiAppsSupported: 'Supports BHIM UPI, PhonePe, Google Pay, Paytm & VYOM',
+    guestCustomerLabel: 'Sspart Customer',
+    selectPickupPlaceholder: 'Select Pickup Locality',
+    distancePlaceholder: 'Enter km (e.g. 5)',
+    techTermsTitle: 'Home Technician Service Terms & Liability',
+    techTermsKicker: 'Important Notice for Home Technician Visits',
+    techPlatformRoleTitle: 'Platform Role',
+    techPlatformRoleTe: '',
+    techPlatformRoleEn:
+      'Sspart is only a platform to connect you with independent service technicians. We are not responsible for the quality, execution, or completion of the work. All service estimates, labor charges, and final payments for repairs must be settled directly with the technician. Sspart has no liability or involvement in the repair work or charges.',
+    techCustomerLiabilityTitle: 'Customer Responsibility & Liability',
+    techCustomerLiabilityTe: '',
+    techCustomerLiabilityEn:
+      'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
   },
 };

@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Sspart Booking",
+      "description": "A customer courier, spot delivery, or home technician booking in Hyderabad.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "number",
+          "description": "Sequential human-readable booking reference number."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who created the booking.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Service catalog identifier (e.g. courier, elec, plumb).",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceTe": {
+          "type": "string",
+          "description": "Telugu title of the booked service.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "serviceEn": {
+          "type": "string",
+          "description": "English title of the booked service.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customer": {
+          "type": "string",
+          "description": "Customer full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit customer mobile phone number.",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[0-9]{10,15}$"
+        },
+        "address": {
+          "type": "string",
+          "description": "Full pickup/drop or service address in Hyderabad.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "pickupLocality": {
+          "type": "string",
+          "description": "Optional courier pickup locality name.",
+          "maxLength": 120
+        },
+        "dropLocality": {
+          "type": "string",
+          "description": "Optional courier drop locality name.",
+          "maxLength": 120
+        },
+        "courierMode": {
+          "type": "string",
+          "description": "Optional courier delivery speed mode.",
+          "enum": ["SpotDelivery", "Courier"],
+          "maxLength": 20
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Optional estimated courier distance in kilometers."
+        },
+        "estimatedAmount": {
+          "type": "number",
+          "description": "Estimated courier fare or ₹199 home service registration charge."
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "Preferred service or pickup time slot identifier.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional repair or parcel handling notes.",
+          "maxLength": 400
+        },
+        "type": {
+          "type": "string",
+          "description": "Booking category: home/professional service or courier.",
+          "enum": ["service", "courier"],
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the booking.",
+          "enum": ["pending", "accepted", "completed", "cancelled"],
+          "maxLength": 20
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "description": "Localized display timestamp string.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "ownerUid",
+        "serviceId",
+        "serviceTe",
+        "serviceEn",
+        "customer",
+        "phone",
+        "address",
+        "estimatedAmount",
+        "timeSlot",
+        "type",
+        "status",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "Customer Care Admin Record",
+      "description": "Authorized Customer Care operator UID allowlist entry.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified operator email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "description": "Operator role designation.",
+          "enum": ["care_admin"],
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/sspart_bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/Booking"
+      },
+      "description": "Real-time customer courier and home service bookings synced to the Customer Care dashboard."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Authorized Customer Care admin directory."
+    }
+  }
+}

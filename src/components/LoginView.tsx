@@ -34,7 +34,7 @@ export function LoginView({
   const t = TRANSLATIONS[lang];
   const [step, setStep] = useState<LoginStep>('phone');
   const [phoneNumber, setPhoneNumber] = useState(
-    initialPhone.replace(/\D/g, '').slice(-10)
+    loggedInPhone ? loggedInPhone.replace(/\D/g, '').slice(-10) : ''
   );
   const [otpInput, setOtpInput] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');

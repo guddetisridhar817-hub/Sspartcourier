@@ -18,12 +18,14 @@ import {
   MapPin,
   Navigation,
   Package,
+  Phone,
   Route as RouteIcon,
   Zap,
 } from 'lucide-react';
 import { CourierDeliveryMode, Language } from '../types';
 import {
   calculateCourierFare,
+  CUSTOMER_CARE_PHONE,
   HYDERABAD_CENTER,
   HYDERABAD_LOCALITIES,
   HYDERABAD_LOCALITY_COORDS,
@@ -198,16 +200,16 @@ export function HyderabadRouteMap({
   const [pinMode, setPinMode] = useState<'pickup' | 'drop'>('drop');
   const [courierMode, setCourierMode] =
     useState<CourierDeliveryMode>('SpotDelivery');
-  const [pickupLocality, setPickupLocality] = useState<string>('Vanasthalipuram');
-  const [pickupCoord, setPickupCoord] = useState<google.maps.LatLngLiteral>(
-    HYDERABAD_LOCALITY_COORDS.Vanasthalipuram
+  const [pickupLocality, setPickupLocality] = useState<string>('');
+  const [pickupCoord, setPickupCoord] = useState<google.maps.LatLngLiteral | null>(
+    null
   );
-  const [dropCoord, setDropCoord] = useState<google.maps.LatLngLiteral>(
-    HYDERABAD_LOCALITY_COORDS['LB Nagar']
+  const [dropCoord, setDropCoord] = useState<google.maps.LatLngLiteral | null>(
+    null
   );
-  const [pickupLabel, setPickupLabel] = useState<string>('Vanasthalipuram');
-  const [dropLabel, setDropLabel] = useState<string>('LB Nagar, Hyderabad');
-  const [dropInput, setDropInput] = useState<string>('LB Nagar, Hyderabad');
+  const [pickupLabel, setPickupLabel] = useState<string>('');
+  const [dropLabel, setDropLabel] = useState<string>('');
+  const [dropInput, setDropInput] = useState<string>('');
 
   const [suggestions, setSuggestions] = useState<
     google.maps.places.AutocompleteSuggestion[]
@@ -216,8 +218,9 @@ export function HyderabadRouteMap({
   const sessionTokenRef =
     useRef<google.maps.places.AutocompleteSessionToken | null>(null);
 
-  const [distanceKm, setDistanceKm] = useState<number>(3.5);
-  const [durationMins, setDurationMins] = useState<number | null>(12);
+  const [distanceKm, setDistanceKm] = useState<number>(0);
+  const [distanceInput, setDistanceInput] = useState<string>('');
+  const [durationMins, setDurationMins] = useState<number | null>(null);
   const [routePath, setRoutePath] = useState<google.maps.LatLngLiteral[]>([]);
   const [isComputing, setIsComputing] = useState<boolean>(false);
   const [isSearchingDrop, setIsSearchingDrop] = useState<boolean>(false);
@@ -234,36 +237,24 @@ export function HyderabadRouteMap({
   const [pickupMarkerRef, pickupMarker] = useAdvancedMarkerRef();
   const [dropMarkerRef, dropMarker] = useAdvancedMarkerRef();
 
-  const fareInr = calculateCourierFare(Math.ceil(distanceKm));
-
-  // Initial silent geolocation attempt on mount
-  useEffect(() => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const pos = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        setPickupCoord(pos);
-        setPickupLabel(t.gpsAutoSetLabel);
-        setPickupLocality('');
-      },
-      () => {
-        // Keep Vanasthalipuram default cleanly if permission is not granted on mount
-      },
-      { enableHighAccuracy: false, timeout: 6000 }
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const parsedDistanceInput = Number(distanceInput);
+  const effectiveDistanceKm =
+    distanceInput.trim() !== '' &&
+    !Number.isNaN(parsedDistanceInput) &&
+    parsedDistanceInput > 0
+      ? Math.max(1, Math.min(200, Math.round(parsedDistanceInput)))
+      : distanceKm > 0
+      ? Math.ceil(distanceKm)
+      : 1;
+  const fareInr = calculateCourierFare(effectiveDistanceKm, courierMode);
 
   useEffect(() => {
     onRouteChange?.({
       pickupLabel,
       dropLabel,
-      pickupCoord,
-      dropCoord,
-      distanceKm,
+      pickupCoord: pickupCoord ?? HYDERABAD_CENTER,
+      dropCoord: dropCoord ?? HYDERABAD_CENTER,
+      distanceKm: distanceInput.trim() !== '' || distanceKm > 0 ? effectiveDistanceKm : 0,
       durationMins,
       fareInr,
       courierMode,
@@ -274,6 +265,8 @@ export function HyderabadRouteMap({
     pickupCoord,
     dropCoord,
     distanceKm,
+    distanceInput,
+    effectiveDistanceKm,
     durationMins,
     fareInr,
     courierMode,
@@ -419,6 +412,10 @@ export function HyderabadRouteMap({
   const handlePickupLocalityChange = (loc: string) => {
     setPickupLocality(loc);
     setPickupLabel(loc);
+    if (!loc) {
+      setPickupCoord(null);
+      return;
+    }
     const coords = HYDERABAD_LOCALITY_COORDS[loc];
     if (coords) {
       setPickupCoord(coords);
@@ -501,6 +498,7 @@ export function HyderabadRouteMap({
   const handleRouteComputed = useCallback(
     (km: number, mins: number, path: google.maps.LatLngLiteral[]) => {
       setDistanceKm(km);
+      setDistanceInput(String(Math.max(1, Math.ceil(km))));
       setDurationMins(mins);
       setRoutePath(path);
       setRiderStepIdx(0);
@@ -598,39 +596,45 @@ export function HyderabadRouteMap({
           <GoogleMap
             mapId="DEMO_MAP_ID"
             defaultCenter={HYDERABAD_CENTER}
-            defaultZoom={13}
+            defaultZoom={12}
             gestureHandling="greedy"
             onClick={handleMapClick}
             internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
             style={{ width: '100%', height: '100%' }}
           >
-            <RouteOverlay
-              origin={pickupCoord}
-              destination={dropCoord}
-              onComputed={handleRouteComputed}
-              onError={setRouteError}
-              onComputingChange={setIsComputing}
-            />
+            {pickupCoord && dropCoord && (
+              <RouteOverlay
+                origin={pickupCoord}
+                destination={dropCoord}
+                onComputed={handleRouteComputed}
+                onError={setRouteError}
+                onComputingChange={setIsComputing}
+              />
+            )}
 
             {/* Live Pickup Marker (Blue Dot) */}
-            <AdvancedMarker
-              ref={pickupMarkerRef}
-              position={pickupCoord}
-              title={t.pickupPointLabel}
-              onClick={() => setOpenInfo('pickup')}
-            >
-              <div className="w-5 h-5 rounded-full bg-blue-600 border-2 border-white shadow-md ring-4 ring-blue-500/30" />
-            </AdvancedMarker>
+            {pickupCoord && (
+              <AdvancedMarker
+                ref={pickupMarkerRef}
+                position={pickupCoord}
+                title={t.pickupPointLabel}
+                onClick={() => setOpenInfo('pickup')}
+              >
+                <div className="w-5 h-5 rounded-full bg-blue-600 border-2 border-white shadow-md ring-4 ring-blue-500/30" />
+              </AdvancedMarker>
+            )}
 
             {/* Drop-off Marker (Red Dot) */}
-            <AdvancedMarker
-              ref={dropMarkerRef}
-              position={dropCoord}
-              title={t.dropPointLabel}
-              onClick={() => setOpenInfo('drop')}
-            >
-              <div className="w-5 h-5 rounded-full bg-red-600 border-2 border-white shadow-md ring-4 ring-red-500/30" />
-            </AdvancedMarker>
+            {dropCoord && (
+              <AdvancedMarker
+                ref={dropMarkerRef}
+                position={dropCoord}
+                title={t.dropPointLabel}
+                onClick={() => setOpenInfo('drop')}
+              >
+                <div className="w-5 h-5 rounded-full bg-red-600 border-2 border-white shadow-md ring-4 ring-red-500/30" />
+              </AdvancedMarker>
+            )}
 
             {/* Active Courier Live Tracking Rider Marker */}
             {activeRiderCoord && (
@@ -719,9 +723,9 @@ export function HyderabadRouteMap({
                 onChange={(e) => handlePickupLocalityChange(e.target.value)}
                 className="w-full h-10 px-2.5 rounded-lg bg-white border border-blue-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
-                {!pickupLocality && (
-                  <option value="">{pickupLabel}</option>
-                )}
+                <option value="">
+                  {pickupLabel || t.selectPickupPlaceholder}
+                </option>
                 {HYDERABAD_LOCALITIES.map((loc) => (
                   <option key={loc} value={loc}>
                     {loc}
@@ -805,59 +809,120 @@ export function HyderabadRouteMap({
         </div>
       </form>
 
-      {/* Live Route Telemetry & Book Trigger */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm">
-          <div className="flex items-center gap-2">
-            <RouteIcon className="w-4 h-4 text-blue-700 shrink-0" />
-            <span className="text-slate-600">{t.routeDistanceLabel}:</span>
-            <span className="font-mono font-bold tabular-nums text-slate-900">
-              {isComputing ? t.calculatingRoute : `${distanceKm.toFixed(1)} km`}
-            </span>
-          </div>
-
-          {durationMins !== null && !isComputing && (
-            <div>
-              <span className="text-slate-600">{t.routeDurationLabel}: </span>
-              <span className="font-mono font-semibold tabular-nums text-slate-900">
-                {durationMins} min
+      {/* Live Route Telemetry, Editable Distance, Fare Box & Book Trigger */}
+      <div className="pt-3 border-t border-slate-100 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="flex items-center gap-2">
+              <RouteIcon className="w-4 h-4 text-blue-700 shrink-0" />
+              <span className="text-slate-600">{t.routeDistanceLabel}:</span>
+              <span className="font-mono font-bold tabular-nums text-slate-900">
+                {isComputing
+                  ? t.calculatingRoute
+                  : distanceInput.trim() !== '' || distanceKm > 0
+                  ? `${(distanceKm > 0 ? distanceKm : effectiveDistanceKm).toFixed(1)} km`
+                  : '--'}
               </span>
             </div>
-          )}
 
-          <div>
-            <span className="text-slate-600">{t.estimatedFareLabel}: </span>
-            <span className="font-mono font-bold tabular-nums text-orange-700">
-              ₹{fareInr}
-            </span>
+            {durationMins !== null && !isComputing && (
+              <div>
+                <span className="text-slate-600">{t.routeDurationLabel}: </span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {durationMins} min
+                </span>
+              </div>
+            )}
+
+            {isTracking && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <Bike className="w-3.5 h-3.5" />
+                <span>{t.liveTrackingActive}</span>
+              </span>
+            )}
           </div>
 
-          {isTracking && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-              <Bike className="w-3.5 h-3.5" />
-              <span>{t.liveTrackingActive}</span>
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="spot-km-override"
+              className="text-xs font-medium text-slate-600 whitespace-nowrap"
+            >
+              {t.distanceInputLabel}:
+            </label>
+            <input
+              id="spot-km-override"
+              type="number"
+              min={1}
+              max={200}
+              value={distanceInput}
+              placeholder={t.distancePlaceholder}
+              onChange={(e) => {
+                setDistanceInput(e.target.value);
+                const val = Number(e.target.value);
+                if (!Number.isNaN(val) && val > 0) {
+                  setDistanceKm(Math.max(1, Math.min(200, val)));
+                } else {
+                  setDistanceKm(0);
+                }
+              }}
+              className="w-36 h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-mono font-bold tabular-nums text-[#1D6FB8] placeholder:font-sans placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+            />
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            onBookCourierRoute({
-              pickupLabel,
-              dropLabel,
-              pickupCoord,
-              dropCoord,
-              distanceKm,
-              durationMins,
-              fareInr,
-              courierMode,
-            })
-          }
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-        >
-          {t.bookCourierAt} ₹{fareInr}
-        </button>
+        {/* Live Fare Display Box (₹9/km, Min ₹30) */}
+        <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-slate-800">
+              {courierMode === 'Courier'
+                ? t.courierPerKmChargeLabel
+                : t.totalDeliveryChargeLabel}
+            </p>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              {t.courierPerKmSub}
+            </p>
+          </div>
+          <span className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-blue-900">
+            ₹{fareInr}
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              onBookCourierRoute({
+                pickupLabel,
+                dropLabel,
+                pickupCoord: pickupCoord ?? HYDERABAD_CENTER,
+                dropCoord: dropCoord ?? HYDERABAD_CENTER,
+                distanceKm:
+                  distanceInput.trim() !== '' || distanceKm > 0
+                    ? effectiveDistanceKm
+                    : 0,
+                durationMins,
+                fareInr,
+                courierMode,
+              })
+            }
+            className="min-h-[46px] flex-1 px-5 py-2.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
+          >
+            {courierMode === 'Courier'
+              ? t.bookCourierBtnLabel
+              : t.instantBookAtBtn}{' '}
+            (₹{fareInr})
+          </button>
+
+          <a
+            href={`tel:${CUSTOMER_CARE_PHONE}`}
+            className="min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Phone className="w-4 h-4 shrink-0" />
+            <span className="font-mono tabular-nums">
+              {t.careCallLabel}: {CUSTOMER_CARE_PHONE}
+            </span>
+          </a>
+        </div>
       </div>
 
       {routeError && (
