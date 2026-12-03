@@ -38,6 +38,16 @@ service cloud.firestore {
       );
     }
 
+    function isPartner() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/sspart_partners/$(request.auth.uid))
+        && get(/databases/$(database)/documents/sspart_partners/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function partnerRecord() {
+      return get(/databases/$(database)/documents/sspart_partners/$(request.auth.uid)).data;
+    }
+
     // Validation blueprint for Booking documents
     function isValidBooking(data) {
       return data.keys().hasAll([
@@ -77,7 +87,15 @@ service cloud.firestore {
         'status',
         'createdAtLabel',
         'createdAt',
-        'updatedAt'
+        'updatedAt',
+        'acceptedByUid',
+        'acceptedByPartnerId',
+        'acceptedByName',
+        'acceptedByPhone',
+        'rating',
+        'ratingTags',
+        'ratingComment',
+        'ratedAt'
       ])
       && data.orderNumber is number
       && data.orderNumber >= 1000
@@ -127,6 +145,142 @@ service cloud.firestore {
       && data.createdAtLabel.size() >= 1
       && data.createdAtLabel.size() <= 60
       && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^[a-zA-Z0-9_\\-]+$')))
+      && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
+      && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
+      && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
+      && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+      && (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 5 && (data.ratingTags.size() == 0 || (data.ratingTags[0] is string && data.ratingTags[0].size() <= 60))))
+      && (!('ratingComment' in data) || (data.ratingComment is string && data.ratingComment.size() <= 400))
+      && (!('ratedAt' in data) || data.ratedAt is timestamp);
+    }
+
+    // Validation blueprint for DeliveryPartner documents
+    function isValidPartner(data) {
+      return data.keys().hasAll([
+        'uid',
+        'partnerId',
+        'name',
+        'phone',
+        'area',
+        'bikeNumber',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'partnerId',
+        'name',
+        'phone',
+        'area',
+        'bikeNumber',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.partnerId is string
+      && data.partnerId.size() >= 8
+      && data.partnerId.size() <= 16
+      && data.partnerId.matches('^SSP-[0-9]{4}$')
+      && data.name is string
+      && data.name.size() >= 1
+      && data.name.size() <= 100
+      && data.phone is string
+      && data.phone.size() >= 10
+      && data.phone.size() <= 15
+      && data.phone.matches('^[0-9]{10,15}$')
+      && data.area is string
+      && data.area.size() >= 1
+      && data.area.size() <= 120
+      && data.bikeNumber is string
+      && data.bikeNumber.size() >= 2
+      && data.bikeNumber.size() <= 30
+      && data.status is string
+      && data.status.size() <= 20
+      && data.status in ['pending', 'active', 'rejected']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint for CourierDispatch documents
+    function isValidCourierDispatch(data) {
+      return data.keys().hasAll([
+        'orderNumber',
+        'bookingId',
+        'ownerUid',
+        'pickupLocality',
+        'dropLocality',
+        'courierMode',
+        'distanceKm',
+        'estimatedAmount',
+        'status',
+        'createdAtLabel',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderNumber',
+        'bookingId',
+        'ownerUid',
+        'pickupLocality',
+        'dropLocality',
+        'courierMode',
+        'distanceKm',
+        'estimatedAmount',
+        'itemSummary',
+        'status',
+        'createdAtLabel',
+        'acceptedByUid',
+        'acceptedByPartnerId',
+        'acceptedByName',
+        'acceptedByPhone',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.orderNumber is number
+      && data.orderNumber >= 1000
+      && data.orderNumber <= 99999999
+      && data.bookingId is string
+      && data.bookingId.size() >= 1
+      && data.bookingId.size() <= 128
+      && data.bookingId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.ownerUid is string
+      && data.ownerUid.size() >= 1
+      && data.ownerUid.size() <= 128
+      && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.pickupLocality is string
+      && data.pickupLocality.size() >= 1
+      && data.pickupLocality.size() <= 120
+      && data.dropLocality is string
+      && data.dropLocality.size() >= 1
+      && data.dropLocality.size() <= 120
+      && data.courierMode is string
+      && data.courierMode.size() <= 20
+      && data.courierMode in ['SpotDelivery', 'Courier']
+      && data.distanceKm is number
+      && data.distanceKm >= 1
+      && data.distanceKm <= 200
+      && data.estimatedAmount is number
+      && data.estimatedAmount >= 0
+      && data.estimatedAmount <= 100000
+      && (!('itemSummary' in data) || (data.itemSummary is string && data.itemSummary.size() <= 200))
+      && data.status is string
+      && data.status.size() <= 20
+      && data.status in ['pending', 'accepted', 'completed', 'cancelled']
+      && data.createdAtLabel is string
+      && data.createdAtLabel.size() >= 1
+      && data.createdAtLabel.size() <= 60
+      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^[a-zA-Z0-9_\\-]+$')))
+      && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
+      && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
+      && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
+      && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
 
@@ -149,20 +303,65 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
 
+    function isRateBookingAction() {
+      return existing().ownerUid == request.auth.uid
+        && existing().status == 'completed'
+        && !('rating' in existing())
+        && incoming().status == 'completed'
+        && 'rating' in incoming()
+        && incoming().ratedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingTags', 'ratingComment', 'ratedAt', 'updatedAt']);
+    }
+
     function isAdminStatusUpdateAction() {
       return isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
 
+    function isPartnerAcceptBookingAction(bookingId) {
+      return isPartner()
+        && existing().type == 'courier'
+        && existing().status == 'pending'
+        && incoming().status == 'accepted'
+        && incoming().acceptedByUid == request.auth.uid
+        && incoming().acceptedByPartnerId == partnerRecord().partnerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'acceptedByUid',
+          'acceptedByPartnerId',
+          'acceptedByName',
+          'acceptedByPhone',
+          'updatedAt'
+        ])
+        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'accepted'
+        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.acceptedByUid == request.auth.uid;
+    }
+
+    function isPartnerCompleteBookingAction(bookingId) {
+      return isPartner()
+        && existing().type == 'courier'
+        && existing().status == 'accepted'
+        && existing().acceptedByUid == request.auth.uid
+        && incoming().status == 'completed'
+        && incoming().acceptedByUid == existing().acceptedByUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'completed';
+    }
+
     // Real-time courier & home service bookings collection
     match /sspart_bookings/{bookingId} {
       allow get: if isVerifiedUser() && isValidId(bookingId) && (
-        existing().ownerUid == request.auth.uid || isAdmin()
+        existing().ownerUid == request.auth.uid
+        || existing().acceptedByUid == request.auth.uid
+        || isAdmin()
       );
 
       // Cost-optimized list rule (no get/exists inside allow list)
       allow list: if isBootstrappedAdmin() || (
-        isVerifiedUser() && resource.data.ownerUid == request.auth.uid
+        isVerifiedUser() && (
+          resource.data.ownerUid == request.auth.uid
+          || resource.data.acceptedByUid == request.auth.uid
+        )
       );
 
       allow create: if isVerifiedUser()
@@ -170,6 +369,14 @@ service cloud.firestore {
         && isValidBooking(incoming())
         && incoming().ownerUid == request.auth.uid
         && incoming().status == 'pending'
+        && !('acceptedByUid' in incoming())
+        && !('acceptedByPartnerId' in incoming())
+        && !('acceptedByName' in incoming())
+        && !('acceptedByPhone' in incoming())
+        && !('rating' in incoming())
+        && !('ratingTags' in incoming())
+        && !('ratingComment' in incoming())
+        && !('ratedAt' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -180,7 +387,137 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().orderNumber == existing().orderNumber
         && incoming().updatedAt == request.time
-        && (isAdminStatusUpdateAction() || isCancelBookingAction());
+        && (
+          isAdminStatusUpdateAction()
+          || isCancelBookingAction()
+          || isRateBookingAction()
+          || isPartnerAcceptBookingAction(bookingId)
+          || isPartnerCompleteBookingAction(bookingId)
+        );
+
+      allow delete: if false;
+    }
+
+    // Registered S Spot Courier delivery partner profiles (pending Care approval on create)
+    match /sspart_partners/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (
+        userId == request.auth.uid || isAdmin()
+      );
+
+      // Cost-optimized list rule (no get/exists inside allow list)
+      allow list: if isBootstrappedAdmin() || (
+        isVerifiedUser() && resource.data.uid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPartner(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidPartner(incoming())
+        && incoming().uid == existing().uid
+        && incoming().partnerId == existing().partnerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().status in ['active', 'rejected']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          || (
+            userId == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'area',
+              'bikeNumber',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // PII-isolated courier dispatch job board
+    match /sspart_courier_dispatch/{dispatchId} {
+      allow get: if isVerifiedUser() && isValidId(dispatchId) && (
+        existing().ownerUid == request.auth.uid
+        || existing().acceptedByUid == request.auth.uid
+        || (existing().status == 'pending' && isPartner())
+        || isAdmin()
+      );
+
+      // Cost-optimized list rule (no get/exists inside allow list)
+      allow list: if isBootstrappedAdmin() || (
+        isVerifiedUser() && (
+          resource.data.status == 'pending'
+          || resource.data.acceptedByUid == request.auth.uid
+          || resource.data.ownerUid == request.auth.uid
+        )
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(dispatchId)
+        && isValidCourierDispatch(incoming())
+        && incoming().bookingId == dispatchId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending'
+        && !('acceptedByUid' in incoming())
+        && !('acceptedByPartnerId' in incoming())
+        && !('acceptedByName' in incoming())
+        && !('acceptedByPhone' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId))
+        && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.ownerUid == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(dispatchId)
+        && isValidCourierDispatch(incoming())
+        && incoming().bookingId == existing().bookingId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdminStatusUpdateAction()
+          || isCancelBookingAction()
+          || (
+            isPartner()
+            && existing().status == 'pending'
+            && incoming().status == 'accepted'
+            && incoming().acceptedByUid == request.auth.uid
+            && incoming().acceptedByPartnerId == partnerRecord().partnerId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'acceptedByUid',
+              'acceptedByPartnerId',
+              'acceptedByName',
+              'acceptedByPhone',
+              'updatedAt'
+            ])
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'accepted'
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.acceptedByUid == request.auth.uid
+          )
+          || (
+            isPartner()
+            && existing().status == 'accepted'
+            && existing().acceptedByUid == request.auth.uid
+            && incoming().status == 'completed'
+            && incoming().acceptedByUid == existing().acceptedByUid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'completed'
+          )
+        );
 
       allow delete: if false;
     }

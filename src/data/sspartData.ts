@@ -266,6 +266,7 @@ export const TRANSLATIONS: Record<
     navHome: string;
     navBookings: string;
     navProfile: string;
+    navPartner: string;
     navAdmin: string;
     navLogin: string;
     cityTag: string;
@@ -516,6 +517,72 @@ export const TRANSLATIONS: Record<
     techCustomerLiabilityTitle: string;
     techCustomerLiabilityTe: string;
     techCustomerLiabilityEn: string;
+    ratingCompletedBadge: string;
+    ratingModalTitle: string;
+    ratingSelectPrompt: string;
+    ratingErrorSelectStar: string;
+    ratingCommentPlaceholder: string;
+    ratingSubmitBtn: string;
+    ratingSubmittingBtn: string;
+    ratingSuccessToast: string;
+    rateServiceBtn: string;
+    ratedBadgeLabel: string;
+    ratingSendWhatsappBtn: string;
+    partnerPortalTitle: string;
+    partnerPortalSub: string;
+    partnerLoginTab: string;
+    partnerRegisterTab: string;
+    partnerIdOrPhoneLabel: string;
+    partnerIdOrPhonePlaceholder: string;
+    partnerLoginBtn: string;
+    partnerNameLabel: string;
+    partnerNamePlaceholder: string;
+    partnerPhoneLabel: string;
+    partnerPhonePlaceholder: string;
+    partnerAreaLabel: string;
+    partnerAreaPlaceholder: string;
+    partnerBikeLabel: string;
+    partnerBikePlaceholder: string;
+    partnerRegisterBtn: string;
+    partnerWelcomePrefix: string;
+    partnerAvailableOrdersTitle: string;
+    partnerMyDeliveriesTitle: string;
+    partnerPickupLabel: string;
+    partnerDropLabel: string;
+    partnerItemLabel: string;
+    partnerAcceptBtn: string;
+    partnerAcceptedBadge: string;
+    partnerMarkDeliveredBtn: string;
+    partnerCompletedBadge: string;
+    partnerSendWhatsappConfirmBtn: string;
+    partnerSendNewIdWhatsappBtn: string;
+    partnerNoAvailableOrders: string;
+    partnerNoAcceptedOrders: string;
+    partnerGoogleSyncBanner: string;
+    partnerRegisteredToast: string;
+    partnerAcceptedToast: string;
+    partnerCompletedToast: string;
+    partnerNotFoundError: string;
+    partnerAlreadyRegisteredNotice: string;
+    partnerAssignedLabel: string;
+    partnerCardDesc: string;
+    bookingDispatchedNote: string;
+    sendCareAlertWhatsappBtn: string;
+    partnerPendingApprovalTitle: string;
+    partnerPendingApprovalDesc: string;
+    partnerRejectedTitle: string;
+    partnerRejectedDesc: string;
+    partnerApprovedBadge: string;
+    partnerRegistrationPendingToast: string;
+    carePartnerApprovalsTitle: string;
+    carePartnerApprovalsSub: string;
+    carePartnerPendingEmpty: string;
+    careApprovePartnerBtn: string;
+    careRejectPartnerBtn: string;
+    partnerStatusPending: string;
+    partnerStatusApproved: string;
+    partnerStatusRejected: string;
+    partnerStatusUpdatedToast: string;
   }
 > = {
   te: {
@@ -525,6 +592,7 @@ export const TRANSLATIONS: Record<
     navHome: 'హోమ్',
     navBookings: 'నా బుకింగ్స్',
     navProfile: 'ప్రొఫైల్',
+    navPartner: 'పార్టనర్ పోర్టల్',
     navAdmin: 'కేర్ లాగిన్',
     navLogin: 'లాగిన్',
     cityTag: 'హైదరాబాద్ · సేమ్-డే కొరియర్ & స్పాట్ డెలివరీ',
@@ -792,6 +860,76 @@ export const TRANSLATIONS: Record<
       'మీ ఇంటి వద్ద టెక్నీషియన్‌ను దగ్గరుండి పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యత. సర్వీస్ సమయంలో జరిగే ఏదైనా నష్టం, దొంగతనం, డ్యామేజ్ లేదా అనుకోని సంఘటనలకు Sspart బాధ్యత వహించదు. భద్రతను చూసుకోవడం మరియు పనిని పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యతే.',
     techCustomerLiabilityEn:
       'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
+    ratingCompletedBadge: '✔ బుకింగ్ పూర్తయింది (Booking Completed)',
+    ratingModalTitle: 'మీ అభిప్రాయాన్ని తెలియజేయండి',
+    ratingSelectPrompt: 'రేటింగ్ ఎంచుకోండి',
+    ratingErrorSelectStar: 'దయచేసి కనీసం 1 స్టార్ రేటింగ్ ఇవ్వండి!',
+    ratingCommentPlaceholder: 'మీ అనుభవాన్ని ఇక్కడ రాయండి (ఐచ్ఛికం)...',
+    ratingSubmitBtn: 'రేటింగ్ సబ్మిట్ చేయండి',
+    ratingSubmittingBtn: 'సేవ్ అవుతోంది...',
+    ratingSuccessToast: 'ధన్యవాదాలు! మీ రేటింగ్ విజయవంతంగా నమోదు చేయబడింది.',
+    rateServiceBtn: 'రేటింగ్ ఇవ్వండి',
+    ratedBadgeLabel: 'మీ రేటింగ్',
+    ratingSendWhatsappBtn: 'WhatsApp లో పంపండి',
+    partnerPortalTitle: 'S Spot Courier - డెలివరీ పార్టనర్ పోర్టల్',
+    partnerPortalSub: 'రైడర్ లాగిన్, రిజిస్ట్రేషన్ & లైవ్ డెలివరీ ఆర్డర్స్',
+    partnerLoginTab: 'లాగిన్ (Login)',
+    partnerRegisterTab: 'కొత్త రిజిస్ట్రేషన్',
+    partnerIdOrPhoneLabel: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID',
+    partnerIdOrPhonePlaceholder: 'ఉదా: 9876543210 లేదా SSP-1234',
+    partnerLoginBtn: 'లాగిన్ అవ్వండి',
+    partnerNameLabel: 'పూర్తి పేరు (Full Name)',
+    partnerNamePlaceholder: 'ఉదా: సురేష్ కుమార్',
+    partnerPhoneLabel: 'మొబైల్ నంబర్ (WhatsApp)',
+    partnerPhonePlaceholder: '10 అంకెల మొబైల్ నంబర్',
+    partnerAreaLabel: 'ప్రాంతం (Area in Hyderabad)',
+    partnerAreaPlaceholder: 'ఉదా: వనస్థలీపురం / LB నగర్',
+    partnerBikeLabel: 'బైక్ నంబర్ (Vehicle Number)',
+    partnerBikePlaceholder: 'ఉదా: TS 07 AB 1234',
+    partnerRegisterBtn: 'ID క్రియేట్ చేసి రిజిస్టర్ అవ్వండి',
+    partnerWelcomePrefix: 'స్వాగతం,',
+    partnerAvailableOrdersTitle: '📦 అందుబాటులో ఉన్న డెలివరీ ఆర్డర్స్',
+    partnerMyDeliveriesTitle: '🛵 నా యాక్సెప్ట్ చేసిన డెలివరీలు',
+    partnerPickupLabel: 'పికప్',
+    partnerDropLabel: 'డ్రాప్',
+    partnerItemLabel: 'వస్తువు / వివరాలు',
+    partnerAcceptBtn: 'డెలివరీ బుక్ / యాక్సెప్ట్ చేయండి',
+    partnerAcceptedBadge: '✔ మీరు ఈ డెలివరీని బుక్ చేసుకున్నారు',
+    partnerMarkDeliveredBtn: 'డెలివరీ పూర్తయింది',
+    partnerCompletedBadge: '✔ డెలివరీ పూర్తయింది',
+    partnerSendWhatsappConfirmBtn: 'అడ్మిన్ WhatsApp కు పంపండి',
+    partnerSendNewIdWhatsappBtn: 'కొత్త రైడర్ ID WhatsApp లో పంపండి',
+    partnerNoAvailableOrders: 'ప్రస్తుతం కొత్త కొరియర్ ఆర్డర్స్ లేవు. కొత్త బుకింగ్ రాగానే ఇక్కడ కనిపిస్తుంది.',
+    partnerNoAcceptedOrders: 'మీరు ఇంకా ఏ డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయలేదు.',
+    partnerGoogleSyncBanner: 'లైవ్ డెలివరీ ఆర్డర్స్ చూడటానికి & రైడర్ ID సేవ్ చేయడానికి Google తో సైన్ ఇన్ చేయండి.',
+    partnerRegisteredToast: 'అభినందనలు! మీ పార్టనర్ ID క్రియేట్ అయింది.',
+    partnerAcceptedToast: 'డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయబడింది!',
+    partnerCompletedToast: 'డెలివరీ పూర్తయినట్లు అప్‌డేట్ చేయబడింది!',
+    partnerNotFoundError: 'ఈ Google ఖాతాకు పార్టనర్ ID దొరకలేదు లేదా మొబైల్/ID తప్పుగా ఉంది. కొత్త రిజిస్ట్రేషన్ చేయండి.',
+    partnerAlreadyRegisteredNotice: 'మీ పార్టనర్ ప్రొఫైల్ ఇప్పటికే సిద్ధంగా ఉంది! లాగిన్ చేయండి.',
+    partnerAssignedLabel: 'డెలివరీ పార్టనర్',
+    partnerCardDesc: 'రైడర్ ID పొందడానికి లేదా లైవ్ కొరియర్ ఆర్డర్స్ యాక్సెప్ట్ చేయడానికి పార్టనర్ పోర్టల్ తెరవండి',
+    bookingDispatchedNote: 'కస్టమర్ కేర్ (9491954341) మరియు డెలివరీ రైడర్లకు లైవ్ సమాచారం పంపబడింది.',
+    sendCareAlertWhatsappBtn: 'WhatsApp కస్టమర్ కేర్ అలర్ట్ పంపండి',
+    partnerPendingApprovalTitle: '⏳ కస్టమర్ కేర్ అప్రూవల్ పెండింగ్‌లో ఉంది',
+    partnerPendingApprovalDesc:
+      'మీ రిజిస్ట్రేషన్ పూర్తయింది. కస్టమర్ కేర్ (9491954341) మీ వివరాలు చూసి అప్రూవల్ ఇచ్చిన తర్వాత మాత్రమే మీరు డెలివరీ ఆర్డర్స్ పొందగలరు.',
+    partnerRejectedTitle: '✖ మీ పార్టనర్ అకౌంట్ అప్రూవల్ నిలిపివేయబడింది',
+    partnerRejectedDesc:
+      'దయచేసి మరిన్ని వివరాల కోసం Sspart కస్టమర్ కేర్ (9491954341) ను సంప్రదించండి.',
+    partnerApprovedBadge: '✔ కస్టమర్ కేర్ అప్రూవ్ చేసిన రైడర్',
+    partnerRegistrationPendingToast:
+      'రిజిస్ట్రేషన్ పూర్తయింది! కస్టమర్ కేర్ అప్రూవల్ తర్వాత మీకు డెలివరీలు కనిపిస్తాయి.',
+    carePartnerApprovalsTitle: '🛵 డెలివరీ బాయ్ రిజిస్ట్రేషన్ అప్రూవల్స్',
+    carePartnerApprovalsSub:
+      'కొత్తగా రిజిస్టర్ అయిన డెలివరీ బాయ్‌లకు అప్రూవల్ ఇవ్వండి (అప్రూవల్ తర్వాత మాత్రమే వారు ఆర్డర్స్ తీసుకోగలరు)',
+    carePartnerPendingEmpty: 'ప్రస్తుతం రిజిస్టర్ అయిన డెలివరీ పార్టనర్లు ఎవరూ లేరు.',
+    careApprovePartnerBtn: 'అప్రూవ్ చేయి',
+    careRejectPartnerBtn: 'తిరస్కరించు',
+    partnerStatusPending: 'అప్రూవల్ పెండింగ్',
+    partnerStatusApproved: 'అప్రూవ్ అయింది',
+    partnerStatusRejected: 'తిరస్కరించబడింది',
+    partnerStatusUpdatedToast: 'డెలివరీ పార్టనర్ అప్రూవల్ స్థితి అప్‌డేట్ చేయబడింది.',
   },
   en: {
     brand: 'Sspart',
@@ -800,6 +938,7 @@ export const TRANSLATIONS: Record<
     navHome: 'Home',
     navBookings: 'My Bookings',
     navProfile: 'Profile',
+    navPartner: 'Partner Portal',
     navAdmin: 'Care Login',
     navLogin: 'Login',
     cityTag: 'Hyderabad · Same-Day Courier & Spot Delivery',
@@ -1065,5 +1204,75 @@ export const TRANSLATIONS: Record<
     techCustomerLiabilityTe: '',
     techCustomerLiabilityEn:
       'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
+    ratingCompletedBadge: '✔ Booking Completed',
+    ratingModalTitle: 'Share Your Feedback',
+    ratingSelectPrompt: 'Select a rating',
+    ratingErrorSelectStar: 'Please select at least 1 star rating!',
+    ratingCommentPlaceholder: 'Write about your experience (optional)...',
+    ratingSubmitBtn: 'Submit Rating',
+    ratingSubmittingBtn: 'Saving rating...',
+    ratingSuccessToast: 'Thank you! Your rating has been recorded.',
+    rateServiceBtn: 'Rate Service',
+    ratedBadgeLabel: 'Your Rating',
+    ratingSendWhatsappBtn: 'Send via WhatsApp',
+    partnerPortalTitle: 'S Spot Courier - Delivery Partner Portal',
+    partnerPortalSub: 'Rider Login, Registration & Live Courier Dispatch',
+    partnerLoginTab: 'Login',
+    partnerRegisterTab: 'New Registration',
+    partnerIdOrPhoneLabel: 'Mobile Number or Partner ID',
+    partnerIdOrPhonePlaceholder: 'e.g. 9876543210 or SSP-1234',
+    partnerLoginBtn: 'Login to Portal',
+    partnerNameLabel: 'Full Name',
+    partnerNamePlaceholder: 'e.g. Suresh Kumar',
+    partnerPhoneLabel: 'Mobile Number (WhatsApp)',
+    partnerPhonePlaceholder: '10-digit WhatsApp mobile number',
+    partnerAreaLabel: 'Area in Hyderabad',
+    partnerAreaPlaceholder: 'e.g. Vanasthalipuram / LB Nagar',
+    partnerBikeLabel: 'Bike / Vehicle Number',
+    partnerBikePlaceholder: 'e.g. TS 07 AB 1234',
+    partnerRegisterBtn: 'Create Partner ID & Register',
+    partnerWelcomePrefix: 'Welcome,',
+    partnerAvailableOrdersTitle: '📦 Available Delivery Orders',
+    partnerMyDeliveriesTitle: '🛵 My Accepted Deliveries',
+    partnerPickupLabel: 'Pickup',
+    partnerDropLabel: 'Drop',
+    partnerItemLabel: 'Parcel / Item',
+    partnerAcceptBtn: 'Accept / Claim Delivery',
+    partnerAcceptedBadge: '✔ You accepted this delivery',
+    partnerMarkDeliveredBtn: 'Mark Delivered',
+    partnerCompletedBadge: '✔ Delivered',
+    partnerSendWhatsappConfirmBtn: 'Confirm on Admin WhatsApp',
+    partnerSendNewIdWhatsappBtn: 'Send New Rider ID via WhatsApp',
+    partnerNoAvailableOrders: 'No pending courier orders right now. New bookings appear here automatically.',
+    partnerNoAcceptedOrders: 'You have not accepted any delivery orders yet.',
+    partnerGoogleSyncBanner: 'Sign in with Google to register your Rider ID and sync live courier orders across devices.',
+    partnerRegisteredToast: 'Congratulations! Your Delivery Partner ID has been created.',
+    partnerAcceptedToast: 'Delivery order accepted and synced!',
+    partnerCompletedToast: 'Delivery marked as completed!',
+    partnerNotFoundError: 'No Partner ID matches that Mobile/ID on this Google account. Please complete New Registration.',
+    partnerAlreadyRegisteredNotice: 'Your Partner ID is already registered on this account. Sign in via Login.',
+    partnerAssignedLabel: 'Delivery Partner',
+    partnerCardDesc: 'Register for an S Spot Rider ID or claim live courier & spot delivery orders',
+    bookingDispatchedNote: 'Sent live to S Spot Customer Care (9491954341) and active Delivery Riders.',
+    sendCareAlertWhatsappBtn: 'Send WhatsApp Care Alert',
+    partnerPendingApprovalTitle: '⏳ Pending Customer Care Approval',
+    partnerPendingApprovalDesc:
+      'Your registration is saved. You will be able to view and accept delivery orders only after Sspart Customer Care (9491954341) approves your Rider ID.',
+    partnerRejectedTitle: '✖ Partner Account Suspended / Rejected',
+    partnerRejectedDesc:
+      'Please contact Sspart Customer Care (9491954341) for assistance with your Rider ID.',
+    partnerApprovedBadge: '✔ Approved Delivery Partner',
+    partnerRegistrationPendingToast:
+      'Registration submitted! You can receive delivery orders once Customer Care approves your ID.',
+    carePartnerApprovalsTitle: '🛵 Delivery Partner Approvals',
+    carePartnerApprovalsSub:
+      'Approve newly registered delivery boys so they can start viewing and accepting delivery orders',
+    carePartnerPendingEmpty: 'No delivery partners registered yet.',
+    careApprovePartnerBtn: 'Approve Partner',
+    careRejectPartnerBtn: 'Reject / Pause',
+    partnerStatusPending: 'Pending Approval',
+    partnerStatusApproved: 'Approved',
+    partnerStatusRejected: 'Rejected',
+    partnerStatusUpdatedToast: 'Delivery partner approval status updated.',
   },
 };

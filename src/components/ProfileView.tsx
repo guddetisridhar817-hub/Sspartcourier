@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Bike,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -24,6 +25,7 @@ interface ProfileViewProps {
   onSaveProfile: (updated: UserProfile) => void;
   onAddAddress: (addr: Omit<SavedAddress, 'id'>) => void;
   onRemoveAddress: (id: string) => void;
+  onSwitchToPartner: () => void;
   onSwitchToAdmin: () => void;
   onOpenLogin: () => void;
   onLogout: () => void;
@@ -37,6 +39,7 @@ export function ProfileView({
   onSaveProfile,
   onAddAddress,
   onRemoveAddress,
+  onSwitchToPartner,
   onSwitchToAdmin,
   onOpenLogin,
   onLogout,
@@ -210,6 +213,26 @@ export function ProfileView({
             )}
           </div>
         </section>
+
+        {/* Delivery Partner Portal card */}
+        <button
+          type="button"
+          onClick={onSwitchToPartner}
+          className="w-full text-left bg-[#1D6FB8] hover:bg-[#1557b0] text-white rounded-2xl p-5 transition-colors flex items-center justify-between gap-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Bike className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold">{t.partnerPortalTitle}</h2>
+              <p className="text-xs text-blue-100 mt-1 leading-relaxed">
+                {t.partnerCardDesc}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-blue-200 shrink-0" />
+        </button>
 
         {/* Partner / Admin Mode card */}
         <button

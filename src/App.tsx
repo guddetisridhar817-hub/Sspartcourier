@@ -1,20 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   addDoc,
   collection,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
+  type DocumentSnapshot,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import {
+  Bike,
   CheckCircle2,
   ClipboardList,
   Home,
@@ -26,13 +31,17 @@ import {
 import {
   ADMIN_EMAIL,
   auth,
+  buildValidatedCourierDispatchDoc,
   buildValidatedFirestoreBooking,
+  buildValidatedPartnerDoc,
   db,
   handleFirestoreError,
   OperationType,
   resolveGoogleRedirectSignIn,
   signInWithGoogle,
   SSPART_BOOKINGS_COLLECTION,
+  SSPART_COURIER_DISPATCH_COLLECTION,
+  SSPART_PARTNERS_COLLECTION,
 } from './firebase';
 import {
   playBookingAlert,
@@ -43,6 +52,8 @@ import {
   Booking,
   BookingStatus,
   CourierDeliveryMode,
+  CourierDispatchOrder,
+  DeliveryPartner,
   Language,
   SavedAddress,
   ServiceItem,
@@ -59,7 +70,9 @@ import { CustomerHomeView } from './components/CustomerHomeView';
 import { MyBookingsView } from './components/MyBookingsView';
 import { ProfileView } from './components/ProfileView';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { DeliveryPartnerView } from './components/DeliveryPartnerView';
 import { BookingModal } from './components/BookingModal';
+import { RatingModal } from './components/RatingModal';
 import { LoginView } from './components/LoginView';
 import { SspartLogo } from './components/SspartLogo';
 
@@ -72,6 +85,7 @@ const STORAGE_KEYS = {
   profile: 'sspart_profile_v1',
   authPhone: 'sspart_auth_phone_v1',
   careAuth: 'sspart_care_auth_v1',
+  partnerSession: 'sspart_partner_session_v1',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -95,6 +109,7 @@ function detectCareUrlParam(): boolean {
 function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
   const data = snapshot.data() as Record<string, unknown>;
   const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  const ratedTs = data.ratedAt instanceof Timestamp ? data.ratedAt : null;
   return {
     id: typeof data.orderNumber === 'number' ? data.orderNumber : 1001,
     docId: snapshot.id,
@@ -128,6 +143,87 @@ function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
         : 'pending',
     createdAt:
       typeof data.createdAtLabel === 'string' ? data.createdAtLabel : 'Today',
+    createdAtMs: ts ? ts.toMillis() : Date.now(),
+    acceptedByUid:
+      typeof data.acceptedByUid === 'string' ? data.acceptedByUid : undefined,
+    acceptedByPartnerId:
+      typeof data.acceptedByPartnerId === 'string'
+        ? data.acceptedByPartnerId
+        : undefined,
+    acceptedByName:
+      typeof data.acceptedByName === 'string' ? data.acceptedByName : undefined,
+    acceptedByPhone:
+      typeof data.acceptedByPhone === 'string'
+        ? data.acceptedByPhone
+        : undefined,
+    rating: typeof data.rating === 'number' ? data.rating : undefined,
+    ratingTags: Array.isArray(data.ratingTags)
+      ? data.ratingTags.filter((item): item is string => typeof item === 'string')
+      : undefined,
+    ratingComment:
+      typeof data.ratingComment === 'string' ? data.ratingComment : undefined,
+    ratedAtMs: ratedTs ? ratedTs.toMillis() : undefined,
+  };
+}
+
+function mapDocToPartner(snapshot: DocumentSnapshot): DeliveryPartner | null {
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data() as Record<string, unknown>;
+  const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  return {
+    uid: typeof data.uid === 'string' ? data.uid : snapshot.id,
+    partnerId: typeof data.partnerId === 'string' ? data.partnerId : '',
+    name: typeof data.name === 'string' ? data.name : '',
+    phone: typeof data.phone === 'string' ? data.phone : '',
+    area: typeof data.area === 'string' ? data.area : '',
+    bikeNumber: typeof data.bikeNumber === 'string' ? data.bikeNumber : '',
+    status:
+      data.status === 'active'
+        ? 'active'
+        : data.status === 'rejected'
+        ? 'rejected'
+        : 'pending',
+    createdAtMs: ts ? ts.toMillis() : Date.now(),
+  };
+}
+
+function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder {
+  const data = snapshot.data() as Record<string, unknown>;
+  const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  return {
+    bookingId: typeof data.bookingId === 'string' ? data.bookingId : snapshot.id,
+    orderNumber: typeof data.orderNumber === 'number' ? data.orderNumber : 1001,
+    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
+    pickupLocality:
+      typeof data.pickupLocality === 'string' ? data.pickupLocality : '',
+    dropLocality: typeof data.dropLocality === 'string' ? data.dropLocality : '',
+    courierMode: data.courierMode === 'Courier' ? 'Courier' : 'SpotDelivery',
+    distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : 3,
+    estimatedAmount:
+      typeof data.estimatedAmount === 'number' ? data.estimatedAmount : 30,
+    itemSummary:
+      typeof data.itemSummary === 'string' ? data.itemSummary : undefined,
+    status:
+      data.status === 'pending' ||
+      data.status === 'accepted' ||
+      data.status === 'completed' ||
+      data.status === 'cancelled'
+        ? data.status
+        : 'pending',
+    createdAtLabel:
+      typeof data.createdAtLabel === 'string' ? data.createdAtLabel : 'Today',
+    acceptedByUid:
+      typeof data.acceptedByUid === 'string' ? data.acceptedByUid : undefined,
+    acceptedByPartnerId:
+      typeof data.acceptedByPartnerId === 'string'
+        ? data.acceptedByPartnerId
+        : undefined,
+    acceptedByName:
+      typeof data.acceptedByName === 'string' ? data.acceptedByName : undefined,
+    acceptedByPhone:
+      typeof data.acceptedByPhone === 'string'
+        ? data.acceptedByPhone
+        : undefined,
     createdAtMs: ts ? ts.toMillis() : Date.now(),
   };
 }
@@ -173,6 +269,21 @@ export default function App() {
   const [activeAlertBooking, setActiveAlertBooking] = useState<Booking | null>(
     null
   );
+  const [ratingBooking, setRatingBooking] = useState<Booking | null>(null);
+  const [isSubmittingRating, setIsSubmittingRating] = useState<boolean>(false);
+  const promptedRatingDocIdsRef = useRef<Set<string>>(new Set());
+  const [partnerProfile, setPartnerProfile] = useState<DeliveryPartner | null>(null);
+  const [partnersList, setPartnersList] = useState<DeliveryPartner[]>([]);
+  const [isPartnerLoggedIn, setIsPartnerLoggedIn] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.partnerSession, false)
+  );
+  const [availableDispatches, setAvailableDispatches] = useState<CourierDispatchOrder[]>([]);
+  const [myDispatches, setMyDispatches] = useState<CourierDispatchOrder[]>([]);
+  const [partnerAcceptedBookings, setPartnerAcceptedBookings] = useState<Booking[]>([]);
+  const [isSubmittingPartner, setIsSubmittingPartner] = useState<boolean>(false);
+  const [claimingDispatchId, setClaimingDispatchId] = useState<string | null>(null);
+  const [lastConfirmedBooking, setLastConfirmedBooking] =
+    useState<Booking | null>(null);
   const [alertsReady, setAlertsReady] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       return Notification.permission === 'granted';
@@ -276,6 +387,24 @@ export default function App() {
               `${svcName} · ${addedPending.customer} (${addedPending.address})`
             );
           }
+        } else {
+          // Automatically prompt Rating Modal when a customer's booking transitions live to completed
+          const newlyCompleted = snapshot
+            .docChanges()
+            .filter((change) => change.type === 'modified')
+            .map((change) => mapDocToBooking(change.doc))
+            .find(
+              (bk) =>
+                bk.status === 'completed' &&
+                !bk.rating &&
+                bk.docId &&
+                !promptedRatingDocIdsRef.current.has(bk.docId)
+            );
+
+          if (newlyCompleted?.docId) {
+            promptedRatingDocIdsRef.current.add(newlyCompleted.docId);
+            setRatingBooking(newlyCompleted);
+          }
         }
       },
       (error) => {
@@ -301,6 +430,173 @@ export default function App() {
     lang,
     t.incomingAlertTitle,
   ]);
+
+  // Listen to the authenticated user's Delivery Partner profile in Firestore
+  useEffect(() => {
+    if (!authReady || !firebaseUser) {
+      setPartnerProfile(null);
+      return;
+    }
+
+    const partnerDocRef = doc(db, SSPART_PARTNERS_COLLECTION, firebaseUser.uid);
+    const unsubscribe = onSnapshot(
+      partnerDocRef,
+      (snapshot) => {
+        setPartnerProfile(mapDocToPartner(snapshot));
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.GET,
+            `${SSPART_PARTNERS_COLLECTION}/${firebaseUser.uid}`
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, firebaseUser]);
+
+  // Customer Care live listener for registered Delivery Partners (approval queue)
+  useEffect(() => {
+    if (
+      !authReady ||
+      !firebaseUser ||
+      view !== 'admin' ||
+      !isCareAuthenticated ||
+      !isCareAdminGoogle
+    ) {
+      setPartnersList([]);
+      return;
+    }
+
+    const partnersQuery = query(
+      collection(db, SSPART_PARTNERS_COLLECTION),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubscribe = onSnapshot(
+      partnersQuery,
+      (snapshot) => {
+        const mapped = snapshot.docs
+          .map(mapDocToPartner)
+          .filter((p): p is DeliveryPartner => p !== null);
+        setPartnersList(mapped);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            SSPART_PARTNERS_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, firebaseUser, view, isCareAuthenticated, isCareAdminGoogle]);
+
+  // Real-time courier dispatch queue & rider's accepted jobs ONLY for Customer Care-approved partners
+  useEffect(() => {
+    if (
+      !authReady ||
+      !firebaseUser ||
+      view !== 'partner' ||
+      !partnerProfile ||
+      partnerProfile.status !== 'active' ||
+      !isPartnerLoggedIn
+    ) {
+      setAvailableDispatches([]);
+      setMyDispatches([]);
+      setPartnerAcceptedBookings([]);
+      return;
+    }
+
+    const pendingDispatchQuery = query(
+      collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
+      where('status', '==', 'pending')
+    );
+
+    const myDispatchQuery = query(
+      collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
+      where('acceptedByUid', '==', firebaseUser.uid)
+    );
+
+    const acceptedBookingsQuery = query(
+      collection(db, SSPART_BOOKINGS_COLLECTION),
+      where('acceptedByUid', '==', firebaseUser.uid)
+    );
+
+    const unsubPending = onSnapshot(
+      pendingDispatchQuery,
+      (snapshot) => {
+        const mapped = snapshot.docs.map(mapDocToDispatch);
+        mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+        setAvailableDispatches(mapped);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            SSPART_COURIER_DISPATCH_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    const unsubMine = onSnapshot(
+      myDispatchQuery,
+      (snapshot) => {
+        const mapped = snapshot.docs.map(mapDocToDispatch);
+        mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+        setMyDispatches(mapped);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            SSPART_COURIER_DISPATCH_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    const unsubAcceptedBookings = onSnapshot(
+      acceptedBookingsQuery,
+      (snapshot) => {
+        setPartnerAcceptedBookings(snapshot.docs.map(mapDocToBooking));
+      },
+      (error) => {
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            SSPART_BOOKINGS_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
+      }
+    );
+
+    return () => {
+      unsubPending();
+      unsubMine();
+      unsubAcceptedBookings();
+    };
+  }, [authReady, firebaseUser, view, partnerProfile, isPartnerLoggedIn]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -364,6 +660,21 @@ export default function App() {
       // ignore storage errors
     }
   }, [isCareAuthenticated]);
+
+  useEffect(() => {
+    try {
+      if (isPartnerLoggedIn) {
+        window.localStorage.setItem(
+          STORAGE_KEYS.partnerSession,
+          JSON.stringify(true)
+        );
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.partnerSession);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isPartnerLoggedIn]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -432,19 +743,58 @@ export default function App() {
         minute: '2-digit',
       });
 
+      const bookingInput = {
+        ...payload,
+        orderNumber: nextOrderNumber,
+        createdAtLabel: `Today, ${timeLabel}`,
+      };
       const docPayload = buildValidatedFirestoreBooking(
-        {
-          ...payload,
-          orderNumber: nextOrderNumber,
-          createdAtLabel: `Today, ${timeLabel}`,
-        },
+        bookingInput,
         authenticatedUser
       );
 
-      await addDoc(collection(db, SSPART_BOOKINGS_COLLECTION), docPayload);
+      let createdDocId: string;
+      if (payload.type === 'courier') {
+        const batch = writeBatch(db);
+        const bookingRef = doc(collection(db, SSPART_BOOKINGS_COLLECTION));
+        const dispatchRef = doc(
+          db,
+          SSPART_COURIER_DISPATCH_COLLECTION,
+          bookingRef.id
+        );
+        const dispatchPayload = buildValidatedCourierDispatchDoc(
+          bookingRef.id,
+          bookingInput,
+          authenticatedUser
+        );
+        batch.set(bookingRef, docPayload);
+        batch.set(dispatchRef, dispatchPayload);
+        await batch.commit();
+        createdDocId = bookingRef.id;
+      } else {
+        const createdRef = await addDoc(
+          collection(db, SSPART_BOOKINGS_COLLECTION),
+          docPayload
+        );
+        createdDocId = createdRef.id;
+      }
+
+      setLastConfirmedBooking({
+        ...payload,
+        id: nextOrderNumber,
+        docId: createdDocId,
+        ownerUid: authenticatedUser.uid,
+        status: 'pending',
+        createdAt: `Today, ${timeLabel}`,
+        createdAtMs: Date.now(),
+      });
       setSelectedService(null);
       setView('my-bookings');
-      showToast(t.bookingSuccessToast);
+      showToast(
+        lang === 'te'
+          ? `మీ బుకింగ్ (#SSP-${nextOrderNumber}) కన్ఫర్మ్ అయింది! కస్టమర్ కేర్ మరియు డెలివరీ రైడర్లకు సమాచారం పంపబడింది.`
+          : `Booking (#SSP-${nextOrderNumber}) confirmed! Sent to Customer Care & Delivery Riders.`
+      );
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('Quota exceeded')) {
@@ -527,10 +877,25 @@ export default function App() {
     if (targetDocId) {
       const targetPath = `${SSPART_BOOKINGS_COLLECTION}/${targetDocId}`;
       try {
-        await updateDoc(doc(db, SSPART_BOOKINGS_COLLECTION, targetDocId), {
-          status,
-          updatedAt: serverTimestamp(),
-        });
+        const dispatchRef = doc(db, SSPART_COURIER_DISPATCH_COLLECTION, targetDocId);
+        const dispatchSnap = await getDoc(dispatchRef);
+        if (dispatchSnap.exists()) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, targetDocId), {
+            status,
+            updatedAt: serverTimestamp(),
+          });
+          batch.update(dispatchRef, {
+            status,
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+        } else {
+          await updateDoc(doc(db, SSPART_BOOKINGS_COLLECTION, targetDocId), {
+            status,
+            updatedAt: serverTimestamp(),
+          });
+        }
       } catch (error) {
         try {
           handleFirestoreError(error, OperationType.UPDATE, targetPath);
@@ -553,6 +918,174 @@ export default function App() {
       }
     }
     showToast(t.statusUpdatedToast);
+  };
+
+  const handleRegisterPartner = async (
+    payload: {
+      name: string;
+      phone: string;
+      area: string;
+      bikeNumber: string;
+    },
+    user: FirebaseUser
+  ): Promise<DeliveryPartner | null> => {
+    setIsSubmittingPartner(true);
+    const partnerId = `SSP-${Math.floor(1000 + Math.random() * 9000)}`;
+    const partnerPath = `${SSPART_PARTNERS_COLLECTION}/${user.uid}`;
+    try {
+      const partnerDoc = buildValidatedPartnerDoc(
+        {
+          partnerId,
+          ...payload,
+        },
+        user
+      );
+      await setDoc(doc(db, SSPART_PARTNERS_COLLECTION, user.uid), partnerDoc);
+      const created: DeliveryPartner = {
+        uid: user.uid,
+        partnerId: partnerDoc.partnerId,
+        name: partnerDoc.name,
+        phone: partnerDoc.phone,
+        area: partnerDoc.area,
+        bikeNumber: partnerDoc.bikeNumber,
+        status: 'pending',
+        createdAtMs: Date.now(),
+      };
+      setPartnerProfile(created);
+      showToast(`${t.partnerRegistrationPendingToast} (${created.partnerId})`);
+      return created;
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.CREATE, partnerPath);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+      return null;
+    } finally {
+      setIsSubmittingPartner(false);
+    }
+  };
+
+  const handleUpdatePartnerApproval = async (
+    partnerUid: string,
+    status: 'active' | 'rejected'
+  ) => {
+    const targetPath = `${SSPART_PARTNERS_COLLECTION}/${partnerUid}`;
+    try {
+      await updateDoc(doc(db, SSPART_PARTNERS_COLLECTION, partnerUid), {
+        status,
+        updatedAt: serverTimestamp(),
+      });
+      showToast(t.partnerStatusUpdatedToast);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, targetPath);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+    }
+  };
+
+  const handleAcceptCourierDispatch = async (dispatch: CourierDispatchOrder) => {
+    if (!firebaseUser || !partnerProfile || partnerProfile.status !== 'active') return;
+    setClaimingDispatchId(dispatch.bookingId);
+    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
+    try {
+      const batch = writeBatch(db);
+      const claimPayload = {
+        status: 'accepted',
+        acceptedByUid: firebaseUser.uid,
+        acceptedByPartnerId: partnerProfile.partnerId,
+        acceptedByName: partnerProfile.name,
+        acceptedByPhone: partnerProfile.phone,
+        updatedAt: serverTimestamp(),
+      };
+      batch.update(
+        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.bookingId),
+        claimPayload
+      );
+      batch.update(
+        doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId),
+        claimPayload
+      );
+      await batch.commit();
+      showToast(t.partnerAcceptedToast);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, targetPath);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+    } finally {
+      setClaimingDispatchId(null);
+    }
+  };
+
+  const handleCompleteCourierDispatch = async (dispatch: CourierDispatchOrder) => {
+    if (!firebaseUser || !partnerProfile || partnerProfile.status !== 'active') return;
+    setClaimingDispatchId(dispatch.bookingId);
+    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
+    try {
+      const batch = writeBatch(db);
+      const completePayload = {
+        status: 'completed',
+        updatedAt: serverTimestamp(),
+      };
+      batch.update(
+        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.bookingId),
+        completePayload
+      );
+      batch.update(
+        doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId),
+        completePayload
+      );
+      await batch.commit();
+      showToast(t.partnerCompletedToast);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, targetPath);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+    } finally {
+      setClaimingDispatchId(null);
+    }
+  };
+
+  const handleSubmitRating = async (
+    booking: Booking,
+    payload: {
+      rating: number;
+      ratingTags: string[];
+      ratingComment: string;
+    }
+  ) => {
+    if (!booking.docId) return;
+    setIsSubmittingRating(true);
+    const targetPath = `${SSPART_BOOKINGS_COLLECTION}/${booking.docId}`;
+    try {
+      const updatePayload: Record<string, unknown> = {
+        rating: Math.max(1, Math.min(5, Math.round(payload.rating))),
+        ratingTags: payload.ratingTags.slice(0, 5).map((tag) => tag.slice(0, 60)),
+        ratedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (payload.ratingComment.trim()) {
+        updatePayload.ratingComment = payload.ratingComment.trim().slice(0, 400);
+      }
+
+      await updateDoc(doc(db, SSPART_BOOKINGS_COLLECTION, booking.docId), updatePayload);
+      setRatingBooking(null);
+      showToast(t.ratingSuccessToast);
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, targetPath);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+    } finally {
+      setIsSubmittingRating(false);
+    }
   };
 
   const handleCopyPhone = (phone: string) => {
@@ -596,6 +1129,7 @@ export default function App() {
     { id: 'customer', label: t.navHome },
     { id: 'my-bookings', label: t.navBookings },
     { id: 'profile', label: t.navProfile },
+    { id: 'partner', label: t.navPartner },
     { id: 'admin', label: t.navAdmin },
     { id: 'login', label: t.navLogin },
   ];
@@ -702,10 +1236,13 @@ export default function App() {
               lang={lang}
               bookings={bookings}
               firebaseUser={firebaseUser}
+              lastConfirmedBooking={lastConfirmedBooking}
+              onDismissConfirmedBanner={() => setLastConfirmedBooking(null)}
               onSignInWithGoogle={() => void handleGoogleSignIn()}
               onCancelBooking={(id, docId) =>
                 void handleUpdateStatus(id, 'cancelled', docId)
               }
+              onRateBooking={(booking) => setRatingBooking(booking)}
               onRebook={(svc) => handleOpenBooking(svc)}
               onExploreServices={() => setView('customer')}
             />
@@ -720,9 +1257,31 @@ export default function App() {
               onSaveProfile={handleSaveProfile}
               onAddAddress={handleAddAddress}
               onRemoveAddress={handleRemoveAddress}
+              onSwitchToPartner={() => setView('partner')}
               onSwitchToAdmin={() => setView('admin')}
               onOpenLogin={() => setView('login')}
               onLogout={handleLogout}
+            />
+          )}
+
+          {view === 'partner' && (
+            <DeliveryPartnerView
+              lang={lang}
+              firebaseUser={firebaseUser}
+              partnerProfile={partnerProfile}
+              isPartnerLoggedIn={isPartnerLoggedIn}
+              availableDispatches={availableDispatches}
+              myDispatches={myDispatches}
+              acceptedBookings={partnerAcceptedBookings}
+              isSubmittingPartner={isSubmittingPartner}
+              claimingDispatchId={claimingDispatchId}
+              onSignInWithGoogle={handleGoogleSignIn}
+              onRegisterPartner={handleRegisterPartner}
+              onPartnerLoginSuccess={() => setIsPartnerLoggedIn(true)}
+              onPartnerLogout={() => setIsPartnerLoggedIn(false)}
+              onAcceptDispatch={handleAcceptCourierDispatch}
+              onCompleteDispatch={handleCompleteCourierDispatch}
+              onBackToCustomer={() => setView('customer')}
             />
           )}
 
@@ -730,6 +1289,7 @@ export default function App() {
             <AdminDashboardView
               lang={lang}
               bookings={bookings}
+              partners={partnersList}
               isCareAuthenticated={isCareAuthenticated}
               firebaseUser={firebaseUser}
               isCareAdminGoogle={isCareAdminGoogle}
@@ -744,6 +1304,9 @@ export default function App() {
               onStopRingtone={handleStopRingtone}
               onUpdateStatus={(id, status, docId) =>
                 void handleUpdateStatus(id, status, docId)
+              }
+              onUpdatePartnerStatus={(uid, status) =>
+                void handleUpdatePartnerApproval(uid, status)
               }
               onCopyPhone={handleCopyPhone}
               onBackToCustomer={() => setView('customer')}
@@ -775,61 +1338,72 @@ export default function App() {
         {/* Mobile Fixed Bottom Navigation */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-14"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-6 h-14"
         >
           <button
             type="button"
             onClick={() => setView('customer')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
               view === 'customer' ? 'text-indigo-700' : 'text-slate-500'
             }`}
           >
             <Home className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{t.navHome}</span>
+            <span className="truncate max-w-full px-0.5">{t.navHome}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('my-bookings')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
               view === 'my-bookings' ? 'text-indigo-700' : 'text-slate-500'
             }`}
           >
             <ClipboardList className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{t.navBookings}</span>
+            <span className="truncate max-w-full px-0.5">{t.navBookings}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('profile')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
               view === 'profile' ? 'text-indigo-700' : 'text-slate-500'
             }`}
           >
             <User className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{t.navProfile}</span>
+            <span className="truncate max-w-full px-0.5">{t.navProfile}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView('partner')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
+              view === 'partner' ? 'text-indigo-700' : 'text-slate-500'
+            }`}
+          >
+            <Bike className="w-5 h-5" />
+            <span className="truncate max-w-full px-0.5">{t.navPartner}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('admin')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
               view === 'admin' ? 'text-indigo-700' : 'text-slate-500'
             }`}
           >
             <ShieldCheck className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{t.navAdmin}</span>
+            <span className="truncate max-w-full px-0.5">{t.navAdmin}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('login')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
               view === 'login' ? 'text-indigo-700' : 'text-slate-500'
             }`}
           >
             <LogIn className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{t.navLogin}</span>
+            <span className="truncate max-w-full px-0.5">{t.navLogin}</span>
           </button>
         </nav>
 
@@ -848,6 +1422,15 @@ export default function App() {
           onSignInWithGoogle={handleGoogleSignIn}
           onClose={() => setSelectedService(null)}
           onConfirm={handleConfirmBooking}
+        />
+
+        {/* Completed Booking Rating Modal */}
+        <RatingModal
+          booking={ratingBooking}
+          lang={lang}
+          isSubmitting={isSubmittingRating}
+          onClose={() => setRatingBooking(null)}
+          onSubmitRating={handleSubmitRating}
         />
       </div>
     </APIProvider>

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowLeft,
   Bell,
   BellRing,
+  Bike,
   Check,
   CheckCircle2,
   Clock,
@@ -18,16 +19,20 @@ import {
   MapPin,
   Phone,
   Search,
+  Star,
   User,
+  UserCheck,
   VolumeX,
+  XCircle,
 } from 'lucide-react';
-import { Booking, BookingStatus, Language } from '../types';
+import { Booking, BookingStatus, DeliveryPartner, Language } from '../types';
 import { CUSTOMER_CARE_PHONE, TRANSLATIONS } from '../data/sspartData';
 import { ServiceIcon } from './ServiceIcon';
 
 interface AdminDashboardViewProps {
   lang: Language;
   bookings: Booking[];
+  partners: DeliveryPartner[];
   isCareAuthenticated: boolean;
   firebaseUser: FirebaseUser | null;
   isCareAdminGoogle: boolean;
@@ -41,6 +46,7 @@ interface AdminDashboardViewProps {
   onTestAlert: () => void;
   onStopRingtone: () => void;
   onUpdateStatus: (id: number, status: BookingStatus, docId?: string) => void;
+  onUpdatePartnerStatus: (uid: string, status: 'active' | 'rejected') => void;
   onCopyPhone: (phone: string) => void;
   onBackToCustomer: () => void;
 }
@@ -48,6 +54,7 @@ interface AdminDashboardViewProps {
 export function AdminDashboardView({
   lang,
   bookings,
+  partners,
   isCareAuthenticated,
   firebaseUser,
   isCareAdminGoogle,
@@ -61,6 +68,7 @@ export function AdminDashboardView({
   onTestAlert,
   onStopRingtone,
   onUpdateStatus,
+  onUpdatePartnerStatus,
   onCopyPhone,
   onBackToCustomer,
 }: AdminDashboardViewProps) {
@@ -73,6 +81,48 @@ export function AdminDashboardView({
   const [actualOtp, setActualOtp] = useState('');
   const [enteredOtp, setEnteredOtp] = useState('');
   const [loginError, setLoginError] = useState('');
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+
+  useEffect(() => {
+    if (!isCareAuthenticated) {
+      if (wakeLockRef.current !== null) {
+        void wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator && !cancelled) {
+          wakeLockRef.current = await navigator.wakeLock.request('screen');
+        }
+      } catch {
+        // Screen Wake Lock may be disallowed by iframe Permissions-Policy or battery saver; ignore gracefully
+      }
+    };
+
+    void requestWakeLock();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWakeLock();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (wakeLockRef.current !== null) {
+        void wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+    };
+  }, [isCareAuthenticated]);
 
   if (!isCareAuthenticated) {
     const handleSendCareOtp = (e: React.FormEvent) => {
@@ -256,6 +306,7 @@ export function AdminDashboardView({
   const pendingCount = bookings.filter((b) => b.status === 'pending').length;
   const acceptedCount = bookings.filter((b) => b.status === 'accepted').length;
   const completedCount = bookings.filter((b) => b.status === 'completed').length;
+  const pendingPartnersCount = partners.filter((p) => p.status === 'pending').length;
 
   const filteredBookings = bookings.filter((b) => {
     const matchesStatus =
@@ -476,6 +527,143 @@ export function AdminDashboardView({
         </div>
       </div>
 
+      {/* Delivery Partner Approvals Queue */}
+      <section
+        aria-labelledby="partner-approvals-heading"
+        className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+              <Bike className="w-5 h-5" />
+            </div>
+            <div>
+              <h2
+                id="partner-approvals-heading"
+                className="text-base font-bold text-slate-900"
+              >
+                {t.carePartnerApprovalsTitle} ({partners.length})
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {t.carePartnerApprovalsSub}
+              </p>
+            </div>
+          </div>
+
+          {pendingPartnersCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold self-start sm:self-auto whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {pendingPartnersCount} {t.partnerStatusPending}
+              </span>
+            </span>
+          )}
+        </div>
+
+        {partners.length === 0 ? (
+          <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center text-xs sm:text-sm text-slate-500">
+            {t.carePartnerPendingEmpty}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {partners.map((p) => {
+              const cardBorder =
+                p.status === 'pending'
+                  ? 'border-amber-300 bg-amber-50/40'
+                  : p.status === 'active'
+                  ? 'border-emerald-200 bg-emerald-50/25'
+                  : 'border-rose-200 bg-rose-50/30';
+
+              return (
+                <article
+                  key={p.uid}
+                  className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${cardBorder}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">
+                        {p.name}
+                      </p>
+                      <p className="text-xs font-mono text-[#1D6FB8] font-semibold mt-0.5">
+                        {p.partnerId} · 🏍️ {p.bikeNumber}
+                      </p>
+                      <p className="text-xs text-slate-600 mt-1">
+                        📍 {p.area} · 📞{' '}
+                        <a
+                          href={`tel:${p.phone}`}
+                          className="font-mono font-semibold text-slate-800 underline"
+                        >
+                          {p.phone}
+                        </a>
+                      </p>
+                    </div>
+
+                    <span
+                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                        p.status === 'active'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : p.status === 'rejected'
+                          ? 'bg-rose-50 text-rose-800 border-rose-200'
+                          : 'bg-amber-100 text-amber-900 border-amber-300'
+                      }`}
+                    >
+                      {p.status === 'active' ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{t.partnerStatusApproved}</span>
+                        </>
+                      ) : p.status === 'rejected' ? (
+                        <>
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>{t.partnerStatusRejected}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>{t.partnerStatusPending}</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70">
+                    {p.status !== 'active' && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdatePartnerStatus(p.uid, 'active')}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>{t.careApprovePartnerBtn}</span>
+                      </button>
+                    )}
+
+                    {p.status !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdatePartnerStatus(p.uid, 'rejected')}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>{t.careRejectPartnerBtn}</span>
+                      </button>
+                    )}
+
+                    <a
+                      href={`tel:${p.phone}`}
+                      className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>{t.callBtn}</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Filter & Search Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
@@ -618,6 +806,34 @@ export function AdminDashboardView({
                           {t.addressLabel}: {b.address}
                         </span>
                       </div>
+                      {b.acceptedByPartnerId && (
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[#1D6FB8]">
+                          <Bike className="w-4 h-4 shrink-0" />
+                          <span>
+                            {t.partnerAssignedLabel}: {b.acceptedByName} (
+                            <span className="font-mono">{b.acceptedByPartnerId}</span>)
+                            {b.acceptedByPhone ? ` · ${b.acceptedByPhone}` : ''}
+                          </span>
+                        </div>
+                      )}
+                      {b.rating && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-0.5">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
+                            <span>
+                              {b.rating}/5
+                              {b.ratingTags && b.ratingTags.length > 0
+                                ? ` · ${b.ratingTags.join(' · ')}`
+                                : ''}
+                            </span>
+                          </div>
+                          {b.ratingComment && (
+                            <p className="text-[11px] text-slate-700 italic">
+                              "{b.ratingComment}"
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 

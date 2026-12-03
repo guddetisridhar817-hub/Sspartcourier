@@ -116,6 +116,51 @@
           "type": "string",
           "format": "date-time",
           "description": "Server-generated last update timestamp."
+        },
+        "acceptedByUid": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID of the assigned delivery partner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "acceptedByPartnerId": {
+          "type": "string",
+          "description": "Optional assigned delivery partner ID (e.g. SSP-1234).",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^SSP-[0-9]{4}$"
+        },
+        "acceptedByName": {
+          "type": "string",
+          "description": "Optional assigned delivery partner full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "acceptedByPhone": {
+          "type": "string",
+          "description": "Optional assigned delivery partner phone number.",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[0-9]{10,15}$"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Optional customer 1-5 star rating submitted after completion."
+        },
+        "ratingTags": {
+          "type": "array",
+          "description": "Optional quick feedback tags selected by the customer."
+        },
+        "ratingComment": {
+          "type": "string",
+          "description": "Optional customer review comment.",
+          "maxLength": 400
+        },
+        "ratedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated rating submission timestamp."
         }
       },
       "required": [
@@ -130,6 +175,198 @@
         "estimatedAmount",
         "timeSlot",
         "type",
+        "status",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeliveryPartner": {
+      "title": "Delivery Partner",
+      "description": "Registered S Spot Courier delivery rider profile synced across devices.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the registered delivery partner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partnerId": {
+          "type": "string",
+          "description": "Auto-generated S Spot Partner ID (SSP-XXXX).",
+          "minLength": 8,
+          "maxLength": 16,
+          "pattern": "^SSP-[0-9]{4}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Rider full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit WhatsApp mobile number.",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[0-9]{10,15}$"
+        },
+        "area": {
+          "type": "string",
+          "description": "Primary Hyderabad operating locality.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bikeNumber": {
+          "type": "string",
+          "description": "Rider vehicle registration plate number.",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "description": "Partner approval status (pending Customer Care approval, active/approved, or rejected).",
+          "enum": ["pending", "active", "rejected"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated registration timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "partnerId",
+        "name",
+        "phone",
+        "area",
+        "bikeNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourierDispatch": {
+      "title": "Courier Dispatch Summary",
+      "description": "PII-isolated courier dispatch job summary visible to verified delivery partners before claiming.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "number",
+          "description": "Sequential human-readable booking reference number."
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Matching document ID inside sspart_bookings.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who placed the courier order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pickupLocality": {
+          "type": "string",
+          "description": "Pickup locality or area summary.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dropLocality": {
+          "type": "string",
+          "description": "Drop locality or area summary.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "courierMode": {
+          "type": "string",
+          "description": "Delivery mode (SpotDelivery or Courier).",
+          "enum": ["SpotDelivery", "Courier"],
+          "maxLength": 20
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Estimated route distance in kilometers."
+        },
+        "estimatedAmount": {
+          "type": "number",
+          "description": "Calculated delivery fare (₹9/km, minimum ₹30)."
+        },
+        "itemSummary": {
+          "type": "string",
+          "description": "Optional non-PII parcel description.",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the courier dispatch.",
+          "enum": ["pending", "accepted", "completed", "cancelled"],
+          "maxLength": 20
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "description": "Localized display timestamp string.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "acceptedByUid": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID of the rider who claimed the job.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "acceptedByPartnerId": {
+          "type": "string",
+          "description": "Optional S Spot Partner ID of the assigned rider.",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^SSP-[0-9]{4}$"
+        },
+        "acceptedByName": {
+          "type": "string",
+          "description": "Optional assigned rider full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "acceptedByPhone": {
+          "type": "string",
+          "description": "Optional assigned rider phone number.",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[0-9]{10,15}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "bookingId",
+        "ownerUid",
+        "pickupLocality",
+        "dropLocality",
+        "courierMode",
+        "distanceKm",
+        "estimatedAmount",
         "status",
         "createdAtLabel",
         "createdAt",
@@ -168,6 +405,18 @@
         "$ref": "#/entities/Booking"
       },
       "description": "Real-time customer courier and home service bookings synced to the Customer Care dashboard."
+    },
+    "/sspart_partners/{userId}": {
+      "schema": {
+        "$ref": "#/entities/DeliveryPartner"
+      },
+      "description": "Registered S Spot Courier delivery partner profiles keyed by Firebase Auth UID."
+    },
+    "/sspart_courier_dispatch/{dispatchId}": {
+      "schema": {
+        "$ref": "#/entities/CourierDispatch"
+      },
+      "description": "PII-isolated courier dispatch job board synced atomically with courier bookings."
     },
     "/admins/{userId}": {
       "schema": {

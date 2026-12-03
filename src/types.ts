@@ -1,6 +1,12 @@
 export type Language = 'te' | 'en';
 
-export type ViewType = 'customer' | 'my-bookings' | 'profile' | 'admin' | 'login';
+export type ViewType =
+  | 'customer'
+  | 'my-bookings'
+  | 'profile'
+  | 'partner'
+  | 'admin'
+  | 'login';
 
 export type ServiceCategory = 'service' | 'courier';
 
@@ -39,6 +45,44 @@ export interface Booking {
   type: ServiceCategory;
   status: BookingStatus;
   createdAt: string;
+  createdAtMs?: number;
+  acceptedByUid?: string;
+  acceptedByPartnerId?: string;
+  acceptedByName?: string;
+  acceptedByPhone?: string;
+  rating?: number;
+  ratingTags?: string[];
+  ratingComment?: string;
+  ratedAtMs?: number;
+}
+
+export interface DeliveryPartner {
+  uid: string;
+  partnerId: string;
+  name: string;
+  phone: string;
+  area: string;
+  bikeNumber: string;
+  status: 'pending' | 'active' | 'rejected';
+  createdAtMs?: number;
+}
+
+export interface CourierDispatchOrder {
+  bookingId: string;
+  orderNumber: number;
+  ownerUid: string;
+  pickupLocality: string;
+  dropLocality: string;
+  courierMode: CourierDeliveryMode;
+  distanceKm: number;
+  estimatedAmount: number;
+  itemSummary?: string;
+  status: BookingStatus;
+  createdAtLabel: string;
+  acceptedByUid?: string;
+  acceptedByPartnerId?: string;
+  acceptedByName?: string;
+  acceptedByPhone?: string;
   createdAtMs?: number;
 }
 

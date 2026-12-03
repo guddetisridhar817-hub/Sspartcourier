@@ -1,0 +1,775 @@
+import React, { useState } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bike,
+  CheckCircle2,
+  Clock,
+  Cloud,
+  LogIn,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  ShieldCheck,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
+import {
+  Booking,
+  CourierDispatchOrder,
+  DeliveryPartner,
+  Language,
+} from '../types';
+import { CUSTOMER_CARE_PHONE, TRANSLATIONS } from '../data/sspartData';
+
+interface DeliveryPartnerViewProps {
+  lang: Language;
+  firebaseUser: FirebaseUser | null;
+  partnerProfile: DeliveryPartner | null;
+  isPartnerLoggedIn: boolean;
+  availableDispatches: CourierDispatchOrder[];
+  myDispatches: CourierDispatchOrder[];
+  acceptedBookings: Booking[];
+  isSubmittingPartner: boolean;
+  claimingDispatchId: string | null;
+  onSignInWithGoogle: () => Promise<FirebaseUser | null>;
+  onRegisterPartner: (
+    payload: {
+      name: string;
+      phone: string;
+      area: string;
+      bikeNumber: string;
+    },
+    user: FirebaseUser
+  ) => Promise<DeliveryPartner | null>;
+  onPartnerLoginSuccess: () => void;
+  onPartnerLogout: () => void;
+  onAcceptDispatch: (dispatch: CourierDispatchOrder) => Promise<void>;
+  onCompleteDispatch: (dispatch: CourierDispatchOrder) => Promise<void>;
+  onBackToCustomer: () => void;
+}
+
+export function DeliveryPartnerView({
+  lang,
+  firebaseUser,
+  partnerProfile,
+  isPartnerLoggedIn,
+  availableDispatches,
+  myDispatches,
+  acceptedBookings,
+  isSubmittingPartner,
+  claimingDispatchId,
+  onSignInWithGoogle,
+  onRegisterPartner,
+  onPartnerLoginSuccess,
+  onPartnerLogout,
+  onAcceptDispatch,
+  onCompleteDispatch,
+  onBackToCustomer,
+}: DeliveryPartnerViewProps) {
+  const t = TRANSLATIONS[lang];
+  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [dashboardTab, setDashboardTab] = useState<'available' | 'mine'>('available');
+
+  // All customer/partner inputs start completely empty ("") by default
+  const [loginIdOrPhone, setLoginIdOrPhone] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regArea, setRegArea] = useState('');
+  const [regBike, setRegBike] = useState('');
+  const [formError, setFormError] = useState('');
+  const [justRegisteredPartner, setJustRegisteredPartner] =
+    useState<DeliveryPartner | null>(null);
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    const cleanName = regName.trim();
+    const cleanPhone = regPhone.replace(/\D/g, '');
+    const cleanArea = regArea.trim();
+    const cleanBike = regBike.trim().toUpperCase();
+
+    if (!cleanName || cleanPhone.length !== 10 || !cleanArea || cleanBike.length < 2) {
+      setFormError(t.validationError);
+      return;
+    }
+
+    let activeUser = firebaseUser;
+    if (!activeUser) {
+      activeUser = await onSignInWithGoogle();
+      if (!activeUser) return;
+    }
+
+    if (partnerProfile) {
+      setFormError(t.partnerAlreadyRegisteredNotice);
+      setAuthTab('login');
+      return;
+    }
+
+    const created = await onRegisterPartner(
+      {
+        name: cleanName,
+        phone: cleanPhone,
+        area: cleanArea,
+        bikeNumber: cleanBike,
+      },
+      activeUser
+    );
+
+    if (created) {
+      setJustRegisteredPartner(created);
+      setRegName('');
+      setRegPhone('');
+      setRegArea('');
+      setRegBike('');
+      onPartnerLoginSuccess();
+    }
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    let activeUser = firebaseUser;
+    if (!activeUser) {
+      activeUser = await onSignInWithGoogle();
+      if (!activeUser) return;
+    }
+
+    if (!partnerProfile) {
+      setFormError(t.partnerNotFoundError);
+      return;
+    }
+
+    const inputNormalized = loginIdOrPhone.trim().toUpperCase();
+    const digitsOnly = loginIdOrPhone.replace(/\D/g, '').slice(-10);
+
+    if (
+      !inputNormalized ||
+      (inputNormalized !== partnerProfile.partnerId.toUpperCase() &&
+        digitsOnly !== partnerProfile.phone)
+    ) {
+      setFormError(t.partnerNotFoundError);
+      return;
+    }
+
+    setLoginIdOrPhone('');
+    onPartnerLoginSuccess();
+  };
+
+  const buildNewPartnerWhatsappHref = (partner: DeliveryPartner) => {
+    const msg =
+      `🛵 *S Spot Courier - కొత్త డెలివరీ పార్టనర్ ID*\n` +
+      `🆔 ID: ${partner.partnerId}\n` +
+      `👤 పేరు: ${partner.name}\n` +
+      `📞 ఫోన్: ${partner.phone}\n` +
+      `📍 ప్రాంతం: ${partner.area}\n` +
+      `🏍️ బైక్: ${partner.bikeNumber}`;
+    return `https://wa.me/91${CUSTOMER_CARE_PHONE}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const buildAcceptOrderWhatsappHref = (
+    dispatch: CourierDispatchOrder,
+    partner: DeliveryPartner
+  ) => {
+    const msg =
+      `✅ *డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయబడింది!*\n` +
+      `📦 ఆర్డర్ ID: #ORD-${dispatch.orderNumber}\n` +
+      `🛵 రైడర్: ${partner.name} (${partner.partnerId})\n` +
+      `📞 ఫోన్: ${partner.phone}\n` +
+      `📍 రూట్: ${dispatch.pickupLocality} ➔ ${dispatch.dropLocality}\n` +
+      `💰 ఛార్జ్: ₹${dispatch.estimatedAmount}`;
+    return `https://wa.me/91${CUSTOMER_CARE_PHONE}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const showDashboard = Boolean(firebaseUser && partnerProfile && isPartnerLoggedIn);
+
+  return (
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <section className="rounded-2xl bg-[#1D6FB8] text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <Bike className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+              {t.partnerPortalTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100 mt-0.5">
+              {t.partnerPortalSub}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onBackToCustomer}
+          className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors whitespace-nowrap shrink-0"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{t.backToCustomer}</span>
+        </button>
+      </section>
+
+      {!showDashboard ? (
+        <div className="max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
+          {/* Google Sync Prompt */}
+          {!firebaseUser && (
+            <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Cloud className="w-4 h-4 text-[#1D6FB8] shrink-0 mt-0.5" />
+                <p className="text-xs font-medium text-blue-950 leading-relaxed">
+                  {t.partnerGoogleSyncBanner}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onSignInWithGoogle()}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{t.googleSignInBtn}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Auth Tabs: Login / New Registration */}
+          <div className="grid grid-cols-2 border-b border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab('login');
+                setFormError('');
+              }}
+              className={`py-3 text-sm font-bold border-b-2 transition-colors ${
+                authTab === 'login'
+                  ? 'text-[#1D6FB8] border-[#1D6FB8]'
+                  : 'text-slate-500 border-transparent hover:text-slate-800'
+              }`}
+            >
+              {t.partnerLoginTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab('register');
+                setFormError('');
+              }}
+              className={`py-3 text-sm font-bold border-b-2 transition-colors ${
+                authTab === 'register'
+                  ? 'text-[#1D6FB8] border-[#1D6FB8]'
+                  : 'text-slate-500 border-transparent hover:text-slate-800'
+              }`}
+            >
+              {t.partnerRegisterTab}
+            </button>
+          </div>
+
+          {formError && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          {authTab === 'login' ? (
+            <div className="space-y-4">
+              {firebaseUser && partnerProfile && (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-emerald-900">
+                      {partnerProfile.name} ·{' '}
+                      <span className="font-mono">{partnerProfile.partnerId}</span>
+                    </p>
+                    <p className="text-[11px] text-emerald-800 mt-0.5">
+                      +91 {partnerProfile.phone} · {partnerProfile.bikeNumber}
+                    </p>
+                    <span
+                      className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        partnerProfile.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : partnerProfile.status === 'rejected'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {partnerProfile.status === 'active'
+                        ? t.partnerStatusApproved
+                        : partnerProfile.status === 'rejected'
+                        ? t.partnerStatusRejected
+                        : t.partnerStatusPending}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onPartnerLoginSuccess}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>{t.partnerLoginBtn}</span>
+                  </button>
+                </div>
+              )}
+
+              <form onSubmit={(e) => void handleLoginSubmit(e)} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="partner-login-id"
+                    className="block text-xs font-bold text-slate-700 mb-1.5"
+                  >
+                    {t.partnerIdOrPhoneLabel}
+                  </label>
+                  <input
+                    id="partner-login-id"
+                    type="text"
+                    required
+                    value={loginIdOrPhone}
+                    onChange={(e) => {
+                      setLoginIdOrPhone(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    placeholder={t.partnerIdOrPhonePlaceholder}
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-sm font-bold transition-colors"
+                >
+                  {t.partnerLoginBtn}
+                </button>
+              </form>
+            </div>
+          ) : (
+            <form onSubmit={(e) => void handleRegisterSubmit(e)} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="partner-reg-name"
+                  className="block text-xs font-bold text-slate-700 mb-1.5"
+                >
+                  {t.partnerNameLabel}
+                </label>
+                <input
+                  id="partner-reg-name"
+                  type="text"
+                  required
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  placeholder={t.partnerNamePlaceholder}
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="partner-reg-phone"
+                  className="block text-xs font-bold text-slate-700 mb-1.5"
+                >
+                  {t.partnerPhoneLabel}
+                </label>
+                <input
+                  id="partner-reg-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  required
+                  value={regPhone}
+                  onChange={(e) =>
+                    setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  placeholder={t.partnerPhonePlaceholder}
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="partner-reg-area"
+                  className="block text-xs font-bold text-slate-700 mb-1.5"
+                >
+                  {t.partnerAreaLabel}
+                </label>
+                <input
+                  id="partner-reg-area"
+                  type="text"
+                  required
+                  value={regArea}
+                  onChange={(e) => setRegArea(e.target.value)}
+                  placeholder={t.partnerAreaPlaceholder}
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="partner-reg-bike"
+                  className="block text-xs font-bold text-slate-700 mb-1.5"
+                >
+                  {t.partnerBikeLabel}
+                </label>
+                <input
+                  id="partner-reg-bike"
+                  type="text"
+                  required
+                  value={regBike}
+                  onChange={(e) => setRegBike(e.target.value.toUpperCase())}
+                  placeholder={t.partnerBikePlaceholder}
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmittingPartner}
+                className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] disabled:bg-slate-400 text-white text-sm font-bold transition-colors"
+              >
+                {t.partnerRegisterBtn}
+              </button>
+            </form>
+          )}
+        </div>
+      ) : (
+        /* Partner Delivery Dashboard */
+        <div className="space-y-5">
+          {/* Partner Welcome Header */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                  {t.partnerWelcomePrefix} {partnerProfile!.name}!
+                </h2>
+                <p className="text-xs font-mono text-slate-600 mt-0.5">
+                  ID: <strong className="text-[#1D6FB8]">{partnerProfile!.partnerId}</strong> ·{' '}
+                  🏍️ {partnerProfile!.bikeNumber} · 📍 {partnerProfile!.area}
+                </p>
+                <span
+                  className={`inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                    partnerProfile!.status === 'active'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : partnerProfile!.status === 'rejected'
+                      ? 'bg-rose-50 text-rose-800 border-rose-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  {partnerProfile!.status === 'active' ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{t.partnerApprovedBadge}</span>
+                    </>
+                  ) : partnerProfile!.status === 'rejected' ? (
+                    <>
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>{t.partnerStatusRejected}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{t.partnerStatusPending}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setJustRegisteredPartner(null);
+                onPartnerLogout();
+              }}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{t.logoutBtn}</span>
+            </button>
+          </div>
+
+          {/* Newly registered WhatsApp Admin notification bar */}
+          {justRegisteredPartner && (
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-emerald-950">
+                    {t.partnerRegisteredToast}{' '}
+                    <span className="font-mono">{justRegisteredPartner.partnerId}</span>
+                  </p>
+                </div>
+              </div>
+              <a
+                href={buildNewPartnerWhatsappHref(justRegisteredPartner)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>{t.partnerSendNewIdWhatsappBtn}</span>
+              </a>
+            </div>
+          )}
+
+          {/* Approval Gate: Only approved ('active') partners can view & accept deliveries */}
+          {partnerProfile!.status === 'pending' ? (
+            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-6 sm:p-7 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-amber-950">
+                    {t.partnerPendingApprovalTitle}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-amber-900 mt-1 leading-relaxed">
+                    {t.partnerPendingApprovalDesc}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={buildNewPartnerWhatsappHref(partnerProfile!)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>{t.partnerSendNewIdWhatsappBtn}</span>
+                </a>
+                <a
+                  href={`tel:${CUSTOMER_CARE_PHONE}`}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>
+                    {t.careCallLabel}: {CUSTOMER_CARE_PHONE}
+                  </span>
+                </a>
+              </div>
+            </div>
+          ) : partnerProfile!.status === 'rejected' ? (
+            <div className="bg-rose-50 border border-rose-300 rounded-2xl p-6 sm:p-7 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-xl bg-white border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
+                  <XCircle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-rose-950">
+                    {t.partnerRejectedTitle}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-rose-900 mt-1 leading-relaxed">
+                    {t.partnerRejectedDesc}
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={`tel:${CUSTOMER_CARE_PHONE}`}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Phone className="w-4 h-4" />
+                <span>
+                  {t.careCallLabel}: {CUSTOMER_CARE_PHONE}
+                </span>
+              </a>
+            </div>
+          ) : (
+            <>
+              {/* Queue Tabs: Available vs My Accepted */}
+              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setDashboardTab('available')}
+              className={`min-h-[40px] px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                dashboardTab === 'available'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t.partnerAvailableOrdersTitle} ({availableDispatches.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDashboardTab('mine')}
+              className={`min-h-[40px] px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                dashboardTab === 'mine'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t.partnerMyDeliveriesTitle} ({myDispatches.length})
+            </button>
+          </div>
+
+          {dashboardTab === 'available' ? (
+            availableDispatches.length === 0 ? (
+              <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
+                {t.partnerNoAvailableOrders}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {availableDispatches.map((order) => (
+                  <article
+                    key={order.bookingId}
+                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="font-mono text-sm font-bold text-slate-900">
+                          #ORD-{order.orderNumber} ({order.distanceKm} km)
+                        </span>
+                        <span className="font-mono text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                          ₹{order.estimatedAmount}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                        <p className="flex items-start gap-2">
+                          <span className="text-emerald-600 shrink-0">🟢</span>
+                          <span>
+                            <strong>{t.partnerPickupLabel}:</strong> {order.pickupLocality}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-2">
+                          <span className="text-rose-600 shrink-0">🔴</span>
+                          <span>
+                            <strong>{t.partnerDropLabel}:</strong> {order.dropLocality}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-2">
+                          <Package className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong>{t.partnerItemLabel}:</strong>{' '}
+                            {order.itemSummary || order.courierMode}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={claimingDispatchId === order.bookingId}
+                      onClick={() => void onAcceptDispatch(order)}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs sm:text-sm font-bold transition-colors"
+                    >
+                      {t.partnerAcceptBtn}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )
+          ) : myDispatches.length === 0 ? (
+            <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
+              {t.partnerNoAcceptedOrders}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myDispatches.map((order) => {
+                const fullBooking = acceptedBookings.find(
+                  (b) => b.docId === order.bookingId
+                );
+                return (
+                  <article
+                    key={order.bookingId}
+                    className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="font-mono text-sm font-bold text-slate-900">
+                          #ORD-{order.orderNumber} ({order.distanceKm} km)
+                        </span>
+                        <span className="font-mono text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                          ₹{order.estimatedAmount}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                        <p className="flex items-start gap-2">
+                          <span className="text-emerald-600 shrink-0">🟢</span>
+                          <span>
+                            <strong>{t.partnerPickupLabel}:</strong> {order.pickupLocality}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-2">
+                          <span className="text-rose-600 shrink-0">🔴</span>
+                          <span>
+                            <strong>{t.partnerDropLabel}:</strong> {order.dropLocality}
+                          </span>
+                        </p>
+                        {fullBooking && (
+                          <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+                            <p className="font-semibold text-slate-900">
+                              {t.customerLabel}: {fullBooking.customer} ({fullBooking.phone})
+                            </p>
+                            <p className="flex items-start gap-1.5 text-slate-600">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                              <span>{fullBooking.address}</span>
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <p className="text-xs font-bold text-emerald-700">
+                        {order.status === 'completed'
+                          ? t.partnerCompletedBadge
+                          : t.partnerAcceptedBadge}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {order.status === 'accepted' && (
+                          <button
+                            type="button"
+                            disabled={claimingDispatchId === order.bookingId}
+                            onClick={() => void onCompleteDispatch(order)}
+                            className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] disabled:bg-slate-400 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                          >
+                            {t.partnerMarkDeliveredBtn}
+                          </button>
+                        )}
+
+                        {fullBooking?.phone && (
+                          <a
+                            href={`tel:${fullBooking.phone}`}
+                            className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>{t.callBtn}</span>
+                          </a>
+                        )}
+
+                        <a
+                          href={buildAcceptOrderWhatsappHref(order, partnerProfile!)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{t.partnerSendWhatsappConfirmBtn}</span>
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

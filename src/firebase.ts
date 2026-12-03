@@ -64,6 +64,8 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
+export const SSPART_PARTNERS_COLLECTION = 'sspart_partners';
+export const SSPART_COURIER_DISPATCH_COLLECTION = 'sspart_courier_dispatch';
 export const ADMIN_EMAIL = 'guddetisridhar817@gmail.com';
 
 // Blueprint-synchronized validation boundaries (matches firebase-blueprint.json & firestore.rules verbatim)
@@ -80,6 +82,22 @@ export const BOOKING_SCHEMA_LIMITS = {
   localityMax: 120,
   notesMax: 400,
   timeSlotMax: 40,
+  createdAtLabelMax: 60,
+} as const;
+
+export const PARTNER_SCHEMA_LIMITS = {
+  uidPattern: /^[a-zA-Z0-9_\-]+$/,
+  uidMax: 128,
+  partnerIdPattern: /^SSP-[0-9]{4}$/,
+  nameMax: 100,
+  phonePattern: /^[0-9]{10,15}$/,
+  areaMax: 120,
+  bikeNumberMax: 30,
+} as const;
+
+export const COURIER_DISPATCH_SCHEMA_LIMITS = {
+  localityMax: 120,
+  itemSummaryMax: 200,
   createdAtLabelMax: 60,
 } as const;
 
@@ -285,4 +303,125 @@ export function buildValidatedFirestoreBooking(
   }
 
   return docData;
+}
+
+export interface NewPartnerInput {
+  partnerId: string;
+  name: string;
+  phone: string;
+  area: string;
+  bikeNumber: string;
+}
+
+export interface FirestorePartnerWriteDoc {
+  uid: string;
+  partnerId: string;
+  name: string;
+  phone: string;
+  area: string;
+  bikeNumber: string;
+  status: 'pending';
+  createdAt: FieldValue;
+  updatedAt: FieldValue;
+}
+
+export function buildValidatedPartnerDoc(
+  input: NewPartnerInput,
+  user: User
+): FirestorePartnerWriteDoc {
+  if (!PARTNER_SCHEMA_LIMITS.uidPattern.test(user.uid)) {
+    throw new Error('Invalid authenticated partner identifier.');
+  }
+  const cleanedPhone = input.phone.replace(/\D/g, '').slice(-10);
+  if (!PARTNER_SCHEMA_LIMITS.phonePattern.test(cleanedPhone)) {
+    throw new Error('Invalid 10-digit WhatsApp phone number.');
+  }
+  const cleanPartnerId = input.partnerId.trim().toUpperCase();
+  if (!PARTNER_SCHEMA_LIMITS.partnerIdPattern.test(cleanPartnerId)) {
+    throw new Error('Invalid Partner ID format.');
+  }
+  const cleanBike = clampString(
+    input.bikeNumber.toUpperCase(),
+    PARTNER_SCHEMA_LIMITS.bikeNumberMax
+  );
+  if (cleanBike.length < 2) {
+    throw new Error('Please enter a valid vehicle number.');
+  }
+  const cleanName = clampString(input.name, PARTNER_SCHEMA_LIMITS.nameMax);
+  const cleanArea = clampString(input.area, PARTNER_SCHEMA_LIMITS.areaMax);
+  if (!cleanName || !cleanArea) {
+    throw new Error('Name and Hyderabad area are required.');
+  }
+
+  return {
+    uid: clampString(user.uid, PARTNER_SCHEMA_LIMITS.uidMax),
+    partnerId: cleanPartnerId,
+    name: cleanName,
+    phone: cleanedPhone,
+    area: cleanArea,
+    bikeNumber: cleanBike,
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+export interface FirestoreCourierDispatchWriteDoc {
+  orderNumber: number;
+  bookingId: string;
+  ownerUid: string;
+  pickupLocality: string;
+  dropLocality: string;
+  courierMode: CourierDeliveryMode;
+  distanceKm: number;
+  estimatedAmount: number;
+  itemSummary?: string;
+  status: 'pending';
+  createdAtLabel: string;
+  createdAt: FieldValue;
+  updatedAt: FieldValue;
+}
+
+export function buildValidatedCourierDispatchDoc(
+  bookingId: string,
+  input: NewFirestoreBookingInput,
+  user: User
+): FirestoreCourierDispatchWriteDoc {
+  const pickup = clampString(
+    input.pickupLocality || 'Hyderabad Pickup',
+    COURIER_DISPATCH_SCHEMA_LIMITS.localityMax
+  ) || 'Hyderabad Pickup';
+  const drop = clampString(
+    input.dropLocality || 'Hyderabad Drop',
+    COURIER_DISPATCH_SCHEMA_LIMITS.localityMax
+  ) || 'Hyderabad Drop';
+  const dispatchDoc: FirestoreCourierDispatchWriteDoc = {
+    orderNumber: Math.max(1000, Math.min(99999999, Math.round(input.orderNumber))),
+    bookingId: clampString(bookingId, BOOKING_SCHEMA_LIMITS.ownerUidMax),
+    ownerUid: clampString(user.uid, BOOKING_SCHEMA_LIMITS.ownerUidMax),
+    pickupLocality: pickup,
+    dropLocality: drop,
+    courierMode: input.courierMode || 'SpotDelivery',
+    distanceKm:
+      typeof input.distanceKm === 'number' && !Number.isNaN(input.distanceKm)
+        ? Math.max(1, Math.min(200, Math.round(input.distanceKm)))
+        : 3,
+    estimatedAmount: Math.max(30, Math.min(100000, Math.round(input.estimatedAmount))),
+    status: 'pending',
+    createdAtLabel: clampString(
+      input.createdAtLabel,
+      COURIER_DISPATCH_SCHEMA_LIMITS.createdAtLabelMax
+    ),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.notes?.trim()) {
+    dispatchDoc.itemSummary = clampString(
+      input.notes,
+      COURIER_DISPATCH_SCHEMA_LIMITS.itemSummaryMax
+    );
+  }
+
+  return dispatchDoc;
 }
