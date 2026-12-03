@@ -37,6 +37,11 @@ export interface Booking {
   address: string;
   pickupLocality?: string;
   dropLocality?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
+  pickupOtp?: string;
   courierMode?: CourierDeliveryMode;
   distanceKm?: number;
   estimatedAmount: number;
@@ -50,6 +55,7 @@ export interface Booking {
   acceptedByPartnerId?: string;
   acceptedByName?: string;
   acceptedByPhone?: string;
+  acceptedByBikeNumber?: string;
   rating?: number;
   ratingTags?: string[];
   ratingComment?: string;
@@ -64,6 +70,10 @@ export interface DeliveryPartner {
   area: string;
   bikeNumber: string;
   status: 'pending' | 'approved' | 'rejected';
+  isOnline?: boolean;
+  lat?: number;
+  lng?: number;
+  lastLocationAtMs?: number;
   createdAtMs?: number;
 }
 
@@ -73,6 +83,10 @@ export interface CourierDispatchOrder {
   ownerUid: string;
   pickupLocality: string;
   dropLocality: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
   courierMode: CourierDeliveryMode;
   distanceKm: number;
   estimatedAmount: number;
@@ -83,6 +97,7 @@ export interface CourierDispatchOrder {
   acceptedByPartnerId?: string;
   acceptedByName?: string;
   acceptedByPhone?: string;
+  acceptedByBikeNumber?: string;
   createdAtMs?: number;
 }
 

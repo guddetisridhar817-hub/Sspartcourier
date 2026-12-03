@@ -103,10 +103,10 @@ export const DIRTY_DOZEN_CASES: SecurityTestCase[] = [
   },
   {
     id: 12,
-    name: 'Credential or Identity Tampering on Partner Approval Update',
+    name: 'Credential or Identity Tampering on Partner Approval or GPS Update',
     operation: 'update',
     path: 'sspart_partners/rider_9876543210',
     expected: 'PERMISSION_DENIED',
-    reason: 'Partner updates may only modify ["status", "updatedAt"] and cannot mutate passwordHash, partnerId, or phone',
+    reason: 'Partner updates may only modify ["status", "updatedAt"] or (for approved riders) ["isOnline", "lat", "lng", "lastLocationAt", "updatedAt"], and cannot mutate passwordHash, partnerId, phone, or bikeNumber',
   },
 ];

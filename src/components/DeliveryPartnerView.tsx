@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  BellRing,
   Bike,
   CheckCircle2,
   Clock,
   Eye,
   EyeOff,
   KeyRound,
+  LocateFixed,
   LogOut,
   MapPin,
   MessageCircle,
+  Navigation,
   Package,
   Phone,
   ShieldCheck,
@@ -22,18 +25,33 @@ import {
   DeliveryPartner,
   Language,
 } from '../types';
-import { CUSTOMER_CARE_PHONE, TRANSLATIONS } from '../data/sspartData';
-import { playPartnerDutyRingtone } from '../utils/bookingAlert';
+import {
+  CUSTOMER_CARE_PHONE,
+  HYDERABAD_LOCALITIES,
+  TRANSLATIONS,
+} from '../data/sspartData';
+import {
+  playPartnerDutyRingtone,
+  playRiderDispatchRingtone,
+  stopRiderDispatchRingtone,
+} from '../utils/bookingAlert';
+import {
+  buildGoogleMapsDirectionsUrl,
+  calculateDistanceKm,
+} from '../utils/geo';
 
 interface DeliveryPartnerViewProps {
   lang: Language;
   partnerProfile: DeliveryPartner | null;
   isPartnerLoggedIn: boolean;
+  riderCoords: { lat: number; lng: number } | null;
+  riderGpsStatus: 'idle' | 'acquiring' | 'active' | 'denied' | 'unsupported';
   availableDispatches: CourierDispatchOrder[];
   myDispatches: CourierDispatchOrder[];
   acceptedBookings: Booking[];
   isSubmittingPartner: boolean;
   claimingDispatchId: string | null;
+  onSelectManualAreaCoords: (locality: string) => void;
   onRegisterPartner: (payload: {
     name: string;
     phone: string;
@@ -55,11 +73,14 @@ export function DeliveryPartnerView({
   lang,
   partnerProfile,
   isPartnerLoggedIn,
+  riderCoords,
+  riderGpsStatus,
   availableDispatches,
   myDispatches,
   acceptedBookings,
   isSubmittingPartner,
   claimingDispatchId,
+  onSelectManualAreaCoords,
   onRegisterPartner,
   onLoginPartner,
   onPartnerLogout,
@@ -86,6 +107,76 @@ export function DeliveryPartnerView({
   const [formError, setFormError] = useState('');
   const [justRegisteredPartner, setJustRegisteredPartner] =
     useState<DeliveryPartner | null>(null);
+  const [declinedOrderIds, setDeclinedOrderIds] = useState<string[]>([]);
+  const [manualZone, setManualZone] = useState('');
+
+  const isApprovedOnline = Boolean(
+    isPartnerLoggedIn && partnerProfile?.status === 'approved'
+  );
+
+  // Filter nearby pending orders within 10 km of rider GPS (or show all if GPS not acquired yet)
+  const nearbyDispatches = useMemo(() => {
+    const withDist = availableDispatches.map((order) => {
+      const awayKm =
+        riderCoords &&
+        typeof order.pickupLat === 'number' &&
+        typeof order.pickupLng === 'number'
+          ? calculateDistanceKm(
+              riderCoords.lat,
+              riderCoords.lng,
+              order.pickupLat,
+              order.pickupLng
+            )
+          : null;
+      return { order, awayKm };
+    });
+
+    const filtered = riderCoords
+      ? withDist.filter((item) => item.awayKm === null || item.awayKm <= 10)
+      : withDist;
+
+    filtered.sort((a, b) => {
+      if (a.awayKm !== null && b.awayKm !== null) return a.awayKm - b.awayKm;
+      return (b.order.createdAtMs ?? 0) - (a.order.createdAtMs ?? 0);
+    });
+    return filtered;
+  }, [availableDispatches, riderCoords]);
+
+  const incomingPopup = useMemo(() => {
+    if (!isApprovedOnline) return null;
+    return (
+      nearbyDispatches.find(
+        (item) => !declinedOrderIds.includes(item.order.bookingId)
+      ) ?? null
+    );
+  }, [isApprovedOnline, nearbyDispatches, declinedOrderIds]);
+
+  useEffect(() => {
+    if (incomingPopup) {
+      playRiderDispatchRingtone(incomingPopup.order.bookingId);
+    } else {
+      stopRiderDispatchRingtone();
+    }
+  }, [incomingPopup]);
+
+  useEffect(() => {
+    return () => {
+      stopRiderDispatchRingtone();
+    };
+  }, []);
+
+  const handleDeclineIncoming = (bookingId: string) => {
+    stopRiderDispatchRingtone();
+    setDeclinedOrderIds((prev) =>
+      prev.includes(bookingId) ? prev : [...prev, bookingId]
+    );
+  };
+
+  const handleAcceptOrder = async (order: CourierDispatchOrder) => {
+    stopRiderDispatchRingtone();
+    await onAcceptDispatch(order);
+    setDashboardTab('mine');
+  };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -454,38 +545,58 @@ export function DeliveryPartnerView({
                   ID: <strong className="text-[#1D6FB8]">{partnerProfile!.partnerId}</strong> ·{' '}
                   🏍️ {partnerProfile!.bikeNumber} · 📍 {partnerProfile!.area}
                 </p>
-                <span
-                  className={`inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
-                    partnerProfile!.status === 'approved'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : partnerProfile!.status === 'rejected'
-                      ? 'bg-rose-50 text-rose-800 border-rose-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}
-                >
-                  {partnerProfile!.status === 'approved' ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{t.partnerApprovedBadge}</span>
-                    </>
-                  ) : partnerProfile!.status === 'rejected' ? (
-                    <>
-                      <XCircle className="w-3.5 h-3.5" />
-                      <span>{t.partnerStatusRejected}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{t.partnerStatusPending}</span>
-                    </>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                      partnerProfile!.status === 'approved'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : partnerProfile!.status === 'rejected'
+                        ? 'bg-rose-50 text-rose-800 border-rose-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {partnerProfile!.status === 'approved' ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{t.partnerApprovedBadge}</span>
+                      </>
+                    ) : partnerProfile!.status === 'rejected' ? (
+                      <>
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>{t.partnerStatusRejected}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{t.partnerStatusPending}</span>
+                      </>
+                    )}
+                  </span>
+
+                  {partnerProfile!.status === 'approved' && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                        riderCoords
+                          ? 'bg-blue-50 text-[#1D6FB8] border-blue-200'
+                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      <LocateFixed className="w-3.5 h-3.5" />
+                      <span>
+                        {riderCoords
+                          ? t.partnerGpsLiveBadge
+                          : t.partnerGpsSearchingBadge}
+                      </span>
+                    </span>
                   )}
-                </span>
+                </div>
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => {
+                stopRiderDispatchRingtone();
                 playPartnerDutyRingtone('logout');
                 setJustRegisteredPartner(null);
                 onPartnerLogout();
@@ -496,6 +607,37 @@ export function DeliveryPartnerView({
               <span>{t.partnerDutyOffLogoutBtn}</span>
             </button>
           </div>
+
+          {/* Fallback Hyderabad Zone Selector if GPS is denied or slow in desktop/WebView */}
+          {partnerProfile!.status === 'approved' &&
+            (riderGpsStatus === 'denied' ||
+              riderGpsStatus === 'unsupported' ||
+              !riderCoords) && (
+              <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-blue-950 flex items-center gap-1.5">
+                  <LocateFixed className="w-4 h-4 text-[#1D6FB8]" />
+                  {t.partnerGpsManualFallbackTitle}
+                </span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={manualZone || partnerProfile!.area}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setManualZone(val);
+                      if (val) onSelectManualAreaCoords(val);
+                    }}
+                    className="h-9 px-3 rounded-lg bg-white border border-blue-200 text-xs font-medium text-slate-800"
+                  >
+                    <option value="">{t.partnerGpsManualSelectLabel}</option>
+                    {HYDERABAD_LOCALITIES.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
           {/* Newly registered WhatsApp Admin notification bar */}
           {justRegisteredPartner && (
@@ -598,7 +740,7 @@ export function DeliveryPartnerView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {t.partnerAvailableOrdersTitle} ({availableDispatches.length})
+                  {t.partnerAvailableOrdersTitle} ({nearbyDispatches.length})
                 </button>
                 <button
                   type="button"
@@ -614,22 +756,29 @@ export function DeliveryPartnerView({
               </div>
 
               {dashboardTab === 'available' ? (
-                availableDispatches.length === 0 ? (
+                nearbyDispatches.length === 0 ? (
                   <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
                     {t.partnerNoAvailableOrders}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {availableDispatches.map((order) => (
+                    {nearbyDispatches.map(({ order, awayKm }) => (
                       <article
                         key={order.bookingId}
                         className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-3">
-                            <span className="font-mono text-sm font-bold text-slate-900">
-                              #ORD-{order.orderNumber} ({order.distanceKm} km)
-                            </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-sm font-bold text-slate-900">
+                                #ORD-{order.orderNumber} ({order.distanceKm} km)
+                              </span>
+                              {awayKm !== null && (
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-[#1D6FB8] border border-blue-200">
+                                  {awayKm} {t.partnerKmAwayLabel}
+                                </span>
+                              )}
+                            </div>
                             <span className="font-mono text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                               ₹{order.estimatedAmount}
                             </span>
@@ -661,7 +810,7 @@ export function DeliveryPartnerView({
                         <button
                           type="button"
                           disabled={claimingDispatchId === order.bookingId}
-                          onClick={() => void onAcceptDispatch(order)}
+                          onClick={() => void handleAcceptOrder(order)}
                           className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs sm:text-sm font-bold transition-colors"
                         >
                           {t.partnerAcceptBtn}
@@ -709,14 +858,20 @@ export function DeliveryPartnerView({
                               </span>
                             </p>
                             {fullBooking && (
-                              <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                                <p className="font-semibold text-slate-900">
+                              <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                                <p className="font-bold text-slate-900">
                                   {t.customerLabel}: {fullBooking.customer} ({fullBooking.phone})
                                 </p>
                                 <p className="flex items-start gap-1.5 text-slate-600">
                                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                                   <span>{fullBooking.address}</span>
                                 </p>
+                                {order.status === 'accepted' && (
+                                  <p className="flex items-center gap-1.5 text-amber-800 font-semibold">
+                                    <KeyRound className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                                    <span>{t.partnerPickupOtpAskLabel}</span>
+                                  </p>
+                                )}
                               </div>
                             )}
                           </div>
@@ -740,6 +895,22 @@ export function DeliveryPartnerView({
                                 {t.partnerMarkDeliveredBtn}
                               </button>
                             )}
+
+                            <a
+                              href={buildGoogleMapsDirectionsUrl(
+                                riderCoords,
+                                typeof order.pickupLat === 'number' &&
+                                  typeof order.pickupLng === 'number'
+                                  ? { lat: order.pickupLat, lng: order.pickupLng }
+                                  : `${order.pickupLocality}, Hyderabad`
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[42px] px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1D6FB8] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                              <Navigation className="w-3.5 h-3.5" />
+                              <span>{t.partnerOpenMapsNavBtn}</span>
+                            </a>
 
                             {fullBooking?.phone && (
                               <a
@@ -769,6 +940,108 @@ export function DeliveryPartnerView({
               )}
             </>
           )}
+        </div>
+      )}
+
+      {/* Full-Screen Live Incoming Order Ringtone Modal (Ola/Uber/Zomato Style) */}
+      {incomingPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="incoming-rider-order-title"
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-emerald-500 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1D6FB8] to-emerald-700 text-white p-5 text-center space-y-2">
+              <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center mx-auto animate-bounce">
+                <BellRing className="w-8 h-8 text-white" />
+              </div>
+              <h2
+                id="incoming-rider-order-title"
+                className="text-xl font-extrabold tracking-tight"
+              >
+                {t.partnerIncomingModalTitle}
+              </h2>
+              <p className="text-xs text-blue-100">{t.partnerIncomingModalSub}</p>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                  <span className="block text-[11px] font-semibold text-emerald-800">
+                    {t.partnerEarningsLabel}
+                  </span>
+                  <span className="font-mono text-2xl font-black text-emerald-800">
+                    ₹{incomingPopup.order.estimatedAmount}
+                  </span>
+                </div>
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-center">
+                  <span className="block text-[11px] font-semibold text-blue-900">
+                    {t.partnerDistanceLabel}
+                  </span>
+                  <span className="font-mono text-xl font-extrabold text-[#1D6FB8]">
+                    {incomingPopup.order.distanceKm} km
+                  </span>
+                  {incomingPopup.awayKm !== null && (
+                    <span className="block text-[11px] font-bold text-blue-800">
+                      ({incomingPopup.awayKm} {t.partnerKmAwayLabel})
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-sm">
+                <p className="flex items-start gap-2.5">
+                  <span className="text-emerald-600 shrink-0 mt-0.5">🟢</span>
+                  <span>
+                    <strong className="block text-xs text-slate-500">
+                      {t.partnerPickupLabel}
+                    </strong>
+                    <span className="font-semibold text-slate-900">
+                      {incomingPopup.order.pickupLocality}
+                    </span>
+                  </span>
+                </p>
+                <p className="flex items-start gap-2.5">
+                  <span className="text-rose-600 shrink-0 mt-0.5">🔴</span>
+                  <span>
+                    <strong className="block text-xs text-slate-500">
+                      {t.partnerDropLabel}
+                    </strong>
+                    <span className="font-semibold text-slate-900">
+                      {incomingPopup.order.dropLocality}
+                    </span>
+                  </span>
+                </p>
+                {incomingPopup.order.itemSummary && (
+                  <p className="flex items-start gap-2.5 text-xs text-slate-700 pt-1 border-t border-slate-200">
+                    <Package className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+                    <span>{incomingPopup.order.itemSummary}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDeclineIncoming(incomingPopup.order.bookingId)
+                  }
+                  className="min-h-[54px] px-4 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-sm font-extrabold transition-colors"
+                >
+                  {t.partnerDeclineActionBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={claimingDispatchId === incomingPopup.order.bookingId}
+                  onClick={() => void handleAcceptOrder(incomingPopup.order)}
+                  className="min-h-[54px] px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/30 transition-colors"
+                >
+                  {t.partnerAcceptActionBtn}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

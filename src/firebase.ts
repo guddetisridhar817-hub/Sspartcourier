@@ -157,6 +157,11 @@ export interface NewFirestoreBookingInput {
   address: string;
   pickupLocality?: string;
   dropLocality?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
+  pickupOtp?: string;
   courierMode?: CourierDeliveryMode;
   distanceKm?: number;
   estimatedAmount: number;
@@ -177,6 +182,11 @@ export interface FirestoreBookingWriteDoc {
   address: string;
   pickupLocality?: string;
   dropLocality?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
+  pickupOtp?: string;
   courierMode?: CourierDeliveryMode;
   distanceKm?: number;
   estimatedAmount: number;
@@ -241,6 +251,41 @@ export function buildValidatedFirestoreBooking(
       input.dropLocality,
       BOOKING_SCHEMA_LIMITS.localityMax
     );
+  }
+  if (
+    typeof input.pickupLat === 'number' &&
+    !Number.isNaN(input.pickupLat) &&
+    input.pickupLat >= -90 &&
+    input.pickupLat <= 90
+  ) {
+    docData.pickupLat = Number(input.pickupLat.toFixed(6));
+  }
+  if (
+    typeof input.pickupLng === 'number' &&
+    !Number.isNaN(input.pickupLng) &&
+    input.pickupLng >= -180 &&
+    input.pickupLng <= 180
+  ) {
+    docData.pickupLng = Number(input.pickupLng.toFixed(6));
+  }
+  if (
+    typeof input.dropLat === 'number' &&
+    !Number.isNaN(input.dropLat) &&
+    input.dropLat >= -90 &&
+    input.dropLat <= 90
+  ) {
+    docData.dropLat = Number(input.dropLat.toFixed(6));
+  }
+  if (
+    typeof input.dropLng === 'number' &&
+    !Number.isNaN(input.dropLng) &&
+    input.dropLng >= -180 &&
+    input.dropLng <= 180
+  ) {
+    docData.dropLng = Number(input.dropLng.toFixed(6));
+  }
+  if (input.pickupOtp && /^[0-9]{4}$/.test(input.pickupOtp.trim())) {
+    docData.pickupOtp = input.pickupOtp.trim();
   }
   if (input.courierMode) {
     docData.courierMode = input.courierMode;
@@ -328,6 +373,10 @@ export interface FirestoreCourierDispatchWriteDoc {
   ownerUid: string;
   pickupLocality: string;
   dropLocality: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
   courierMode: CourierDeliveryMode;
   distanceKm: number;
   estimatedAmount: number;
@@ -376,6 +425,39 @@ export function buildValidatedCourierDispatchDoc(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
+
+  if (
+    typeof input.pickupLat === 'number' &&
+    !Number.isNaN(input.pickupLat) &&
+    input.pickupLat >= -90 &&
+    input.pickupLat <= 90
+  ) {
+    dispatchDoc.pickupLat = Number(input.pickupLat.toFixed(6));
+  }
+  if (
+    typeof input.pickupLng === 'number' &&
+    !Number.isNaN(input.pickupLng) &&
+    input.pickupLng >= -180 &&
+    input.pickupLng <= 180
+  ) {
+    dispatchDoc.pickupLng = Number(input.pickupLng.toFixed(6));
+  }
+  if (
+    typeof input.dropLat === 'number' &&
+    !Number.isNaN(input.dropLat) &&
+    input.dropLat >= -90 &&
+    input.dropLat <= 90
+  ) {
+    dispatchDoc.dropLat = Number(input.dropLat.toFixed(6));
+  }
+  if (
+    typeof input.dropLng === 'number' &&
+    !Number.isNaN(input.dropLng) &&
+    input.dropLng >= -180 &&
+    input.dropLng <= 180
+  ) {
+    dispatchDoc.dropLng = Number(input.dropLng.toFixed(6));
+  }
 
   if (input.notes?.trim()) {
     dispatchDoc.itemSummary = clampString(

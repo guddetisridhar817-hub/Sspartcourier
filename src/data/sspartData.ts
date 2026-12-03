@@ -580,6 +580,33 @@ export const TRANSLATIONS: Record<
     partnerDuplicatePhoneError: string;
     partnerLoginSubNote: string;
     partnerDutyOffLogoutBtn: string;
+    partnerGpsLiveBadge: string;
+    partnerGpsSearchingBadge: string;
+    partnerGpsManualFallbackTitle: string;
+    partnerGpsManualSelectLabel: string;
+    partnerKmAwayLabel: string;
+    partnerIncomingModalTitle: string;
+    partnerIncomingModalSub: string;
+    partnerDistanceLabel: string;
+    partnerEarningsLabel: string;
+    partnerAcceptActionBtn: string;
+    partnerDeclineActionBtn: string;
+    partnerOrderAlreadyClaimedToast: string;
+    partnerOpenMapsNavBtn: string;
+    partnerPickupOtpAskLabel: string;
+    trackingModalTitle: string;
+    trackingModalSub: string;
+    trackingRiderOnWayBadge: string;
+    trackingPartnerIdLabel: string;
+    trackingBikeNumberLabel: string;
+    trackingPickupOtpLabel: string;
+    trackingPickupOtpHint: string;
+    trackingCallRiderBtn: string;
+    trackingOpenLiveMapBtn: string;
+    trackingLiveMapTitle: string;
+    trackingDistanceAwayLabel: string;
+    trackingLiveTrackBtn: string;
+    trackingWaitingGpsNote: string;
   }
 > = {
   te: {
@@ -920,6 +947,33 @@ export const TRANSLATIONS: Record<
     partnerDuplicatePhoneError: 'ఈ మొబైల్ నంబర్‌తో ఇప్పటికే పార్టనర్ ID రిజిస్టర్ అయి ఉంది. దయచేసి లాగిన్ చేయండి.',
     partnerLoginSubNote: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID మరియు పాస్‌వర్డ్‌తో నేరుగా లాగిన్ అవ్వండి',
     partnerDutyOffLogoutBtn: '🔕 లాగౌట్ (Duty OFF)',
+    partnerGpsLiveBadge: '🟢 ఆన్‌లైన్ · లైవ్ GPS యాక్టివ్',
+    partnerGpsSearchingBadge: '📡 GPS లొకేషన్ తీసుకుంటోంది...',
+    partnerGpsManualFallbackTitle: 'GPS లభించకపోతే మీ ప్రస్తుత ప్రాంతాన్ని ఎంచుకోండి:',
+    partnerGpsManualSelectLabel: 'నా ప్రస్తుత ప్రాంతం సెట్ చేయి',
+    partnerKmAwayLabel: 'కి.మీ దూరంలో',
+    partnerIncomingModalTitle: 'కొత్త డెలివరీ ఆర్డర్ వచ్చింది!',
+    partnerIncomingModalSub: '5–10 కి.మీ పరిధిలో కొత్త పికప్ అభ్యర్థన · వెంటనే స్పందించండి',
+    partnerDistanceLabel: 'ట్రిప్ దూరం',
+    partnerEarningsLabel: 'మీ ఆదాయం',
+    partnerAcceptActionBtn: 'ACCEPT (యాక్సెప్ట్)',
+    partnerDeclineActionBtn: 'DECLINE (తిరస్కరించు)',
+    partnerOrderAlreadyClaimedToast: 'ఈ ఆర్డర్‌ను ఇప్పటికే మరో రైడర్ యాక్సెప్ట్ చేశారు.',
+    partnerOpenMapsNavBtn: 'Google Maps లో నావిగేషన్ తెరవండి',
+    partnerPickupOtpAskLabel: 'పికప్ వద్ద కస్టమర్‌ను 4-అంకెల OTP అడగండి',
+    trackingModalTitle: 'మీ రైడర్ వస్తున్నారు! (Live Tracking)',
+    trackingModalSub: 'రైడర్ లైవ్ లొకేషన్ మరియు పికప్ OTP వివరాలు',
+    trackingRiderOnWayBadge: 'రైడర్ లైవ్ లో మీ వైపు వస్తున్నారు',
+    trackingPartnerIdLabel: 'పార్టనర్ ID',
+    trackingBikeNumberLabel: 'బైక్ నంబర్',
+    trackingPickupOtpLabel: 'పికప్ OTP',
+    trackingPickupOtpHint: 'పార్సల్ ఇచ్చేటప్పుడు ఈ 4-అంకెల OTP రైడర్‌కు చెప్పండి',
+    trackingCallRiderBtn: 'రైడర్‌కు కాల్ చేయండి',
+    trackingOpenLiveMapBtn: 'Google Maps లో చూడండి',
+    trackingLiveMapTitle: 'రైడర్ లైవ్ లొకేషన్ మ్యాప్',
+    trackingDistanceAwayLabel: 'మీ పికప్ నుండి దూరం',
+    trackingLiveTrackBtn: 'లైవ్ ట్రాక్ చేయండి',
+    trackingWaitingGpsNote: 'రైడర్ GPS సిగ్నల్ కోసం వేచి చూస్తోంది...',
   },
   en: {
     brand: 'Sspart',
@@ -1257,5 +1311,32 @@ export const TRANSLATIONS: Record<
     partnerDuplicatePhoneError: 'This Mobile Number is already registered. Please sign in on the Login tab.',
     partnerLoginSubNote: 'Sign in directly with your Mobile Number (or Partner ID) and Password',
     partnerDutyOffLogoutBtn: '🔕 Logout (Duty OFF)',
+    partnerGpsLiveBadge: '🟢 ONLINE · Live GPS Active',
+    partnerGpsSearchingBadge: '📡 Acquiring Live GPS...',
+    partnerGpsManualFallbackTitle: 'GPS unavailable? Select your current Hyderabad zone:',
+    partnerGpsManualSelectLabel: 'Set Current Area',
+    partnerKmAwayLabel: 'km away',
+    partnerIncomingModalTitle: 'New Delivery Order Incoming!',
+    partnerIncomingModalSub: 'Live pickup request within 5–10 km · Respond immediately',
+    partnerDistanceLabel: 'Trip Distance',
+    partnerEarningsLabel: 'Earnings',
+    partnerAcceptActionBtn: 'ACCEPT',
+    partnerDeclineActionBtn: 'DECLINE',
+    partnerOrderAlreadyClaimedToast: 'This order was already claimed by another rider.',
+    partnerOpenMapsNavBtn: 'Open Google Maps Navigation',
+    partnerPickupOtpAskLabel: 'Ask customer for the 4-digit Pickup OTP at pickup',
+    trackingModalTitle: 'Rider Assigned & On The Way!',
+    trackingModalSub: 'Live rider location and Pickup OTP verification',
+    trackingRiderOnWayBadge: 'Rider live GPS moving toward pickup',
+    trackingPartnerIdLabel: 'Partner ID',
+    trackingBikeNumberLabel: 'Bike Number',
+    trackingPickupOtpLabel: 'Pickup OTP',
+    trackingPickupOtpHint: 'Share this 4-digit OTP with your rider at pickup',
+    trackingCallRiderBtn: 'Call Rider',
+    trackingOpenLiveMapBtn: 'Open Live Map',
+    trackingLiveMapTitle: 'Live Rider Location Map',
+    trackingDistanceAwayLabel: 'Rider distance from pickup',
+    trackingLiveTrackBtn: 'Live Track Rider',
+    trackingWaitingGpsNote: 'Waiting for rider GPS ping...',
   },
 };

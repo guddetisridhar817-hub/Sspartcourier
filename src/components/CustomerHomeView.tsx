@@ -35,6 +35,8 @@ interface CustomerHomeViewProps {
     presetRoute?: {
       pickupLabel?: string;
       dropLabel?: string;
+      pickupCoord?: { lat: number; lng: number };
+      dropCoord?: { lat: number; lng: number };
       courierMode?: CourierDeliveryMode;
     }
   ) => void;
@@ -75,6 +77,8 @@ export function CustomerHomeView({
     onSelectService(courierService, Math.ceil(route.distanceKm), {
       pickupLabel: route.pickupLabel,
       dropLabel: route.dropLabel,
+      pickupCoord: route.pickupCoord,
+      dropCoord: route.dropCoord,
       courierMode: route.courierMode,
     });
   };

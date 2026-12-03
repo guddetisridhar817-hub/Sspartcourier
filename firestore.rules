@@ -64,6 +64,11 @@ service cloud.firestore {
         'address',
         'pickupLocality',
         'dropLocality',
+        'pickupLat',
+        'pickupLng',
+        'dropLat',
+        'dropLng',
+        'pickupOtp',
         'courierMode',
         'distanceKm',
         'estimatedAmount',
@@ -78,6 +83,7 @@ service cloud.firestore {
         'acceptedByPartnerId',
         'acceptedByName',
         'acceptedByPhone',
+        'acceptedByBikeNumber',
         'rating',
         'ratingTags',
         'ratingComment',
@@ -109,6 +115,11 @@ service cloud.firestore {
       && data.address.size() <= 400
       && (!('pickupLocality' in data) || (data.pickupLocality is string && data.pickupLocality.size() <= 120))
       && (!('dropLocality' in data) || (data.dropLocality is string && data.dropLocality.size() <= 120))
+      && (!('pickupLat' in data) || (data.pickupLat is number && data.pickupLat >= -90 && data.pickupLat <= 90))
+      && (!('pickupLng' in data) || (data.pickupLng is number && data.pickupLng >= -180 && data.pickupLng <= 180))
+      && (!('dropLat' in data) || (data.dropLat is number && data.dropLat >= -90 && data.dropLat <= 90))
+      && (!('dropLng' in data) || (data.dropLng is number && data.dropLng >= -180 && data.dropLng <= 180))
+      && (!('pickupOtp' in data) || (data.pickupOtp is string && data.pickupOtp.size() == 4 && data.pickupOtp.matches('^[0-9]{4}$')))
       && (!('courierMode' in data) || (data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier']))
       && (!('distanceKm' in data) || (data.distanceKm is number && data.distanceKm >= 1 && data.distanceKm <= 200))
       && data.estimatedAmount is number
@@ -133,13 +144,14 @@ service cloud.firestore {
       && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
       && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
       && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
+      && (!('acceptedByBikeNumber' in data) || (data.acceptedByBikeNumber is string && data.acceptedByBikeNumber.size() >= 2 && data.acceptedByBikeNumber.size() <= 30))
       && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
       && (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 5 && (data.ratingTags.size() == 0 || (data.ratingTags[0] is string && data.ratingTags[0].size() <= 60))))
       && (!('ratingComment' in data) || (data.ratingComment is string && data.ratingComment.size() <= 400))
       && (!('ratedAt' in data) || data.ratedAt is timestamp);
     }
 
-    // Validation blueprint for DeliveryPartner documents (salted PBKDF2 password hash, no plaintext password)
+    // Validation blueprint for DeliveryPartner documents (salted PBKDF2 password hash + live GPS & online state)
     function isValidPartner(data) {
       return data.keys().hasAll([
         'uid',
@@ -162,6 +174,10 @@ service cloud.firestore {
         'bikeNumber',
         'passwordHash',
         'status',
+        'isOnline',
+        'lat',
+        'lng',
+        'lastLocationAt',
         'createdAt',
         'updatedAt'
       ])
@@ -193,6 +209,10 @@ service cloud.firestore {
       && data.status is string
       && data.status.size() <= 20
       && data.status in ['pending', 'approved', 'active', 'rejected']
+      && (!('isOnline' in data) || data.isOnline is bool)
+      && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+      && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+      && (!('lastLocationAt' in data) || data.lastLocationAt is timestamp)
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -219,6 +239,10 @@ service cloud.firestore {
         'ownerUid',
         'pickupLocality',
         'dropLocality',
+        'pickupLat',
+        'pickupLng',
+        'dropLat',
+        'dropLng',
         'courierMode',
         'distanceKm',
         'estimatedAmount',
@@ -229,6 +253,7 @@ service cloud.firestore {
         'acceptedByPartnerId',
         'acceptedByName',
         'acceptedByPhone',
+        'acceptedByBikeNumber',
         'createdAt',
         'updatedAt'
       ])
@@ -246,6 +271,10 @@ service cloud.firestore {
       && data.dropLocality is string
       && data.dropLocality.size() >= 1
       && data.dropLocality.size() <= 120
+      && (!('pickupLat' in data) || (data.pickupLat is number && data.pickupLat >= -90 && data.pickupLat <= 90))
+      && (!('pickupLng' in data) || (data.pickupLng is number && data.pickupLng >= -180 && data.pickupLng <= 180))
+      && (!('dropLat' in data) || (data.dropLat is number && data.dropLat >= -90 && data.dropLat <= 90))
+      && (!('dropLng' in data) || (data.dropLng is number && data.dropLng >= -180 && data.dropLng <= 180))
       && data.courierMode is string
       && data.courierMode.size() <= 20
       && data.courierMode in ['SpotDelivery', 'Courier']
@@ -266,6 +295,7 @@ service cloud.firestore {
       && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
       && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
       && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
+      && (!('acceptedByBikeNumber' in data) || (data.acceptedByBikeNumber is string && data.acceptedByBikeNumber.size() >= 2 && data.acceptedByBikeNumber.size() <= 30))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -293,12 +323,14 @@ service cloud.firestore {
         && incoming().acceptedByPartnerId == partnerRecordById(incoming().acceptedByUid).partnerId
         && incoming().acceptedByName == partnerRecordById(incoming().acceptedByUid).name
         && incoming().acceptedByPhone == partnerRecordById(incoming().acceptedByUid).phone
+        && (!('acceptedByBikeNumber' in incoming()) || incoming().acceptedByBikeNumber == partnerRecordById(incoming().acceptedByUid).bikeNumber)
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status',
           'acceptedByUid',
           'acceptedByPartnerId',
           'acceptedByName',
           'acceptedByPhone',
+          'acceptedByBikeNumber',
           'updatedAt'
         ])
         && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'accepted'
@@ -329,6 +361,7 @@ service cloud.firestore {
         && !('acceptedByPartnerId' in incoming())
         && !('acceptedByName' in incoming())
         && !('acceptedByPhone' in incoming())
+        && !('acceptedByBikeNumber' in incoming())
         && !('rating' in incoming())
         && !('ratingTags' in incoming())
         && !('ratingComment' in incoming())
@@ -352,7 +385,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Registered S Spot Courier delivery partner profiles (Mobile/Partner ID + salted password hash; Care approval required)
+    // Registered S Spot Courier delivery partner profiles (Mobile/Partner ID + salted password hash; live GPS & Care approval)
     match /sspart_partners/{userId} {
       allow get: if isValidId(userId) && userId.matches('^rider_[0-9]{10}$');
 
@@ -363,6 +396,7 @@ service cloud.firestore {
         && userId == 'rider_' + incoming().phone
         && incoming().uid == userId
         && incoming().status == 'pending'
+        && (!('isOnline' in incoming()) || incoming().isOnline == false)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -378,8 +412,20 @@ service cloud.firestore {
         && incoming().passwordHash == existing().passwordHash
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().status in ['approved', 'rejected']
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && (
+          // Action 1: Customer Care approval / status update
+          (
+            incoming().status in ['approved', 'rejected']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          // Action 2: Approved Delivery Partner live GPS ping & duty online toggle
+          || (
+            existing().status in ['approved', 'active']
+            && incoming().status == existing().status
+            && (!('lastLocationAt' in incoming()) || incoming().lastLocationAt == request.time)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'lat', 'lng', 'lastLocationAt', 'updatedAt'])
+          )
+        );
 
       allow delete: if false;
     }
@@ -399,6 +445,7 @@ service cloud.firestore {
         && !('acceptedByPartnerId' in incoming())
         && !('acceptedByName' in incoming())
         && !('acceptedByPhone' in incoming())
+        && !('acceptedByBikeNumber' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && existsAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId))
@@ -420,12 +467,14 @@ service cloud.firestore {
             && incoming().acceptedByPartnerId == partnerRecordById(incoming().acceptedByUid).partnerId
             && incoming().acceptedByName == partnerRecordById(incoming().acceptedByUid).name
             && incoming().acceptedByPhone == partnerRecordById(incoming().acceptedByUid).phone
+            && (!('acceptedByBikeNumber' in incoming()) || incoming().acceptedByBikeNumber == partnerRecordById(incoming().acceptedByUid).bikeNumber)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status',
               'acceptedByUid',
               'acceptedByPartnerId',
               'acceptedByName',
               'acceptedByPhone',
+              'acceptedByBikeNumber',
               'updatedAt'
             ])
             && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'accepted'

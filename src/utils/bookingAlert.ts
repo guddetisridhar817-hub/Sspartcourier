@@ -163,3 +163,73 @@ export function playPartnerDutyRingtone(mode: 'login' | 'logout'): void {
     // Ignore audio context errors on restricted devices
   }
 }
+
+let riderDispatchInterval: number | null = null;
+let riderDispatchOrderId: string | null = null;
+
+function playUrgentDispatchBurst() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    // Loud Ola/Uber/Zomato-style triple ascending ringtone burst
+    const pattern = [
+      { freq: 987.77, start: 0.0, dur: 0.16 },
+      { freq: 1318.51, start: 0.18, dur: 0.16 },
+      { freq: 1567.98, start: 0.36, dur: 0.28 },
+      { freq: 1318.51, start: 0.68, dur: 0.14 },
+      { freq: 1567.98, start: 0.84, dur: 0.28 },
+    ];
+
+    pattern.forEach(({ freq, start, dur }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.01, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.45, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    });
+
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([320, 140, 320]);
+    }
+  } catch {
+    // Ignore restricted autoplay contexts until user interacts
+  }
+}
+
+export function playRiderDispatchRingtone(orderId: string): void {
+  if (typeof window === 'undefined') return;
+  if (riderDispatchInterval !== null && riderDispatchOrderId === orderId) {
+    return;
+  }
+
+  stopRiderDispatchRingtone();
+  riderDispatchOrderId = orderId;
+  playUrgentDispatchBurst();
+  riderDispatchInterval = window.setInterval(() => {
+    playUrgentDispatchBurst();
+  }, 1450);
+}
+
+export function stopRiderDispatchRingtone(): void {
+  if (riderDispatchInterval !== null) {
+    window.clearInterval(riderDispatchInterval);
+    riderDispatchInterval = null;
+  }
+  riderDispatchOrderId = null;
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(0);
+    } catch {
+      // ignore vibration clear errors
+    }
+  }
+}
+

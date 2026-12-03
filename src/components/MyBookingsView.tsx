@@ -4,8 +4,10 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  KeyRound,
   MapPin,
   MessageCircle,
+  Navigation,
   Phone,
   RotateCcw,
   Star,
@@ -33,6 +35,7 @@ interface MyBookingsViewProps {
   onDismissConfirmedBanner?: () => void;
   onCancelBooking: (id: number, docId?: string) => void;
   onRateBooking: (booking: Booking) => void;
+  onTrackBooking?: (booking: Booking) => void;
   onRebook: (service: ServiceItem) => void;
   onExploreServices: () => void;
 }
@@ -44,6 +47,7 @@ export function MyBookingsView({
   onDismissConfirmedBanner,
   onCancelBooking,
   onRateBooking,
+  onTrackBooking,
   onRebook,
   onExploreServices,
 }: MyBookingsViewProps) {
@@ -266,21 +270,33 @@ export function MyBookingsView({
                       <p className="text-xs text-slate-500 pt-1 italic">"{b.notes}"</p>
                     )}
                     {b.acceptedByPartnerId && (
-                      <div className="mt-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-xs text-blue-950">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Bike className="w-4 h-4 text-[#1D6FB8] shrink-0" />
-                          <span className="truncate font-semibold">
-                            {t.partnerAssignedLabel}: {b.acceptedByName} (
-                            <span className="font-mono">{b.acceptedByPartnerId}</span>)
-                          </span>
+                      <div className="mt-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5 text-xs text-blue-950">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Bike className="w-4 h-4 text-[#1D6FB8] shrink-0" />
+                            <span className="truncate font-semibold">
+                              {t.partnerAssignedLabel}: {b.acceptedByName} (
+                              <span className="font-mono">{b.acceptedByPartnerId}</span>
+                              {b.acceptedByBikeNumber ? ` · ${b.acceptedByBikeNumber}` : ''})
+                            </span>
+                          </div>
+                          {b.acceptedByPhone && (
+                            <a
+                              href={`tel:${b.acceptedByPhone}`}
+                              className="font-mono font-bold text-[#1D6FB8] underline shrink-0"
+                            >
+                              {b.acceptedByPhone}
+                            </a>
+                          )}
                         </div>
-                        {b.acceptedByPhone && (
-                          <a
-                            href={`tel:${b.acceptedByPhone}`}
-                            className="font-mono font-bold text-[#1D6FB8] underline shrink-0"
-                          >
-                            {b.acceptedByPhone}
-                          </a>
+                        {b.pickupOtp && b.status === 'accepted' && (
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg w-fit">
+                            <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                            <span>
+                              {t.trackingPickupOtpLabel}:{' '}
+                              <span className="font-mono tracking-wider">{b.pickupOtp}</span>
+                            </span>
+                          </div>
                         )}
                       </div>
                     )}
@@ -318,6 +334,16 @@ export function MyBookingsView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {isCourier && b.status === 'accepted' && b.acceptedByUid && onTrackBooking && (
+                      <button
+                        type="button"
+                        onClick={() => onTrackBooking(b)}
+                        className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <Navigation className="w-3.5 h-3.5" />
+                        <span>{t.trackingLiveTrackBtn}</span>
+                      </button>
+                    )}
                     {b.status === 'completed' && !b.rating && b.docId && (
                       <button
                         type="button"

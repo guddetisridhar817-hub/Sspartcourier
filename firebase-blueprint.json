@@ -56,13 +56,36 @@
         },
         "pickupLocality": {
           "type": "string",
-          "description": "Optional courier pickup locality name.",
+          "description": "Optional courier pickup locality or address.",
           "maxLength": 120
         },
         "dropLocality": {
           "type": "string",
-          "description": "Optional courier drop locality name.",
+          "description": "Optional courier drop locality or address.",
           "maxLength": 120
+        },
+        "pickupLat": {
+          "type": "number",
+          "description": "Optional pickup latitude coordinate."
+        },
+        "pickupLng": {
+          "type": "number",
+          "description": "Optional pickup longitude coordinate."
+        },
+        "dropLat": {
+          "type": "number",
+          "description": "Optional drop latitude coordinate."
+        },
+        "dropLng": {
+          "type": "number",
+          "description": "Optional drop longitude coordinate."
+        },
+        "pickupOtp": {
+          "type": "string",
+          "description": "Optional 4-digit pickup verification OTP generated for courier orders.",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
         },
         "courierMode": {
           "type": "string",
@@ -144,6 +167,12 @@
           "maxLength": 15,
           "pattern": "^[0-9]{10,15}$"
         },
+        "acceptedByBikeNumber": {
+          "type": "string",
+          "description": "Optional assigned delivery partner vehicle number.",
+          "minLength": 2,
+          "maxLength": 30
+        },
         "rating": {
           "type": "number",
           "description": "Optional customer 1-5 star rating submitted after completion."
@@ -183,7 +212,7 @@
     },
     "DeliveryPartner": {
       "title": "Delivery Partner",
-      "description": "Registered S Spot Courier delivery rider profile synced across devices with direct Mobile/Partner ID + password auth.",
+      "description": "Registered S Spot Courier delivery rider profile synced across devices with live GPS tracking and online status.",
       "type": "object",
       "properties": {
         "uid": {
@@ -238,6 +267,23 @@
           "enum": ["pending", "approved", "rejected"],
           "maxLength": 20
         },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Whether the approved delivery partner is currently online on duty."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Live GPS latitude coordinate of the delivery partner."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Live GPS longitude coordinate of the delivery partner."
+        },
+        "lastLocationAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest GPS location ping."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -264,7 +310,7 @@
     },
     "CourierDispatch": {
       "title": "Courier Dispatch Summary",
-      "description": "PII-isolated courier dispatch job summary visible to verified delivery partners before claiming.",
+      "description": "PII-isolated courier dispatch job summary visible to delivery partners with proximity coordinates.",
       "type": "object",
       "properties": {
         "orderNumber": {
@@ -287,15 +333,31 @@
         },
         "pickupLocality": {
           "type": "string",
-          "description": "Pickup locality or area summary.",
+          "description": "Pickup locality or address summary.",
           "minLength": 1,
           "maxLength": 120
         },
         "dropLocality": {
           "type": "string",
-          "description": "Drop locality or area summary.",
+          "description": "Drop locality or address summary.",
           "minLength": 1,
           "maxLength": 120
+        },
+        "pickupLat": {
+          "type": "number",
+          "description": "Optional pickup latitude for nearby rider radius matching."
+        },
+        "pickupLng": {
+          "type": "number",
+          "description": "Optional pickup longitude for nearby rider radius matching."
+        },
+        "dropLat": {
+          "type": "number",
+          "description": "Optional drop latitude."
+        },
+        "dropLng": {
+          "type": "number",
+          "description": "Optional drop longitude."
         },
         "courierMode": {
           "type": "string",
@@ -355,6 +417,12 @@
           "maxLength": 15,
           "pattern": "^[0-9]{10,15}$"
         },
+        "acceptedByBikeNumber": {
+          "type": "string",
+          "description": "Optional assigned rider bike registration number.",
+          "minLength": 2,
+          "maxLength": 30
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -380,31 +448,6 @@
         "createdAt",
         "updatedAt"
       ]
-    },
-    "AdminRecord": {
-      "title": "Customer Care Admin Record",
-      "description": "Authorized Customer Care operator UID allowlist entry.",
-      "type": "object",
-      "properties": {
-        "email": {
-          "type": "string",
-          "description": "Verified operator email address.",
-          "minLength": 3,
-          "maxLength": 160
-        },
-        "role": {
-          "type": "string",
-          "description": "Operator role designation.",
-          "enum": ["care_admin"],
-          "maxLength": 30
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server-generated creation timestamp."
-        }
-      },
-      "required": ["email", "role", "createdAt"]
     }
   },
   "firestore": {
@@ -418,19 +461,13 @@
       "schema": {
         "$ref": "#/entities/DeliveryPartner"
       },
-      "description": "Registered S Spot Courier delivery partner profiles keyed by rider_<10-digit-phone>."
+      "description": "Registered S Spot Courier delivery partner profiles keyed by rider_<10-digit-phone>, including live GPS coordinates and online status."
     },
     "/sspart_courier_dispatch/{dispatchId}": {
       "schema": {
         "$ref": "#/entities/CourierDispatch"
       },
       "description": "PII-isolated courier dispatch job board synced atomically with courier bookings."
-    },
-    "/admins/{userId}": {
-      "schema": {
-        "$ref": "#/entities/AdminRecord"
-      },
-      "description": "Authorized Customer Care admin directory."
     }
   }
 }

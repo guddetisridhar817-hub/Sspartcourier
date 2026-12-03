@@ -10,6 +10,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -20,6 +21,11 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { hashPartnerPassword, verifyPartnerPassword } from './utils/passwordCrypto';
+import {
+  calculateDistanceKm,
+  generateFourDigitOtp,
+  resolveHyderabadCoords,
+} from './utils/geo';
 import {
   Bike,
   CheckCircle2,
@@ -44,6 +50,7 @@ import {
 import {
   playBookingAlert,
   stopBookingAlert,
+  stopRiderDispatchRingtone,
   unlockAlertAudioAndNotifications,
 } from './utils/bookingAlert';
 import {
@@ -60,6 +67,7 @@ import {
 } from './types';
 import {
   CUSTOMER_CARE_PHONE,
+  HYDERABAD_LOCALITY_COORDS,
   INITIAL_ADDRESSES,
   INITIAL_PROFILE,
   TRANSLATIONS,
@@ -71,6 +79,7 @@ import { AdminDashboardView } from './components/AdminDashboardView';
 import { DeliveryPartnerView } from './components/DeliveryPartnerView';
 import { BookingModal } from './components/BookingModal';
 import { RatingModal } from './components/RatingModal';
+import { CustomerTrackingModal } from './components/CustomerTrackingModal';
 import { LoginView } from './components/LoginView';
 import { SspartLogo } from './components/SspartLogo';
 
@@ -142,6 +151,11 @@ function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
       typeof data.pickupLocality === 'string' ? data.pickupLocality : undefined,
     dropLocality:
       typeof data.dropLocality === 'string' ? data.dropLocality : undefined,
+    pickupLat: typeof data.pickupLat === 'number' ? data.pickupLat : undefined,
+    pickupLng: typeof data.pickupLng === 'number' ? data.pickupLng : undefined,
+    dropLat: typeof data.dropLat === 'number' ? data.dropLat : undefined,
+    dropLng: typeof data.dropLng === 'number' ? data.dropLng : undefined,
+    pickupOtp: typeof data.pickupOtp === 'string' ? data.pickupOtp : undefined,
     courierMode:
       data.courierMode === 'SpotDelivery' || data.courierMode === 'Courier'
         ? data.courierMode
@@ -174,6 +188,10 @@ function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
       typeof data.acceptedByPhone === 'string'
         ? data.acceptedByPhone
         : undefined,
+    acceptedByBikeNumber:
+      typeof data.acceptedByBikeNumber === 'string'
+        ? data.acceptedByBikeNumber
+        : undefined,
     rating: typeof data.rating === 'number' ? data.rating : undefined,
     ratingTags: Array.isArray(data.ratingTags)
       ? data.ratingTags.filter((item): item is string => typeof item === 'string')
@@ -188,6 +206,8 @@ function mapDocToPartner(snapshot: DocumentSnapshot): DeliveryPartner | null {
   if (!snapshot.exists()) return null;
   const data = snapshot.data() as Record<string, unknown>;
   const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  const locTs =
+    data.lastLocationAt instanceof Timestamp ? data.lastLocationAt : null;
   return {
     uid: typeof data.uid === 'string' ? data.uid : snapshot.id,
     partnerId: typeof data.partnerId === 'string' ? data.partnerId : '',
@@ -201,6 +221,10 @@ function mapDocToPartner(snapshot: DocumentSnapshot): DeliveryPartner | null {
         : data.status === 'rejected'
         ? 'rejected'
         : 'pending',
+    isOnline: data.isOnline === true,
+    lat: typeof data.lat === 'number' ? data.lat : undefined,
+    lng: typeof data.lng === 'number' ? data.lng : undefined,
+    lastLocationAtMs: locTs ? locTs.toMillis() : undefined,
     createdAtMs: ts ? ts.toMillis() : Date.now(),
   };
 }
@@ -215,6 +239,10 @@ function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder
     pickupLocality:
       typeof data.pickupLocality === 'string' ? data.pickupLocality : '',
     dropLocality: typeof data.dropLocality === 'string' ? data.dropLocality : '',
+    pickupLat: typeof data.pickupLat === 'number' ? data.pickupLat : undefined,
+    pickupLng: typeof data.pickupLng === 'number' ? data.pickupLng : undefined,
+    dropLat: typeof data.dropLat === 'number' ? data.dropLat : undefined,
+    dropLng: typeof data.dropLng === 'number' ? data.dropLng : undefined,
     courierMode: data.courierMode === 'Courier' ? 'Courier' : 'SpotDelivery',
     distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : 3,
     estimatedAmount:
@@ -241,6 +269,10 @@ function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder
     acceptedByPhone:
       typeof data.acceptedByPhone === 'string'
         ? data.acceptedByPhone
+        : undefined,
+    acceptedByBikeNumber:
+      typeof data.acceptedByBikeNumber === 'string'
+        ? data.acceptedByBikeNumber
         : undefined,
     createdAtMs: ts ? ts.toMillis() : Date.now(),
   };
@@ -278,6 +310,8 @@ export default function App() {
   const [presetRoute, setPresetRoute] = useState<{
     pickupLabel?: string;
     dropLabel?: string;
+    pickupCoord?: { lat: number; lng: number };
+    dropCoord?: { lat: number; lng: number };
     courierMode?: CourierDeliveryMode;
   }>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -287,8 +321,11 @@ export default function App() {
     null
   );
   const [ratingBooking, setRatingBooking] = useState<Booking | null>(null);
+  const [activeTrackingBooking, setActiveTrackingBooking] =
+    useState<Booking | null>(null);
   const [isSubmittingRating, setIsSubmittingRating] = useState<boolean>(false);
   const promptedRatingDocIdsRef = useRef<Set<string>>(new Set());
+  const promptedTrackingDocIdsRef = useRef<Set<string>>(new Set());
   const [partnerProfile, setPartnerProfile] = useState<DeliveryPartner | null>(null);
   const [partnersList, setPartnersList] = useState<DeliveryPartner[]>([]);
   const [activePartnerDocId, setActivePartnerDocId] = useState<string | null>(() =>
@@ -297,6 +334,18 @@ export default function App() {
   const [isPartnerLoggedIn, setIsPartnerLoggedIn] = useState<boolean>(() =>
     loadFromStorage<boolean>(STORAGE_KEYS.partnerSession, false)
   );
+  const [riderCoords, setRiderCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [riderGpsStatus, setRiderGpsStatus] = useState<
+    'idle' | 'acquiring' | 'active' | 'denied' | 'unsupported'
+  >('idle');
+  const lastGpsPingRef = useRef<{
+    atMs: number;
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [availableDispatches, setAvailableDispatches] = useState<CourierDispatchOrder[]>([]);
   const [myDispatches, setMyDispatches] = useState<CourierDispatchOrder[]>([]);
   const [partnerAcceptedBookings, setPartnerAcceptedBookings] = useState<Booking[]>([]);
@@ -382,6 +431,31 @@ export default function App() {
             );
           }
         } else {
+          setActiveTrackingBooking((prev) => {
+            if (!prev?.docId) return prev;
+            const latest = mapped.find((bk) => bk.docId === prev.docId);
+            return latest ?? prev;
+          });
+
+          // Automatically pop open live tracking modal when customer's courier booking transitions to accepted
+          const newlyAcceptedCourier = snapshot
+            .docChanges()
+            .filter((change) => change.type === 'modified')
+            .map((change) => mapDocToBooking(change.doc))
+            .find(
+              (bk) =>
+                bk.type === 'courier' &&
+                bk.status === 'accepted' &&
+                bk.acceptedByUid &&
+                bk.docId &&
+                !promptedTrackingDocIdsRef.current.has(bk.docId)
+            );
+
+          if (newlyAcceptedCourier?.docId) {
+            promptedTrackingDocIdsRef.current.add(newlyAcceptedCourier.docId);
+            setActiveTrackingBooking(newlyAcceptedCourier);
+          }
+
           // Automatically prompt Rating Modal when a customer's booking transitions live to completed
           const newlyCompleted = snapshot
             .docChanges()
@@ -450,6 +524,80 @@ export default function App() {
 
     return () => unsubscribe();
   }, [activePartnerDocId, isPartnerLoggedIn]);
+
+  // Continuous live GPS watchPosition & online status sync for approved logged-in delivery partners
+  useEffect(() => {
+    if (!isPartnerLoggedIn || !partnerProfile || partnerProfile.status !== 'approved') {
+      setRiderCoords(null);
+      setRiderGpsStatus('idle');
+      lastGpsPingRef.current = null;
+      return;
+    }
+
+    const pushGpsUpdate = async (lat: number, lng: number) => {
+      try {
+        await updateDoc(doc(db, SSPART_PARTNERS_COLLECTION, partnerProfile.uid), {
+          isOnline: true,
+          lat: Number(lat.toFixed(6)),
+          lng: Number(lng.toFixed(6)),
+          lastLocationAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Ignore transient offline GPS sync error; next interval will retry
+      }
+    };
+
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      const fallbackCoord = resolveHyderabadCoords(partnerProfile.area);
+      setRiderCoords(fallbackCoord);
+      setRiderGpsStatus('unsupported');
+      void pushGpsUpdate(fallbackCoord.lat, fallbackCoord.lng);
+      return;
+    }
+
+    setRiderGpsStatus('acquiring');
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setRiderCoords({ lat, lng });
+        setRiderGpsStatus('active');
+
+        const now = Date.now();
+        const prev = lastGpsPingRef.current;
+        const movedKm = prev
+          ? calculateDistanceKm(prev.lat, prev.lng, lat, lng)
+          : 999;
+        if (!prev || now - prev.atMs >= 8000 || movedKm >= 0.02) {
+          lastGpsPingRef.current = { atMs: now, lat, lng };
+          void pushGpsUpdate(lat, lng);
+        }
+      },
+      () => {
+        setRiderGpsStatus('denied');
+        const fallbackCoord = resolveHyderabadCoords(partnerProfile.area);
+        setRiderCoords((prev) => prev ?? fallbackCoord);
+        if (!lastGpsPingRef.current) {
+          lastGpsPingRef.current = {
+            atMs: Date.now(),
+            lat: fallbackCoord.lat,
+            lng: fallbackCoord.lng,
+          };
+          void pushGpsUpdate(fallbackCoord.lat, fallbackCoord.lng);
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 5000,
+      }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isPartnerLoggedIn, partnerProfile?.uid, partnerProfile?.status, partnerProfile?.area]);
 
   // Customer Care live listener for registered Delivery Partners (approval queue)
   useEffect(() => {
@@ -685,6 +833,8 @@ export default function App() {
     routeInfo?: {
       pickupLabel?: string;
       dropLabel?: string;
+      pickupCoord?: { lat: number; lng: number };
+      dropCoord?: { lat: number; lng: number };
       courierMode?: CourierDeliveryMode;
     }
   ) => {
@@ -709,8 +859,39 @@ export default function App() {
         minute: '2-digit',
       });
 
+      const isCourier = payload.type === 'courier';
+      const generatedOtp = isCourier ? generateFourDigitOtp() : undefined;
+      const fallbackPickupCoord = isCourier
+        ? resolveHyderabadCoords(payload.pickupLocality || payload.address)
+        : undefined;
+      const fallbackDropCoord = isCourier
+        ? resolveHyderabadCoords(payload.dropLocality || payload.address)
+        : undefined;
+
+      const pickupLat =
+        isCourier && typeof payload.pickupLat === 'number'
+          ? payload.pickupLat
+          : fallbackPickupCoord?.lat;
+      const pickupLng =
+        isCourier && typeof payload.pickupLng === 'number'
+          ? payload.pickupLng
+          : fallbackPickupCoord?.lng;
+      const dropLat =
+        isCourier && typeof payload.dropLat === 'number'
+          ? payload.dropLat
+          : fallbackDropCoord?.lat;
+      const dropLng =
+        isCourier && typeof payload.dropLng === 'number'
+          ? payload.dropLng
+          : fallbackDropCoord?.lng;
+
       const bookingInput = {
         ...payload,
+        pickupLat,
+        pickupLng,
+        dropLat,
+        dropLng,
+        pickupOtp: generatedOtp,
         orderNumber: nextOrderNumber,
         createdAtLabel: `Today, ${timeLabel}`,
       };
@@ -720,7 +901,7 @@ export default function App() {
       );
 
       let createdDocId: string;
-      if (payload.type === 'courier') {
+      if (isCourier) {
         const batch = writeBatch(db);
         const bookingRef = doc(collection(db, SSPART_BOOKINGS_COLLECTION));
         const dispatchRef = doc(
@@ -747,6 +928,11 @@ export default function App() {
 
       setLastConfirmedBooking({
         ...payload,
+        pickupLat,
+        pickupLng,
+        dropLat,
+        dropLng,
+        pickupOtp: generatedOtp,
         id: nextOrderNumber,
         docId: createdDocId,
         ownerUid: clientOwnerId,
@@ -1003,10 +1189,45 @@ export default function App() {
     }
   };
 
-  const handlePartnerLogout = () => {
+  const handlePartnerLogout = async () => {
+    stopRiderDispatchRingtone();
+    const currentPartner = partnerProfile;
     setIsPartnerLoggedIn(false);
     setActivePartnerDocId(null);
     setPartnerProfile(null);
+    setRiderCoords(null);
+    setRiderGpsStatus('idle');
+    lastGpsPingRef.current = null;
+    if (currentPartner?.uid && currentPartner.status === 'approved') {
+      try {
+        await updateDoc(doc(db, SSPART_PARTNERS_COLLECTION, currentPartner.uid), {
+          isOnline: false,
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Ignore offline logout cleanup error
+      }
+    }
+  };
+
+  const handleSetManualRiderLocation = async (locality: string) => {
+    const coord = HYDERABAD_LOCALITY_COORDS[locality] ?? resolveHyderabadCoords(locality);
+    setRiderCoords(coord);
+    setRiderGpsStatus('active');
+    lastGpsPingRef.current = { atMs: Date.now(), lat: coord.lat, lng: coord.lng };
+    if (partnerProfile?.uid && partnerProfile.status === 'approved') {
+      try {
+        await updateDoc(doc(db, SSPART_PARTNERS_COLLECTION, partnerProfile.uid), {
+          isOnline: true,
+          lat: Number(coord.lat.toFixed(6)),
+          lng: Number(coord.lng.toFixed(6)),
+          lastLocationAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Ignore transient write error
+      }
+    }
   };
 
   const handleUpdatePartnerApproval = async (
@@ -1031,29 +1252,55 @@ export default function App() {
 
   const handleAcceptCourierDispatch = async (dispatch: CourierDispatchOrder) => {
     if (!partnerProfile || partnerProfile.status !== 'approved') return;
+    stopRiderDispatchRingtone();
     setClaimingDispatchId(dispatch.bookingId);
     const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
     try {
-      const batch = writeBatch(db);
-      const claimPayload = {
-        status: 'accepted',
-        acceptedByUid: partnerProfile.uid,
-        acceptedByPartnerId: partnerProfile.partnerId,
-        acceptedByName: partnerProfile.name,
-        acceptedByPhone: partnerProfile.phone,
-        updatedAt: serverTimestamp(),
-      };
-      batch.update(
-        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.bookingId),
-        claimPayload
-      );
-      batch.update(
-        doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId),
-        claimPayload
-      );
-      await batch.commit();
+      await runTransaction(db, async (tx) => {
+        const dispatchRef = doc(
+          db,
+          SSPART_COURIER_DISPATCH_COLLECTION,
+          dispatch.bookingId
+        );
+        const bookingRef = doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId);
+        const [dispatchSnap, bookingSnap] = await Promise.all([
+          tx.get(dispatchRef),
+          tx.get(bookingRef),
+        ]);
+
+        if (
+          !dispatchSnap.exists() ||
+          !bookingSnap.exists() ||
+          dispatchSnap.data().status !== 'pending' ||
+          bookingSnap.data().status !== 'pending'
+        ) {
+          throw new Error('ORDER_ALREADY_CLAIMED');
+        }
+
+        const claimPayload = {
+          status: 'accepted',
+          acceptedByUid: partnerProfile.uid,
+          acceptedByPartnerId: partnerProfile.partnerId,
+          acceptedByName: partnerProfile.name,
+          acceptedByPhone: partnerProfile.phone,
+          acceptedByBikeNumber: partnerProfile.bikeNumber,
+          updatedAt: serverTimestamp(),
+        };
+        tx.update(dispatchRef, claimPayload);
+        tx.update(bookingRef, claimPayload);
+      });
       showToast(t.partnerAcceptedToast);
     } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (
+        msg.includes('ORDER_ALREADY_CLAIMED') ||
+        msg.includes('permission-denied') ||
+        msg.includes('PERMISSION_DENIED') ||
+        msg.includes('failed-precondition')
+      ) {
+        showToast(t.partnerOrderAlreadyClaimedToast);
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.UPDATE, targetPath);
       } catch (wrapped) {
@@ -1284,6 +1531,7 @@ export default function App() {
                 void handleUpdateStatus(id, 'cancelled', docId)
               }
               onRateBooking={(booking) => setRatingBooking(booking)}
+              onTrackBooking={(booking) => setActiveTrackingBooking(booking)}
               onRebook={(svc) => handleOpenBooking(svc)}
               onExploreServices={() => setView('customer')}
             />
@@ -1310,14 +1558,17 @@ export default function App() {
               lang={lang}
               partnerProfile={partnerProfile}
               isPartnerLoggedIn={isPartnerLoggedIn}
+              riderCoords={riderCoords}
+              riderGpsStatus={riderGpsStatus}
               availableDispatches={availableDispatches}
               myDispatches={myDispatches}
               acceptedBookings={partnerAcceptedBookings}
               isSubmittingPartner={isSubmittingPartner}
               claimingDispatchId={claimingDispatchId}
+              onSelectManualAreaCoords={(loc) => void handleSetManualRiderLocation(loc)}
               onRegisterPartner={handleRegisterPartner}
               onLoginPartner={handleLoginPartner}
-              onPartnerLogout={handlePartnerLogout}
+              onPartnerLogout={() => void handlePartnerLogout()}
               onAcceptDispatch={handleAcceptCourierDispatch}
               onCompleteDispatch={handleCompleteCourierDispatch}
               onBackToCustomer={() => setView('customer')}
@@ -1449,6 +1700,8 @@ export default function App() {
           initialDistanceKm={presetDistanceKm}
           initialPickupLabel={presetRoute.pickupLabel}
           initialDropLabel={presetRoute.dropLabel}
+          initialPickupCoord={presetRoute.pickupCoord}
+          initialDropCoord={presetRoute.dropCoord}
           initialCourierMode={presetRoute.courierMode}
           lang={lang}
           userProfile={profile}
@@ -1456,6 +1709,13 @@ export default function App() {
           isSubmitting={isSubmittingBooking}
           onClose={() => setSelectedService(null)}
           onConfirm={handleConfirmBooking}
+        />
+
+        {/* Instant Customer Live Rider Tracking Pop-Up */}
+        <CustomerTrackingModal
+          booking={activeTrackingBooking}
+          lang={lang}
+          onClose={() => setActiveTrackingBooking(null)}
         />
 
         {/* Completed Booking Rating Modal */}

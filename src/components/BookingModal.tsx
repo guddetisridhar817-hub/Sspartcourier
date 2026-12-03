@@ -14,6 +14,7 @@ import {
   TRANSLATIONS,
 } from '../data/sspartData';
 import { BOOKING_SCHEMA_LIMITS } from '../firebase';
+import { resolveHyderabadCoords } from '../utils/geo';
 import { ServiceIcon } from './ServiceIcon';
 import { TechnicianUpiPaymentCard } from './TechnicianUpiPaymentCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
@@ -23,6 +24,8 @@ interface BookingModalProps {
   initialDistanceKm?: number;
   initialPickupLabel?: string;
   initialDropLabel?: string;
+  initialPickupCoord?: { lat: number; lng: number };
+  initialDropCoord?: { lat: number; lng: number };
   initialCourierMode?: CourierDeliveryMode;
   lang: Language;
   userProfile: UserProfile;
@@ -39,6 +42,8 @@ export function BookingModal({
   initialDistanceKm,
   initialPickupLabel,
   initialDropLabel,
+  initialPickupCoord,
+  initialDropCoord,
   initialCourierMode = 'SpotDelivery',
   lang,
   savedAddresses,
@@ -123,9 +128,20 @@ export function BookingModal({
       return;
     }
 
+    const cleanPickup = pickupAddress.trim();
+    const cleanDrop = dropAddress.trim();
+    const pickupCoord =
+      isCourier && initialPickupCoord && cleanPickup === (initialPickupLabel || '').trim()
+        ? initialPickupCoord
+        : resolveHyderabadCoords(cleanPickup);
+    const dropCoord =
+      isCourier && initialDropCoord && cleanDrop === (initialDropLabel || '').trim()
+        ? initialDropCoord
+        : resolveHyderabadCoords(cleanDrop);
+
     const formattedAddress = isCourier
-      ? `${pickupAddress.trim()} → ${dropAddress.trim()} (${effectiveDistanceKm} km)`
-      : dropAddress.trim();
+      ? `${cleanPickup} → ${cleanDrop} (${effectiveDistanceKm} km)`
+      : cleanDrop;
 
     await onConfirm({
       serviceId: service.id,
@@ -135,11 +151,15 @@ export function BookingModal({
       phone: cleanedPhone.slice(-10),
       address: formattedAddress.slice(0, BOOKING_SCHEMA_LIMITS.addressMax),
       pickupLocality: isCourier
-        ? pickupAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+        ? cleanPickup.slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
         : undefined,
       dropLocality: isCourier
-        ? dropAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+        ? cleanDrop.slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
         : undefined,
+      pickupLat: isCourier ? pickupCoord.lat : undefined,
+      pickupLng: isCourier ? pickupCoord.lng : undefined,
+      dropLat: isCourier ? dropCoord.lat : undefined,
+      dropLng: isCourier ? dropCoord.lng : undefined,
       courierMode: isCourier ? courierMode : undefined,
       distanceKm: isCourier ? effectiveDistanceKm : undefined,
       estimatedAmount,
