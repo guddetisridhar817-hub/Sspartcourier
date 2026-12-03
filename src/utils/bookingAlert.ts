@@ -115,3 +115,51 @@ export function playBookingAlert(title: string, body: string): void {
 
   triggerBrowserNotification(title, body);
 }
+
+export function playPartnerDutyRingtone(mode: 'login' | 'logout'): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    if (mode === 'login') {
+      // Duty ON ringtone (C5 -> E5 -> G5 -> C6)
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + index * 0.12);
+
+        gain.gain.setValueAtTime(0.3, now + index * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + index * 0.12 + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + index * 0.12);
+        osc.stop(now + index * 0.12 + 0.35);
+      });
+    } else {
+      // Duty OFF ringtone (G5 -> E5 -> C5)
+      const notes = [783.99, 659.25, 523.25];
+      notes.forEach((freq, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + index * 0.15);
+
+        gain.gain.setValueAtTime(0.3, now + index * 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + index * 0.15 + 0.4);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + index * 0.15);
+        osc.stop(now + index * 0.15 + 0.4);
+      });
+    }
+  } catch {
+    // Ignore audio context errors on restricted devices
+  }
+}

@@ -86,13 +86,15 @@ export const BOOKING_SCHEMA_LIMITS = {
 } as const;
 
 export const PARTNER_SCHEMA_LIMITS = {
-  uidPattern: /^[a-zA-Z0-9_\-]+$/,
+  uidPattern: /^rider_[0-9]{10}$/,
   uidMax: 128,
   partnerIdPattern: /^SSP-[0-9]{4}$/,
   nameMax: 100,
   phonePattern: /^[0-9]{10,15}$/,
   areaMax: 120,
   bikeNumberMax: 30,
+  passwordHashPattern: /^pbkdf2\$[0-9a-f]{32}\$[0-9a-f]{64}$/,
+  passwordHashMax: 140,
 } as const;
 
 export const COURIER_DISPATCH_SCHEMA_LIMITS = {
@@ -311,6 +313,7 @@ export interface NewPartnerInput {
   phone: string;
   area: string;
   bikeNumber: string;
+  passwordHash: string;
 }
 
 export interface FirestorePartnerWriteDoc {
@@ -320,21 +323,22 @@ export interface FirestorePartnerWriteDoc {
   phone: string;
   area: string;
   bikeNumber: string;
+  passwordHash: string;
   status: 'pending';
   createdAt: FieldValue;
   updatedAt: FieldValue;
 }
 
 export function buildValidatedPartnerDoc(
-  input: NewPartnerInput,
-  user: User
+  input: NewPartnerInput
 ): FirestorePartnerWriteDoc {
-  if (!PARTNER_SCHEMA_LIMITS.uidPattern.test(user.uid)) {
-    throw new Error('Invalid authenticated partner identifier.');
-  }
   const cleanedPhone = input.phone.replace(/\D/g, '').slice(-10);
-  if (!PARTNER_SCHEMA_LIMITS.phonePattern.test(cleanedPhone)) {
+  if (!PARTNER_SCHEMA_LIMITS.phonePattern.test(cleanedPhone) || cleanedPhone.length !== 10) {
     throw new Error('Invalid 10-digit WhatsApp phone number.');
+  }
+  const deterministicUid = `rider_${cleanedPhone}`;
+  if (!PARTNER_SCHEMA_LIMITS.uidPattern.test(deterministicUid)) {
+    throw new Error('Invalid partner identifier.');
   }
   const cleanPartnerId = input.partnerId.trim().toUpperCase();
   if (!PARTNER_SCHEMA_LIMITS.partnerIdPattern.test(cleanPartnerId)) {
@@ -352,14 +356,18 @@ export function buildValidatedPartnerDoc(
   if (!cleanName || !cleanArea) {
     throw new Error('Name and Hyderabad area are required.');
   }
+  if (!PARTNER_SCHEMA_LIMITS.passwordHashPattern.test(input.passwordHash)) {
+    throw new Error('Invalid password credential digest.');
+  }
 
   return {
-    uid: clampString(user.uid, PARTNER_SCHEMA_LIMITS.uidMax),
+    uid: deterministicUid,
     partnerId: cleanPartnerId,
     name: cleanName,
     phone: cleanedPhone,
     area: cleanArea,
     bikeNumber: cleanBike,
+    passwordHash: input.passwordHash,
     status: 'pending',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

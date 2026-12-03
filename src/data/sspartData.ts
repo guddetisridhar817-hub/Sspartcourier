@@ -583,6 +583,13 @@ export const TRANSLATIONS: Record<
     partnerStatusApproved: string;
     partnerStatusRejected: string;
     partnerStatusUpdatedToast: string;
+    partnerPasswordLabel: string;
+    partnerPasswordPlaceholder: string;
+    partnerPasswordMinError: string;
+    partnerInvalidCredentialsError: string;
+    partnerDuplicatePhoneError: string;
+    partnerLoginSubNote: string;
+    partnerDutyOffLogoutBtn: string;
   }
 > = {
   te: {
@@ -872,12 +879,12 @@ export const TRANSLATIONS: Record<
     ratedBadgeLabel: 'మీ రేటింగ్',
     ratingSendWhatsappBtn: 'WhatsApp లో పంపండి',
     partnerPortalTitle: 'S Spot Courier - డెలివరీ పార్టనర్ పోర్టల్',
-    partnerPortalSub: 'రైడర్ లాగిన్, రిజిస్ట్రేషన్ & లైవ్ డెలివరీ ఆర్డర్స్',
+    partnerPortalSub: 'డ్యూటీ లాగిన్ & లైవ్ డెలివరీ బుకింగ్స్',
     partnerLoginTab: 'లాగిన్ (Login)',
     partnerRegisterTab: 'కొత్త రిజిస్ట్రేషన్',
     partnerIdOrPhoneLabel: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID',
     partnerIdOrPhonePlaceholder: 'ఉదా: 9876543210 లేదా SSP-1234',
-    partnerLoginBtn: 'లాగిన్ అవ్వండి',
+    partnerLoginBtn: '🔔 లాగిన్ అవ్వండి (Duty ON)',
     partnerNameLabel: 'పూర్తి పేరు (Full Name)',
     partnerNamePlaceholder: 'ఉదా: సురేష్ కుమార్',
     partnerPhoneLabel: 'మొబైల్ నంబర్ (WhatsApp)',
@@ -911,25 +918,32 @@ export const TRANSLATIONS: Record<
     partnerCardDesc: 'రైడర్ ID పొందడానికి లేదా లైవ్ కొరియర్ ఆర్డర్స్ యాక్సెప్ట్ చేయడానికి పార్టనర్ పోర్టల్ తెరవండి',
     bookingDispatchedNote: 'కస్టమర్ కేర్ (9491954341) మరియు డెలివరీ రైడర్లకు లైవ్ సమాచారం పంపబడింది.',
     sendCareAlertWhatsappBtn: 'WhatsApp కస్టమర్ కేర్ అలర్ట్ పంపండి',
-    partnerPendingApprovalTitle: '⏳ కస్టమర్ కేర్ అప్రూవల్ పెండింగ్‌లో ఉంది',
+    partnerPendingApprovalTitle: '⏳ కస్టమర్ కేర్ అప్రూవల్ కోసం వేచి ఉంది (Waiting for Customer Care Approval)',
     partnerPendingApprovalDesc:
-      'మీ రిజిస్ట్రేషన్ పూర్తయింది. కస్టమర్ కేర్ (9491954341) మీ వివరాలు చూసి అప్రూవల్ ఇచ్చిన తర్వాత మాత్రమే మీరు డెలివరీ ఆర్డర్స్ పొందగలరు.',
+      'మీ రిజిస్ట్రేషన్ పూర్తయింది. కస్టమర్ కేర్ (9491954341) మీ వివరాలు చూసి అప్రూవల్ ఇచ్చిన తర్వాత మాత్రమే మీరు డెలివరీ ఆర్డర్స్ చూడగలరు మరియు యాక్సెప్ట్ చేయగలరు.',
     partnerRejectedTitle: '✖ మీ పార్టనర్ అకౌంట్ అప్రూవల్ నిలిపివేయబడింది',
     partnerRejectedDesc:
       'దయచేసి మరిన్ని వివరాల కోసం Sspart కస్టమర్ కేర్ (9491954341) ను సంప్రదించండి.',
-    partnerApprovedBadge: '✔ కస్టమర్ కేర్ అప్రూవ్ చేసిన రైడర్',
+    partnerApprovedBadge: '✔ కస్టమర్ కేర్ అప్రూవ్ చేసిన రైడర్ (Approved)',
     partnerRegistrationPendingToast:
       'రిజిస్ట్రేషన్ పూర్తయింది! కస్టమర్ కేర్ అప్రూవల్ తర్వాత మీకు డెలివరీలు కనిపిస్తాయి.',
-    carePartnerApprovalsTitle: '🛵 డెలివరీ బాయ్ రిజిస్ట్రేషన్ అప్రూవల్స్',
+    carePartnerApprovalsTitle: '🛵 డెలివరీ బాయ్ అప్రూవల్స్ (Delivery Boy Approvals)',
     carePartnerApprovalsSub:
       'కొత్తగా రిజిస్టర్ అయిన డెలివరీ బాయ్‌లకు అప్రూవల్ ఇవ్వండి (అప్రూవల్ తర్వాత మాత్రమే వారు ఆర్డర్స్ తీసుకోగలరు)',
     carePartnerPendingEmpty: 'ప్రస్తుతం రిజిస్టర్ అయిన డెలివరీ పార్టనర్లు ఎవరూ లేరు.',
-    careApprovePartnerBtn: 'అప్రూవ్ చేయి',
+    careApprovePartnerBtn: 'అప్రూవ్ చేయి (Approve)',
     careRejectPartnerBtn: 'తిరస్కరించు',
     partnerStatusPending: 'అప్రూవల్ పెండింగ్',
-    partnerStatusApproved: 'అప్రూవ్ అయింది',
+    partnerStatusApproved: 'Approved',
     partnerStatusRejected: 'తిరస్కరించబడింది',
     partnerStatusUpdatedToast: 'డెలివరీ పార్టనర్ అప్రూవల్ స్థితి అప్‌డేట్ చేయబడింది.',
+    partnerPasswordLabel: 'పాస్‌వర్డ్ (Password)',
+    partnerPasswordPlaceholder: 'కనీసం 6 అక్షరాలు / అంకెలు',
+    partnerPasswordMinError: 'దయచేసి కనీసం 6 అక్షరాల పాస్‌వర్డ్ నమోదు చేయండి.',
+    partnerInvalidCredentialsError: 'తప్పు మొబైల్ నంబర్ / పార్టనర్ ID లేదా పాస్‌వర్డ్! దయచేసి సరిచూసుకోండి.',
+    partnerDuplicatePhoneError: 'ఈ మొబైల్ నంబర్‌తో ఇప్పటికే పార్టనర్ ID రిజిస్టర్ అయి ఉంది. దయచేసి లాగిన్ చేయండి.',
+    partnerLoginSubNote: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID మరియు పాస్‌వర్డ్‌తో నేరుగా లాగిన్ అవ్వండి',
+    partnerDutyOffLogoutBtn: '🔕 లాగౌట్ (Duty OFF)',
   },
   en: {
     brand: 'Sspart',
@@ -1216,12 +1230,12 @@ export const TRANSLATIONS: Record<
     ratedBadgeLabel: 'Your Rating',
     ratingSendWhatsappBtn: 'Send via WhatsApp',
     partnerPortalTitle: 'S Spot Courier - Delivery Partner Portal',
-    partnerPortalSub: 'Rider Login, Registration & Live Courier Dispatch',
+    partnerPortalSub: 'Duty Login & Live Delivery Bookings',
     partnerLoginTab: 'Login',
     partnerRegisterTab: 'New Registration',
     partnerIdOrPhoneLabel: 'Mobile Number or Partner ID',
     partnerIdOrPhonePlaceholder: 'e.g. 9876543210 or SSP-1234',
-    partnerLoginBtn: 'Login to Portal',
+    partnerLoginBtn: '🔔 Login (Duty ON)',
     partnerNameLabel: 'Full Name',
     partnerNamePlaceholder: 'e.g. Suresh Kumar',
     partnerPhoneLabel: 'Mobile Number (WhatsApp)',
@@ -1255,24 +1269,31 @@ export const TRANSLATIONS: Record<
     partnerCardDesc: 'Register for an S Spot Rider ID or claim live courier & spot delivery orders',
     bookingDispatchedNote: 'Sent live to S Spot Customer Care (9491954341) and active Delivery Riders.',
     sendCareAlertWhatsappBtn: 'Send WhatsApp Care Alert',
-    partnerPendingApprovalTitle: '⏳ Pending Customer Care Approval',
+    partnerPendingApprovalTitle: '⏳ Waiting for Customer Care Approval',
     partnerPendingApprovalDesc:
-      'Your registration is saved. You will be able to view and accept delivery orders only after Sspart Customer Care (9491954341) approves your Rider ID.',
+      'Your registration is saved with status "pending". You cannot view or accept delivery orders until Customer Care (9491954341) approves your Partner ID.',
     partnerRejectedTitle: '✖ Partner Account Suspended / Rejected',
     partnerRejectedDesc:
       'Please contact Sspart Customer Care (9491954341) for assistance with your Rider ID.',
     partnerApprovedBadge: '✔ Approved Delivery Partner',
     partnerRegistrationPendingToast:
-      'Registration submitted! You can receive delivery orders once Customer Care approves your ID.',
-    carePartnerApprovalsTitle: '🛵 Delivery Partner Approvals',
+      'Registration submitted! Status is pending until Customer Care approves your ID.',
+    carePartnerApprovalsTitle: '🛵 Delivery Boy Approvals',
     carePartnerApprovalsSub:
-      'Approve newly registered delivery boys so they can start viewing and accepting delivery orders',
+      'Approve pending delivery boy registrations to unlock live customer bookings on their device',
     carePartnerPendingEmpty: 'No delivery partners registered yet.',
-    careApprovePartnerBtn: 'Approve Partner',
+    careApprovePartnerBtn: 'Approve',
     careRejectPartnerBtn: 'Reject / Pause',
     partnerStatusPending: 'Pending Approval',
     partnerStatusApproved: 'Approved',
     partnerStatusRejected: 'Rejected',
-    partnerStatusUpdatedToast: 'Delivery partner approval status updated.',
+    partnerStatusUpdatedToast: 'Delivery partner status updated.',
+    partnerPasswordLabel: 'Password',
+    partnerPasswordPlaceholder: 'Minimum 6 characters',
+    partnerPasswordMinError: 'Please enter a password of at least 6 characters.',
+    partnerInvalidCredentialsError: 'Invalid Mobile Number / Partner ID or Password. Please try again.',
+    partnerDuplicatePhoneError: 'This Mobile Number is already registered. Please sign in on the Login tab.',
+    partnerLoginSubNote: 'Sign in directly with your Mobile Number (or Partner ID) and Password',
+    partnerDutyOffLogoutBtn: '🔕 Logout (Duty OFF)',
   },
 };

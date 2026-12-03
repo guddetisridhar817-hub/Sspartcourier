@@ -63,7 +63,7 @@ export interface DeliveryPartner {
   phone: string;
   area: string;
   bikeNumber: string;
-  status: 'pending' | 'active' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected';
   createdAtMs?: number;
 }
 

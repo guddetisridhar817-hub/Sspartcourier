@@ -46,7 +46,7 @@ interface AdminDashboardViewProps {
   onTestAlert: () => void;
   onStopRingtone: () => void;
   onUpdateStatus: (id: number, status: BookingStatus, docId?: string) => void;
-  onUpdatePartnerStatus: (uid: string, status: 'active' | 'rejected') => void;
+  onUpdatePartnerStatus: (uid: string, status: 'approved' | 'rejected') => void;
   onCopyPhone: (phone: string) => void;
   onBackToCustomer: () => void;
 }
@@ -566,100 +566,105 @@ export function AdminDashboardView({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {partners.map((p) => {
-              const cardBorder =
-                p.status === 'pending'
-                  ? 'border-amber-300 bg-amber-50/40'
-                  : p.status === 'active'
-                  ? 'border-emerald-200 bg-emerald-50/25'
-                  : 'border-rose-200 bg-rose-50/30';
+            {[...partners]
+              .sort((a, b) => {
+                const rank = { pending: 0, approved: 1, rejected: 2 } as const;
+                return rank[a.status] - rank[b.status];
+              })
+              .map((p) => {
+                const cardBorder =
+                  p.status === 'pending'
+                    ? 'border-amber-300 bg-amber-50/40'
+                    : p.status === 'approved'
+                    ? 'border-emerald-200 bg-emerald-50/25'
+                    : 'border-rose-200 bg-rose-50/30';
 
-              return (
-                <article
-                  key={p.uid}
-                  className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${cardBorder}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">
-                        {p.name}
-                      </p>
-                      <p className="text-xs font-mono text-[#1D6FB8] font-semibold mt-0.5">
-                        {p.partnerId} · 🏍️ {p.bikeNumber}
-                      </p>
-                      <p className="text-xs text-slate-600 mt-1">
-                        📍 {p.area} · 📞{' '}
-                        <a
-                          href={`tel:${p.phone}`}
-                          className="font-mono font-semibold text-slate-800 underline"
-                        >
-                          {p.phone}
-                        </a>
-                      </p>
+                return (
+                  <article
+                    key={p.uid}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${cardBorder}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {p.name}
+                        </p>
+                        <p className="text-xs font-mono text-[#1D6FB8] font-semibold mt-0.5">
+                          {p.partnerId} · 🏍️ {p.bikeNumber}
+                        </p>
+                        <p className="text-xs text-slate-600 mt-1">
+                          📍 {p.area} · 📞{' '}
+                          <a
+                            href={`tel:${p.phone}`}
+                            className="font-mono font-semibold text-slate-800 underline"
+                          >
+                            {p.phone}
+                          </a>
+                        </p>
+                      </div>
+
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                          p.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : p.status === 'rejected'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : 'bg-amber-100 text-amber-900 border-amber-300'
+                        }`}
+                      >
+                        {p.status === 'approved' ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>{t.partnerStatusApproved}</span>
+                          </>
+                        ) : p.status === 'rejected' ? (
+                          <>
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>{t.partnerStatusRejected}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>{t.partnerStatusPending}</span>
+                          </>
+                        )}
+                      </span>
                     </div>
 
-                    <span
-                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                        p.status === 'active'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : p.status === 'rejected'
-                          ? 'bg-rose-50 text-rose-800 border-rose-200'
-                          : 'bg-amber-100 text-amber-900 border-amber-300'
-                      }`}
-                    >
-                      {p.status === 'active' ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>{t.partnerStatusApproved}</span>
-                        </>
-                      ) : p.status === 'rejected' ? (
-                        <>
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>{t.partnerStatusRejected}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>{t.partnerStatusPending}</span>
-                        </>
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70">
+                      {p.status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdatePartnerStatus(p.uid, 'approved')}
+                          className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>{t.careApprovePartnerBtn}</span>
+                        </button>
                       )}
-                    </span>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70">
-                    {p.status !== 'active' && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdatePartnerStatus(p.uid, 'active')}
-                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      {p.status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdatePartnerStatus(p.uid, 'rejected')}
+                          className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>{t.careRejectPartnerBtn}</span>
+                        </button>
+                      )}
+
+                      <a
+                        href={`tel:${p.phone}`}
+                        className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>{t.careApprovePartnerBtn}</span>
-                      </button>
-                    )}
-
-                    {p.status !== 'rejected' && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdatePartnerStatus(p.uid, 'rejected')}
-                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                        <span>{t.careRejectPartnerBtn}</span>
-                      </button>
-                    )}
-
-                    <a
-                      href={`tel:${p.phone}`}
-                      className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>{t.callBtn}</span>
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{t.callBtn}</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
           </div>
         )}
       </section>

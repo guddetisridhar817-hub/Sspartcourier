@@ -6,6 +6,8 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -18,6 +20,7 @@ import {
   type DocumentSnapshot,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
+import { hashPartnerPassword, verifyPartnerPassword } from './utils/passwordCrypto';
 import {
   Bike,
   CheckCircle2,
@@ -86,6 +89,7 @@ const STORAGE_KEYS = {
   authPhone: 'sspart_auth_phone_v1',
   careAuth: 'sspart_care_auth_v1',
   partnerSession: 'sspart_partner_session_v1',
+  partnerDocId: 'sspart_partner_doc_id_v1',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -178,8 +182,8 @@ function mapDocToPartner(snapshot: DocumentSnapshot): DeliveryPartner | null {
     area: typeof data.area === 'string' ? data.area : '',
     bikeNumber: typeof data.bikeNumber === 'string' ? data.bikeNumber : '',
     status:
-      data.status === 'active'
-        ? 'active'
+      data.status === 'approved' || data.status === 'active'
+        ? 'approved'
         : data.status === 'rejected'
         ? 'rejected'
         : 'pending',
@@ -274,6 +278,9 @@ export default function App() {
   const promptedRatingDocIdsRef = useRef<Set<string>>(new Set());
   const [partnerProfile, setPartnerProfile] = useState<DeliveryPartner | null>(null);
   const [partnersList, setPartnersList] = useState<DeliveryPartner[]>([]);
+  const [activePartnerDocId, setActivePartnerDocId] = useState<string | null>(() =>
+    loadFromStorage<string | null>(STORAGE_KEYS.partnerDocId, null)
+  );
   const [isPartnerLoggedIn, setIsPartnerLoggedIn] = useState<boolean>(() =>
     loadFromStorage<boolean>(STORAGE_KEYS.partnerSession, false)
   );
@@ -431,25 +438,30 @@ export default function App() {
     t.incomingAlertTitle,
   ]);
 
-  // Listen to the authenticated user's Delivery Partner profile in Firestore
+  // Listen directly to the logged-in Delivery Partner's Firestore document (no Google OAuth required for APK)
   useEffect(() => {
-    if (!authReady || !firebaseUser) {
+    if (!activePartnerDocId || !isPartnerLoggedIn) {
       setPartnerProfile(null);
       return;
     }
 
-    const partnerDocRef = doc(db, SSPART_PARTNERS_COLLECTION, firebaseUser.uid);
+    const partnerDocRef = doc(db, SSPART_PARTNERS_COLLECTION, activePartnerDocId);
     const unsubscribe = onSnapshot(
       partnerDocRef,
       (snapshot) => {
-        setPartnerProfile(mapDocToPartner(snapshot));
+        const mapped = mapDocToPartner(snapshot);
+        setPartnerProfile(mapped);
+        if (!mapped) {
+          setIsPartnerLoggedIn(false);
+          setActivePartnerDocId(null);
+        }
       },
       (error) => {
         try {
           handleFirestoreError(
             error,
             OperationType.GET,
-            `${SSPART_PARTNERS_COLLECTION}/${firebaseUser.uid}`
+            `${SSPART_PARTNERS_COLLECTION}/${activePartnerDocId}`
           );
         } catch (wrapped) {
           setFirestoreError(wrapped as Error);
@@ -458,7 +470,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [authReady, firebaseUser]);
+  }, [activePartnerDocId, isPartnerLoggedIn]);
 
   // Customer Care live listener for registered Delivery Partners (approval queue)
   useEffect(() => {
@@ -505,11 +517,9 @@ export default function App() {
   // Real-time courier dispatch queue & rider's accepted jobs ONLY for Customer Care-approved partners
   useEffect(() => {
     if (
-      !authReady ||
-      !firebaseUser ||
       view !== 'partner' ||
       !partnerProfile ||
-      partnerProfile.status !== 'active' ||
+      partnerProfile.status !== 'approved' ||
       !isPartnerLoggedIn
     ) {
       setAvailableDispatches([]);
@@ -525,12 +535,13 @@ export default function App() {
 
     const myDispatchQuery = query(
       collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
-      where('acceptedByUid', '==', firebaseUser.uid)
+      where('acceptedByUid', '==', partnerProfile.uid)
     );
 
     const acceptedBookingsQuery = query(
       collection(db, SSPART_BOOKINGS_COLLECTION),
-      where('acceptedByUid', '==', firebaseUser.uid)
+      where('acceptedByUid', '==', partnerProfile.uid),
+      limit(50)
     );
 
     const unsubPending = onSnapshot(
@@ -596,7 +607,7 @@ export default function App() {
       unsubMine();
       unsubAcceptedBookings();
     };
-  }, [authReady, firebaseUser, view, partnerProfile, isPartnerLoggedIn]);
+  }, [view, partnerProfile, isPartnerLoggedIn]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -663,18 +674,23 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (isPartnerLoggedIn) {
+      if (isPartnerLoggedIn && activePartnerDocId) {
         window.localStorage.setItem(
           STORAGE_KEYS.partnerSession,
           JSON.stringify(true)
         );
+        window.localStorage.setItem(
+          STORAGE_KEYS.partnerDocId,
+          JSON.stringify(activePartnerDocId)
+        );
       } else {
         window.localStorage.removeItem(STORAGE_KEYS.partnerSession);
+        window.localStorage.removeItem(STORAGE_KEYS.partnerDocId);
       }
     } catch {
       // ignore storage errors
     }
-  }, [isPartnerLoggedIn]);
+  }, [isPartnerLoggedIn, activePartnerDocId]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -920,29 +936,36 @@ export default function App() {
     showToast(t.statusUpdatedToast);
   };
 
-  const handleRegisterPartner = async (
-    payload: {
-      name: string;
-      phone: string;
-      area: string;
-      bikeNumber: string;
-    },
-    user: FirebaseUser
-  ): Promise<DeliveryPartner | null> => {
+  const handleRegisterPartner = async (payload: {
+    name: string;
+    phone: string;
+    area: string;
+    bikeNumber: string;
+    password: string;
+  }): Promise<{ ok: boolean; partner?: DeliveryPartner; error?: string }> => {
     setIsSubmittingPartner(true);
-    const partnerId = `SSP-${Math.floor(1000 + Math.random() * 9000)}`;
-    const partnerPath = `${SSPART_PARTNERS_COLLECTION}/${user.uid}`;
+    const cleanPhone = payload.phone.replace(/\D/g, '').slice(-10);
+    const partnerDocId = `rider_${cleanPhone}`;
+    const partnerPath = `${SSPART_PARTNERS_COLLECTION}/${partnerDocId}`;
     try {
-      const partnerDoc = buildValidatedPartnerDoc(
-        {
-          partnerId,
-          ...payload,
-        },
-        user
-      );
-      await setDoc(doc(db, SSPART_PARTNERS_COLLECTION, user.uid), partnerDoc);
+      const existingSnap = await getDoc(doc(db, SSPART_PARTNERS_COLLECTION, partnerDocId));
+      if (existingSnap.exists()) {
+        return { ok: false, error: t.partnerDuplicatePhoneError };
+      }
+
+      const partnerId = `SSP-${Math.floor(1000 + Math.random() * 9000)}`;
+      const passwordHash = await hashPartnerPassword(payload.password);
+      const partnerDoc = buildValidatedPartnerDoc({
+        partnerId,
+        name: payload.name,
+        phone: cleanPhone,
+        area: payload.area,
+        bikeNumber: payload.bikeNumber,
+        passwordHash,
+      });
+      await setDoc(doc(db, SSPART_PARTNERS_COLLECTION, partnerDocId), partnerDoc);
       const created: DeliveryPartner = {
-        uid: user.uid,
+        uid: partnerDoc.uid,
         partnerId: partnerDoc.partnerId,
         name: partnerDoc.name,
         phone: partnerDoc.phone,
@@ -951,24 +974,94 @@ export default function App() {
         status: 'pending',
         createdAtMs: Date.now(),
       };
+      setActivePartnerDocId(partnerDoc.uid);
+      setIsPartnerLoggedIn(true);
       setPartnerProfile(created);
       showToast(`${t.partnerRegistrationPendingToast} (${created.partnerId})`);
-      return created;
+      return { ok: true, partner: created };
     } catch (error) {
       try {
         handleFirestoreError(error, OperationType.CREATE, partnerPath);
       } catch (wrapped) {
         setFirestoreError(wrapped as Error);
       }
-      return null;
+      return { ok: false, error: t.partnerInvalidCredentialsError };
     } finally {
       setIsSubmittingPartner(false);
     }
   };
 
+  const handleLoginPartner = async (
+    idOrPhone: string,
+    password: string
+  ): Promise<{ ok: boolean; partner?: DeliveryPartner; error?: string }> => {
+    setIsSubmittingPartner(true);
+    try {
+      const raw = idOrPhone.trim();
+      const digits = raw.replace(/\D/g, '');
+      const upper = raw.toUpperCase();
+
+      let targetSnap: DocumentSnapshot | null = null;
+      if (digits.length === 10) {
+        targetSnap = await getDoc(
+          doc(db, SSPART_PARTNERS_COLLECTION, `rider_${digits}`)
+        );
+      } else if (/^SSP-[0-9]{4}$/.test(upper)) {
+        const q = query(
+          collection(db, SSPART_PARTNERS_COLLECTION),
+          where('partnerId', '==', upper),
+          limit(1)
+        );
+        const querySnap = await getDocs(q);
+        targetSnap = querySnap.docs[0] ?? null;
+      }
+
+      if (!targetSnap || !targetSnap.exists()) {
+        return { ok: false, error: t.partnerInvalidCredentialsError };
+      }
+
+      const data = targetSnap.data() as Record<string, unknown>;
+      const storedHash =
+        typeof data.passwordHash === 'string' ? data.passwordHash : '';
+      if (!storedHash) {
+        return { ok: false, error: t.partnerInvalidCredentialsError };
+      }
+
+      const validPassword = await verifyPartnerPassword(password, storedHash);
+      if (!validPassword) {
+        return { ok: false, error: t.partnerInvalidCredentialsError };
+      }
+
+      const mapped = mapDocToPartner(targetSnap);
+      if (!mapped) {
+        return { ok: false, error: t.partnerInvalidCredentialsError };
+      }
+
+      setActivePartnerDocId(targetSnap.id);
+      setIsPartnerLoggedIn(true);
+      setPartnerProfile(mapped);
+      return { ok: true, partner: mapped };
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.GET, SSPART_PARTNERS_COLLECTION);
+      } catch (wrapped) {
+        setFirestoreError(wrapped as Error);
+      }
+      return { ok: false, error: t.partnerInvalidCredentialsError };
+    } finally {
+      setIsSubmittingPartner(false);
+    }
+  };
+
+  const handlePartnerLogout = () => {
+    setIsPartnerLoggedIn(false);
+    setActivePartnerDocId(null);
+    setPartnerProfile(null);
+  };
+
   const handleUpdatePartnerApproval = async (
     partnerUid: string,
-    status: 'active' | 'rejected'
+    status: 'approved' | 'rejected'
   ) => {
     const targetPath = `${SSPART_PARTNERS_COLLECTION}/${partnerUid}`;
     try {
@@ -987,14 +1080,14 @@ export default function App() {
   };
 
   const handleAcceptCourierDispatch = async (dispatch: CourierDispatchOrder) => {
-    if (!firebaseUser || !partnerProfile || partnerProfile.status !== 'active') return;
+    if (!partnerProfile || partnerProfile.status !== 'approved') return;
     setClaimingDispatchId(dispatch.bookingId);
     const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
     try {
       const batch = writeBatch(db);
       const claimPayload = {
         status: 'accepted',
-        acceptedByUid: firebaseUser.uid,
+        acceptedByUid: partnerProfile.uid,
         acceptedByPartnerId: partnerProfile.partnerId,
         acceptedByName: partnerProfile.name,
         acceptedByPhone: partnerProfile.phone,
@@ -1022,7 +1115,7 @@ export default function App() {
   };
 
   const handleCompleteCourierDispatch = async (dispatch: CourierDispatchOrder) => {
-    if (!firebaseUser || !partnerProfile || partnerProfile.status !== 'active') return;
+    if (!partnerProfile || partnerProfile.status !== 'approved') return;
     setClaimingDispatchId(dispatch.bookingId);
     const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
     try {
@@ -1267,7 +1360,6 @@ export default function App() {
           {view === 'partner' && (
             <DeliveryPartnerView
               lang={lang}
-              firebaseUser={firebaseUser}
               partnerProfile={partnerProfile}
               isPartnerLoggedIn={isPartnerLoggedIn}
               availableDispatches={availableDispatches}
@@ -1275,10 +1367,9 @@ export default function App() {
               acceptedBookings={partnerAcceptedBookings}
               isSubmittingPartner={isSubmittingPartner}
               claimingDispatchId={claimingDispatchId}
-              onSignInWithGoogle={handleGoogleSignIn}
               onRegisterPartner={handleRegisterPartner}
-              onPartnerLoginSuccess={() => setIsPartnerLoggedIn(true)}
-              onPartnerLogout={() => setIsPartnerLoggedIn(false)}
+              onLoginPartner={handleLoginPartner}
+              onPartnerLogout={handlePartnerLogout}
               onAcceptDispatch={handleAcceptCourierDispatch}
               onCompleteDispatch={handleCompleteCourierDispatch}
               onBackToCustomer={() => setView('customer')}
