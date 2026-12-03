@@ -252,9 +252,10 @@ export function calculateCourierFare(
   distanceKm: number,
   _mode: CourierDeliveryMode = 'SpotDelivery'
 ): number {
-  const cleanKm = Math.max(1, Math.round(distanceKm));
-  const calculated = cleanKm * 9;
-  return calculated < 30 ? 30 : calculated;
+  if (!Number.isFinite(distanceKm) || distanceKm <= 3) {
+    return 30;
+  }
+  return 30 + Math.ceil(distanceKm - 3) * 10;
 }
 
 export const TRANSLATIONS: Record<
@@ -626,22 +627,22 @@ export const TRANSLATIONS: Record<
     homeServiceRuleTitle: 'హోమ్ సర్వీస్ రిజిస్ట్రేషన్',
     homeServiceRuleDesc: '₹199 మాత్రమే · టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు',
     courierRuleTitle: 'కొరియర్ & స్పాట్ డెలివరీ రేట్లు',
-    courierRuleDesc: 'ప్రతి కిలోమీటర్‌కు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
+    courierRuleDesc: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹10 మాత్రమే',
     noteBannerPrefix: 'గమనిక:',
     noteBannerBody:
-      'కొరియర్, పార్సల్ & ఇన్‌స్టంట్ స్పాట్ డెలివరీ: ప్రతి కి.మీకు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30). హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్: ₹199.',
+      'కొరియర్, పార్సల్ & ఇన్‌స్టంట్ స్పాట్ డెలివరీ: 3 కి.మీ వరకు కనీస ఛార్జ్ ₹30, ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹10. హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్: ₹199.',
     availableServices: 'Sspart సర్వీసులు & కొరియర్',
     filterAll: 'అన్నీ (16)',
     filterServices: 'హోమ్ & ప్రొఫెషనల్ సర్వీసులు',
     filterCourier: 'కొరియర్',
     regChargeLabel: 'విజిటింగ్ ఛార్జ్: ₹199',
-    courierLabel: '₹9/కి.మీ (కనీస ఛార్జ్ ₹30)',
+    courierLabel: '3 కి.మీ ₹30 + ₹10/అదనపు కి.మీ',
     bookNow: 'బుక్ చేయండి',
     estimatorTitle: 'తక్షణ కొరియర్ ధర అంచనా',
     estimatorSub: 'పికప్ నుండి డ్రాప్ దూరాన్ని ఎంచుకుని ధరను ముందే తెలుసుకోండి',
     distanceLabel: 'అంచనా దూరం',
     estimatedFareLabel: 'అంచనా కొరియర్ చార్జ్',
-    fareFormulaNote: 'ప్రతి కిలోమీటర్‌కు ₹9 (కనీస ఛార్జ్ ₹30)',
+    fareFormulaNote: '3 కి.మీ వరకు కనీస ఛార్జ్ ₹30 + అదనపు కి.మీకు ₹10',
     bookCourierAt: 'ఈ ధరతో కొరియర్ బుక్ చేయండి',
     bookingsHistory: 'మీ బుకింగ్స్ హిస్టరీ',
     bookingsSub: 'మీ హోమ్ సర్వీస్ మరియు కొరియర్ ఆర్డర్ల స్థితిని ఇక్కడ చూడండి',
@@ -836,15 +837,15 @@ export const TRANSLATIONS: Record<
     careLoginSuccessToast: 'కస్టమర్ కేర్ లాగిన్ విజయవంతమైంది!',
     savingBookingLabel: 'బుకింగ్ సేవ్ అవుతోంది...',
     firestoreLiveSyncedLabel: 'Firestore లైవ్ సింక్ యాక్టివ్',
-    totalDeliveryChargeLabel: 'మొత్తం డెలివరీ ఛార్జ్ (₹9/కిమీ):',
+    totalDeliveryChargeLabel: 'మొత్తం డెలివరీ ఛార్జ్ (3 కి.మీ ₹30 + ₹10/కి.మీ):',
     distanceInputLabel: 'దూరం (కిలోమీటర్లు)',
     instantBookAtBtn: 'డెలివరీ బుక్ చేయండి',
     pickupCustomPlaceholder: 'ఉదా: తుర్కయంజాల్ / Vanasthalipuram',
     dropCustomPlaceholder: 'ఉదా: దిల్‌సుఖ్‌నగర్ / LB Nagar',
     whatsappSendBtn: 'WhatsApp లో పంపండి',
-    courierPerKmChargeLabel: 'మొత్తం కొరియర్ ఛార్జ్ (₹9/కిమీ):',
-    courierPerKmSub: 'ప్రతి కిలోమీటర్‌కు కేవలం ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
-    spotFareRuleSub: 'ప్రతి కిలోమీటర్‌కు ₹9 మాత్రమే (కనీస ఛార్జ్ ₹30)',
+    courierPerKmChargeLabel: 'మొత్తం కొరియర్ ఛార్జ్ (3 కి.మీ ₹30 + ₹10/కి.మీ):',
+    courierPerKmSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹10',
+    spotFareRuleSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹10',
     bookCourierBtnLabel: 'కొరియర్ బుక్ చేయండి',
     techVisitChargeTitle: 'హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్',
     techVisitChargeSub:
@@ -992,22 +993,22 @@ export const TRANSLATIONS: Record<
     homeServiceRuleTitle: 'Home Service Registration',
     homeServiceRuleDesc: '₹199 only · Final repair quote provided after on-site inspection',
     courierRuleTitle: 'Courier & Spot Delivery Rates',
-    courierRuleDesc: '₹9 per km (Minimum charge ₹30)',
+    courierRuleDesc: '₹30 up to 3 km · ₹10 per extra km beyond 3 km',
     noteBannerPrefix: 'Note:',
     noteBannerBody:
-      'Courier, Parcel & Instant Spot Delivery: ₹9/km (Min ₹30). Home Technician Visiting Charge: ₹199.',
+      'Courier, Parcel & Instant Spot Delivery: ₹30 up to 3 km, then ₹10 per extra km. Home Technician Visiting Charge: ₹199.',
     availableServices: 'Sspart Services & Courier',
     filterAll: 'All (16)',
     filterServices: 'Home & Professional',
     filterCourier: 'Courier',
     regChargeLabel: 'Visiting Charge: ₹199',
-    courierLabel: '₹9/km (Min ₹30)',
+    courierLabel: '₹30 (≤3 km) + ₹10/extra km',
     bookNow: 'Book Now',
     estimatorTitle: 'Quick Courier Fare Estimator',
     estimatorSub: 'Slide or adjust distance between Hyderabad pickup and drop points',
     distanceLabel: 'Estimated Distance',
     estimatedFareLabel: 'Estimated Courier Fare',
-    fareFormulaNote: '₹9 per km (Minimum charge ₹30)',
+    fareFormulaNote: 'Minimum ₹30 up to 3 km + ₹10 per extra km',
     bookCourierAt: 'Book Courier at',
     bookingsHistory: 'Your Bookings History',
     bookingsSub: 'Track status of your home technician visits and parcel deliveries',
@@ -1203,15 +1204,15 @@ export const TRANSLATIONS: Record<
     careLoginSuccessToast: 'Customer Care login verified!',
     savingBookingLabel: 'Saving booking...',
     firestoreLiveSyncedLabel: 'Firestore Live Sync Active',
-    totalDeliveryChargeLabel: 'Total Delivery Charge (₹9/km):',
+    totalDeliveryChargeLabel: 'Total Delivery Fare (₹30 up to 3 km + ₹10/extra km):',
     distanceInputLabel: 'Distance (km)',
     instantBookAtBtn: 'Book Delivery Now',
     pickupCustomPlaceholder: 'e.g. Turkayamjal / Vanasthalipuram',
     dropCustomPlaceholder: 'e.g. Dilsukhnagar / LB Nagar',
     whatsappSendBtn: 'Send via WhatsApp',
-    courierPerKmChargeLabel: 'Total Courier Charge (₹9/km):',
-    courierPerKmSub: '₹9 per km (Minimum charge ₹30)',
-    spotFareRuleSub: '₹9 per km (Minimum charge ₹30)',
+    courierPerKmChargeLabel: 'Total Courier Fare (₹30 up to 3 km + ₹10/extra km):',
+    courierPerKmSub: '₹30 base fare up to 3 km · +₹10 per extra km',
+    spotFareRuleSub: '₹30 base fare up to 3 km · +₹10 per extra km',
     bookCourierBtnLabel: 'Book Courier',
     techVisitChargeTitle: 'Home Technician Visiting Charge',
     techVisitChargeSub:

@@ -966,27 +966,34 @@ export function DeliveryPartnerView({
             </div>
 
             <div className="p-5 space-y-4">
+              <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-600 px-1">
+                <span>#ORD-{incomingPopup.order.orderNumber}</span>
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
+                  {incomingPopup.order.courierMode}
+                </span>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-center">
+                  <span className="block text-[11px] font-semibold text-blue-900">
+                    {t.partnerDistanceLabel}
+                  </span>
+                  <span className="font-mono text-2xl font-black text-[#1D6FB8]">
+                    {incomingPopup.order.distanceKm} km
+                  </span>
+                  {incomingPopup.awayKm !== null && (
+                    <span className="block text-[11px] font-bold text-blue-800 mt-0.5">
+                      ({incomingPopup.awayKm} {t.partnerKmAwayLabel})
+                    </span>
+                  )}
+                </div>
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center flex flex-col justify-center">
                   <span className="block text-[11px] font-semibold text-emerald-800">
                     {t.partnerEarningsLabel}
                   </span>
                   <span className="font-mono text-2xl font-black text-emerald-800">
                     ₹{incomingPopup.order.estimatedAmount}
                   </span>
-                </div>
-                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-center">
-                  <span className="block text-[11px] font-semibold text-blue-900">
-                    {t.partnerDistanceLabel}
-                  </span>
-                  <span className="font-mono text-xl font-extrabold text-[#1D6FB8]">
-                    {incomingPopup.order.distanceKm} km
-                  </span>
-                  {incomingPopup.awayKm !== null && (
-                    <span className="block text-[11px] font-bold text-blue-800">
-                      ({incomingPopup.awayKm} {t.partnerKmAwayLabel})
-                    </span>
-                  )}
                 </div>
               </div>
 

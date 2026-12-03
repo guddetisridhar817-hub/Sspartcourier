@@ -242,9 +242,9 @@ export function HyderabadRouteMap({
     distanceInput.trim() !== '' &&
     !Number.isNaN(parsedDistanceInput) &&
     parsedDistanceInput > 0
-      ? Math.max(1, Math.min(200, Math.round(parsedDistanceInput)))
+      ? Math.max(1, Math.min(200, Math.round(parsedDistanceInput * 10) / 10))
       : distanceKm > 0
-      ? Math.ceil(distanceKm)
+      ? Math.max(1, Math.min(200, Math.round(distanceKm * 10) / 10))
       : 1;
   const fareInr = calculateCourierFare(effectiveDistanceKm, courierMode);
 
@@ -854,13 +854,14 @@ export function HyderabadRouteMap({
               type="number"
               min={1}
               max={200}
+              step="0.1"
               value={distanceInput}
               placeholder={t.distancePlaceholder}
               onChange={(e) => {
                 setDistanceInput(e.target.value);
                 const val = Number(e.target.value);
                 if (!Number.isNaN(val) && val > 0) {
-                  setDistanceKm(Math.max(1, Math.min(200, val)));
+                  setDistanceKm(Math.max(1, Math.min(200, Math.round(val * 10) / 10)));
                 } else {
                   setDistanceKm(0);
                 }
@@ -870,13 +871,16 @@ export function HyderabadRouteMap({
           </div>
         </div>
 
-        {/* Live Fare Display Box (₹9/km, Min ₹30) */}
+        {/* Live Fare Display Box (₹30 up to 3 km + ₹10/extra km) */}
         <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-slate-800">
               {courierMode === 'Courier'
                 ? t.courierPerKmChargeLabel
-                : t.totalDeliveryChargeLabel}
+                : t.totalDeliveryChargeLabel}{' '}
+              <span className="font-mono text-[#1D6FB8]">
+                ({effectiveDistanceKm} km)
+              </span>
             </p>
             <p className="text-[11px] text-slate-600 mt-0.5">
               {t.courierPerKmSub}

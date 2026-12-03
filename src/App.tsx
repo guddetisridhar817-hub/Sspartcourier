@@ -1618,7 +1618,7 @@ export default function App() {
             <span>
               {t.brand} · {t.subtitle} · Hyderabad
             </span>
-            <span>₹199 Home Service Visiting Charge · ₹9/km Courier (Min ₹30)</span>
+            <span>₹199 Home Service Visiting Charge · ₹30 (≤3 km) + ₹10/extra km Courier</span>
           </div>
         </footer>
 

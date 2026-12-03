@@ -291,7 +291,10 @@ export function buildValidatedFirestoreBooking(
     docData.courierMode = input.courierMode;
   }
   if (typeof input.distanceKm === 'number' && !Number.isNaN(input.distanceKm)) {
-    docData.distanceKm = Math.max(1, Math.min(200, Math.round(input.distanceKm)));
+    docData.distanceKm = Math.max(
+      1,
+      Math.min(200, Math.round(input.distanceKm * 10) / 10)
+    );
   }
   if (input.notes?.trim()) {
     docData.notes = clampString(input.notes, BOOKING_SCHEMA_LIMITS.notesMax);
@@ -414,7 +417,7 @@ export function buildValidatedCourierDispatchDoc(
     courierMode: input.courierMode || 'SpotDelivery',
     distanceKm:
       typeof input.distanceKm === 'number' && !Number.isNaN(input.distanceKm)
-        ? Math.max(1, Math.min(200, Math.round(input.distanceKm)))
+        ? Math.max(1, Math.min(200, Math.round(input.distanceKm * 10) / 10))
         : 3,
     estimatedAmount: Math.max(30, Math.min(100000, Math.round(input.estimatedAmount))),
     status: 'pending',

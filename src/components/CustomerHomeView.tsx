@@ -74,7 +74,11 @@ export function CustomerHomeView({
   );
 
   const handleBookCourierFromMap = (route: RouteSelection) => {
-    onSelectService(courierService, Math.ceil(route.distanceKm), {
+    const roundedKm =
+      route.distanceKm > 0
+        ? Math.max(1, Math.round(route.distanceKm * 10) / 10)
+        : undefined;
+    onSelectService(courierService, roundedKm, {
       pickupLabel: route.pickupLabel,
       dropLabel: route.dropLabel,
       pickupCoord: route.pickupCoord,

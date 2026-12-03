@@ -10,11 +10,12 @@ import {
 } from '../types';
 import {
   calculateCourierFare,
+  HYDERABAD_CENTER,
   TIME_SLOTS,
   TRANSLATIONS,
 } from '../data/sspartData';
 import { BOOKING_SCHEMA_LIMITS } from '../firebase';
-import { resolveHyderabadCoords } from '../utils/geo';
+import { calculateDistanceKm, resolveHyderabadCoords } from '../utils/geo';
 import { ServiceIcon } from './ServiceIcon';
 import { TechnicianUpiPaymentCard } from './TechnicianUpiPaymentCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
@@ -62,6 +63,7 @@ export function BookingModal({
   const [courierMode, setCourierMode] =
     useState<CourierDeliveryMode>(initialCourierMode);
   const [distanceInput, setDistanceInput] = useState<string>('');
+  const [hasManualDistanceEdit, setHasManualDistanceEdit] = useState<boolean>(false);
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0].id);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
@@ -76,6 +78,9 @@ export function BookingModal({
         ? String(initialDistanceKm)
         : ''
     );
+    setHasManualDistanceEdit(
+      typeof initialDistanceKm === 'number' && initialDistanceKm > 0
+    );
     setCourierMode(initialCourierMode || 'SpotDelivery');
     setTimeSlot(TIME_SLOTS[0].id);
     setNotes('');
@@ -87,6 +92,34 @@ export function BookingModal({
     initialDropLabel,
     initialCourierMode,
   ]);
+
+  // Auto-calculate estimated road distance when pickup & drop resolve to distinct Hyderabad zones
+  useEffect(() => {
+    if (!service || service.type !== 'courier' || hasManualDistanceEdit) return;
+    if (!pickupAddress.trim() || !dropAddress.trim()) return;
+
+    const pCoord = resolveHyderabadCoords(pickupAddress);
+    const dCoord = resolveHyderabadCoords(dropAddress);
+    const isFallbackCenter = (c: { lat: number; lng: number }) =>
+      c.lat === HYDERABAD_CENTER.lat && c.lng === HYDERABAD_CENTER.lng;
+
+    if (
+      (!isFallbackCenter(pCoord) || !isFallbackCenter(dCoord)) &&
+      (pCoord.lat !== dCoord.lat || pCoord.lng !== dCoord.lng)
+    ) {
+      const straightKm = calculateDistanceKm(
+        pCoord.lat,
+        pCoord.lng,
+        dCoord.lat,
+        dCoord.lng
+      );
+      const roadEstimateKm = Math.max(
+        1,
+        Math.min(200, Math.round(straightKm * 1.25 * 10) / 10)
+      );
+      setDistanceInput(String(roadEstimateKm));
+    }
+  }, [service, pickupAddress, dropAddress, hasManualDistanceEdit]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -104,8 +137,10 @@ export function BookingModal({
   const parsedDistance = Number(distanceInput);
   const effectiveDistanceKm =
     distanceInput.trim() !== '' && !Number.isNaN(parsedDistance) && parsedDistance > 0
-      ? Math.max(1, Math.min(200, Math.round(parsedDistance)))
+      ? Math.max(1, Math.min(200, Math.round(parsedDistance * 10) / 10))
       : 1;
+  const extraKmUnits =
+    effectiveDistanceKm > 3 ? Math.ceil(effectiveDistanceKm - 3) : 0;
   const estimatedAmount = isCourier
     ? calculateCourierFare(effectiveDistanceKm, courierMode)
     : 199;
@@ -231,7 +266,7 @@ export function BookingModal({
             </div>
           )}
 
-          {/* Courier & Instant Spot Delivery: Distance-based fare (₹9/km, Min ₹30) ONLY — no QR/₹199 */}
+          {/* Courier & Instant Spot Delivery: ₹30 up to 3 km + ₹10/extra km ONLY — no QR/₹199 */}
           {isCourier && (
             <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3">
               <div>
@@ -260,9 +295,13 @@ export function BookingModal({
                     type="number"
                     min={1}
                     max={200}
+                    step="0.1"
                     value={distanceInput}
                     placeholder={t.distancePlaceholder}
-                    onChange={(e) => setDistanceInput(e.target.value)}
+                    onChange={(e) => {
+                      setHasManualDistanceEdit(true);
+                      setDistanceInput(e.target.value);
+                    }}
                     className="w-36 h-9 px-2.5 rounded-lg border border-blue-200 bg-white text-sm font-mono font-bold tabular-nums text-[#1D6FB8] placeholder:font-sans placeholder:font-normal placeholder:text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
                   />
                 </div>
@@ -270,31 +309,47 @@ export function BookingModal({
                   type="range"
                   min={1}
                   max={35}
+                  step={0.5}
                   value={Math.min(35, effectiveDistanceKm)}
-                  onChange={(e) => setDistanceInput(e.target.value)}
+                  onChange={(e) => {
+                    setHasManualDistanceEdit(true);
+                    setDistanceInput(e.target.value);
+                  }}
                   className="w-full accent-[#1D6FB8] cursor-pointer"
                 />
                 <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums">
-                  <span>1–3 km (₹30 Min)</span>
+                  <span>1–3 km (₹30)</span>
                   <span>15 km (₹{calculateCourierFare(15, courierMode)})</span>
                   <span>35 km (₹{calculateCourierFare(35, courierMode)})</span>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-blue-200 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-bold text-slate-800 block">
-                    {courierMode === 'Courier'
-                      ? t.courierPerKmChargeLabel
-                      : t.totalDeliveryChargeLabel}
-                  </span>
-                  <span className="text-[11px] text-slate-600">
-                    {t.courierPerKmSub}
-                  </span>
+              <div className="p-3.5 rounded-xl bg-white border border-blue-200 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      {t.distanceLabel}
+                    </span>
+                    <span className="font-mono text-base font-extrabold tabular-nums text-[#1D6FB8]">
+                      {effectiveDistanceKm} km
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-right">
+                    <span className="block text-[11px] font-medium text-emerald-800">
+                      {courierMode === 'Courier'
+                        ? t.courierPerKmChargeLabel
+                        : t.totalDeliveryChargeLabel}
+                    </span>
+                    <span className="font-mono text-lg font-extrabold tabular-nums text-emerald-900">
+                      ₹{estimatedAmount}
+                    </span>
+                  </div>
                 </div>
-                <span className="font-mono text-lg font-extrabold tabular-nums text-blue-900">
-                  ₹{estimatedAmount}
-                </span>
+                <p className="text-[11px] text-slate-600 font-mono">
+                  {extraKmUnits === 0
+                    ? `${t.courierPerKmSub} (≤ 3 km → ₹30)`
+                    : `₹30 + (${extraKmUnits} extra km × ₹10) = ₹${estimatedAmount}`}
+                </p>
               </div>
             </div>
           )}
