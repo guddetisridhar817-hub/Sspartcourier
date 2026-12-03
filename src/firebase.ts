@@ -1,16 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
-  browserLocalPersistence,
-  getAuth,
-  getRedirectResult,
-  GoogleAuthProvider,
-  setPersistence,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import {
   doc,
   enableNetwork,
   getDocFromServer,
@@ -54,23 +43,14 @@ function createFirestoreInstance(): Firestore {
 }
 
 export const db = createFirestoreInstance();
-export const auth = getAuth(app);
-
-void setPersistence(auth, browserLocalPersistence).catch(() => {
-  // Default persistence remains active if storage is restricted
-});
-
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
 export const SSPART_PARTNERS_COLLECTION = 'sspart_partners';
 export const SSPART_COURIER_DISPATCH_COLLECTION = 'sspart_courier_dispatch';
-export const ADMIN_EMAIL = 'guddetisridhar817@gmail.com';
 
 // Blueprint-synchronized validation boundaries (matches firebase-blueprint.json & firestore.rules verbatim)
 export const BOOKING_SCHEMA_LIMITS = {
-  ownerUidPattern: /^[a-zA-Z0-9_\-]+$/,
+  ownerUidPattern: /^cust_[a-zA-Z0-9_\-]+$/,
   ownerUidMax: 128,
   serviceIdPattern: /^[a-zA-Z0-9_\-]+$/,
   serviceIdMax: 40,
@@ -137,16 +117,12 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) ?? [],
+      userId: null,
+      email: null,
+      emailVerified: null,
+      isAnonymous: null,
+      tenantId: null,
+      providerInfo: [],
     },
     operationType,
     path,
@@ -170,35 +146,6 @@ async function testConnection() {
 }
 
 void testConnection();
-
-export async function signInWithGoogle(): Promise<User | null> {
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    return result.user;
-  } catch (error) {
-    const code =
-      typeof error === 'object' && error !== null && 'code' in error
-        ? String((error as { code?: unknown }).code)
-        : '';
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    }
-    throw error;
-  }
-}
-
-export async function resolveGoogleRedirectSignIn(): Promise<User | null> {
-  const result = await getRedirectResult(auth);
-  return result?.user ?? null;
-}
-
-export async function signOutFirebase(): Promise<void> {
-  await signOut(auth);
-}
 
 export interface NewFirestoreBookingInput {
   orderNumber: number;
@@ -248,7 +195,7 @@ function clampString(value: string, max: number): string {
 
 export function buildValidatedFirestoreBooking(
   input: NewFirestoreBookingInput,
-  user: User
+  ownerUid: string
 ): FirestoreBookingWriteDoc {
   const cleanedPhone = input.phone.replace(/\D/g, '').slice(-10);
   if (!BOOKING_SCHEMA_LIMITS.phonePattern.test(cleanedPhone)) {
@@ -257,13 +204,14 @@ export function buildValidatedFirestoreBooking(
   if (!BOOKING_SCHEMA_LIMITS.serviceIdPattern.test(input.serviceId)) {
     throw new Error('Invalid service identifier.');
   }
-  if (!BOOKING_SCHEMA_LIMITS.ownerUidPattern.test(user.uid)) {
-    throw new Error('Invalid authenticated user identifier.');
+  const cleanOwnerUid = clampString(ownerUid, BOOKING_SCHEMA_LIMITS.ownerUidMax);
+  if (!BOOKING_SCHEMA_LIMITS.ownerUidPattern.test(cleanOwnerUid)) {
+    throw new Error('Invalid customer device identifier.');
   }
 
   const docData: FirestoreBookingWriteDoc = {
     orderNumber: Math.max(1000, Math.min(99999999, Math.round(input.orderNumber))),
-    ownerUid: clampString(user.uid, BOOKING_SCHEMA_LIMITS.ownerUidMax),
+    ownerUid: cleanOwnerUid,
     serviceId: clampString(input.serviceId, BOOKING_SCHEMA_LIMITS.serviceIdMax),
     serviceTe: clampString(input.serviceTe, BOOKING_SCHEMA_LIMITS.serviceTitleMax) || 'Service',
     serviceEn: clampString(input.serviceEn, BOOKING_SCHEMA_LIMITS.serviceTitleMax) || 'Service',
@@ -393,8 +341,13 @@ export interface FirestoreCourierDispatchWriteDoc {
 export function buildValidatedCourierDispatchDoc(
   bookingId: string,
   input: NewFirestoreBookingInput,
-  user: User
+  ownerUid: string
 ): FirestoreCourierDispatchWriteDoc {
+  const cleanOwnerUid = clampString(ownerUid, BOOKING_SCHEMA_LIMITS.ownerUidMax);
+  if (!BOOKING_SCHEMA_LIMITS.ownerUidPattern.test(cleanOwnerUid)) {
+    throw new Error('Invalid customer device identifier.');
+  }
+
   const pickup = clampString(
     input.pickupLocality || 'Hyderabad Pickup',
     COURIER_DISPATCH_SCHEMA_LIMITS.localityMax
@@ -406,7 +359,7 @@ export function buildValidatedCourierDispatchDoc(
   const dispatchDoc: FirestoreCourierDispatchWriteDoc = {
     orderNumber: Math.max(1000, Math.min(99999999, Math.round(input.orderNumber))),
     bookingId: clampString(bookingId, BOOKING_SCHEMA_LIMITS.ownerUidMax),
-    ownerUid: clampString(user.uid, BOOKING_SCHEMA_LIMITS.ownerUidMax),
+    ownerUid: cleanOwnerUid,
     pickupLocality: pickup,
     dropLocality: drop,
     courierMode: input.courierMode || 'SpotDelivery',

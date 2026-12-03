@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   Bike,
   CheckCircle2,
   ClipboardList,
   Clock,
-  LogIn,
   MapPin,
   MessageCircle,
   Phone,
@@ -31,10 +29,8 @@ import { ServiceIcon } from './ServiceIcon';
 interface MyBookingsViewProps {
   lang: Language;
   bookings: Booking[];
-  firebaseUser: User | null;
   lastConfirmedBooking?: Booking | null;
   onDismissConfirmedBanner?: () => void;
-  onSignInWithGoogle: () => void;
   onCancelBooking: (id: number, docId?: string) => void;
   onRateBooking: (booking: Booking) => void;
   onRebook: (service: ServiceItem) => void;
@@ -44,10 +40,8 @@ interface MyBookingsViewProps {
 export function MyBookingsView({
   lang,
   bookings,
-  firebaseUser,
   lastConfirmedBooking,
   onDismissConfirmedBanner,
-  onSignInWithGoogle,
   onCancelBooking,
   onRateBooking,
   onRebook,
@@ -205,19 +199,9 @@ export function MyBookingsView({
           </div>
           <h2 className="text-base font-bold text-slate-900">{t.noBookingsTitle}</h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-sm mx-auto">
-            {!firebaseUser ? t.myBookingsSignInPrompt : t.noBookingsDesc}
+            {t.noBookingsDesc}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            {!firebaseUser && (
-              <button
-                type="button"
-                onClick={onSignInWithGoogle}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>{t.googleSignInBtn}</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={onExploreServices}

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   addDoc,
   collection,
@@ -32,16 +31,12 @@ import {
   User,
 } from 'lucide-react';
 import {
-  ADMIN_EMAIL,
-  auth,
   buildValidatedCourierDispatchDoc,
   buildValidatedFirestoreBooking,
   buildValidatedPartnerDoc,
   db,
   handleFirestoreError,
   OperationType,
-  resolveGoogleRedirectSignIn,
-  signInWithGoogle,
   SSPART_BOOKINGS_COLLECTION,
   SSPART_COURIER_DISPATCH_COLLECTION,
   SSPART_PARTNERS_COLLECTION,
@@ -90,6 +85,7 @@ const STORAGE_KEYS = {
   careAuth: 'sspart_care_auth_v1',
   partnerSession: 'sspart_partner_session_v1',
   partnerDocId: 'sspart_partner_doc_id_v1',
+  clientId: 'sspart_client_id_v1',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -99,6 +95,24 @@ function loadFromStorage<T>(key: string, fallback: T): T {
     return JSON.parse(raw) as T;
   } catch {
     return fallback;
+  }
+}
+
+function getOrCreateClientOwnerId(): string {
+  try {
+    const existing = window.localStorage.getItem(STORAGE_KEYS.clientId);
+    if (existing && /^cust_[a-zA-Z0-9_\-]+$/.test(existing)) {
+      return existing;
+    }
+    const generated = `cust_${Date.now().toString(36)}_${Math.random()
+      .toString(36)
+      .slice(2, 10)}`;
+    window.localStorage.setItem(STORAGE_KEYS.clientId, generated);
+    return generated;
+  } catch {
+    return `cust_${Date.now().toString(36)}_${Math.random()
+      .toString(36)
+      .slice(2, 10)}`;
   }
 }
 
@@ -244,8 +258,7 @@ export default function App() {
     return loadFromStorage<boolean>(STORAGE_KEYS.careAuth, false);
   });
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [clientOwnerId] = useState<string>(() => getOrCreateClientOwnerId());
   const [isSubmittingBooking, setIsSubmittingBooking] = useState<boolean>(false);
   const [firestoreError, setFirestoreError] = useState<Error | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(() =>
@@ -299,9 +312,6 @@ export default function App() {
   });
 
   const t = TRANSLATIONS[lang];
-  const isCareAdminGoogle = Boolean(
-    firebaseUser?.emailVerified && firebaseUser?.email === ADMIN_EMAIL
-  );
 
   if (firestoreError) {
     throw firestoreError;
@@ -313,25 +323,6 @@ export default function App() {
     };
   }, []);
 
-  // Track Firebase Auth readiness & redirect fallback before attaching Firestore listeners
-  useEffect(() => {
-    void resolveGoogleRedirectSignIn()
-      .then((user) => {
-        if (user) {
-          setFirebaseUser(user);
-        }
-      })
-      .catch(() => {
-        // Ignore redirect resolution errors when no redirect flow occurred
-      });
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-      setAuthReady(true);
-    });
-    return () => unsubscribe();
-  }, []);
-
   // Ensure ringtone never plays outside the authenticated Customer Care panel
   useEffect(() => {
     if (view !== 'admin' || !isCareAuthenticated) {
@@ -341,24 +332,20 @@ export default function App() {
     }
   }, [view, isCareAuthenticated]);
 
-  // Real-time Firestore onSnapshot listener on sspart_bookings
+  // Real-time Firestore onSnapshot listener on sspart_bookings (direct APK/browser support without Google OAuth)
   useEffect(() => {
-    if (!authReady || !firebaseUser) {
-      setBookings([]);
-      return;
-    }
-
-    const isCareLiveStream =
-      view === 'admin' && isCareAuthenticated && isCareAdminGoogle;
+    const isCareLiveStream = view === 'admin' && isCareAuthenticated;
 
     const bookingsQuery = isCareLiveStream
       ? query(
           collection(db, SSPART_BOOKINGS_COLLECTION),
-          orderBy('createdAt', 'desc')
+          orderBy('createdAt', 'desc'),
+          limit(100)
         )
       : query(
           collection(db, SSPART_BOOKINGS_COLLECTION),
-          where('ownerUid', '==', firebaseUser.uid)
+          where('ownerUid', '==', clientOwnerId),
+          limit(50)
         );
 
     let isInitialSnapshot = true;
@@ -428,15 +415,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [
-    authReady,
-    firebaseUser,
-    view,
-    isCareAuthenticated,
-    isCareAdminGoogle,
-    lang,
-    t.incomingAlertTitle,
-  ]);
+  }, [clientOwnerId, view, isCareAuthenticated, lang, t.incomingAlertTitle]);
 
   // Listen directly to the logged-in Delivery Partner's Firestore document (no Google OAuth required for APK)
   useEffect(() => {
@@ -474,20 +453,15 @@ export default function App() {
 
   // Customer Care live listener for registered Delivery Partners (approval queue)
   useEffect(() => {
-    if (
-      !authReady ||
-      !firebaseUser ||
-      view !== 'admin' ||
-      !isCareAuthenticated ||
-      !isCareAdminGoogle
-    ) {
+    if (view !== 'admin' || !isCareAuthenticated) {
       setPartnersList([]);
       return;
     }
 
     const partnersQuery = query(
       collection(db, SSPART_PARTNERS_COLLECTION),
-      orderBy('createdAt', 'desc')
+      orderBy('createdAt', 'desc'),
+      limit(100)
     );
 
     const unsubscribe = onSnapshot(
@@ -512,7 +486,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [authReady, firebaseUser, view, isCareAuthenticated, isCareAdminGoogle]);
+  }, [view, isCareAuthenticated]);
 
   // Real-time courier dispatch queue & rider's accepted jobs ONLY for Customer Care-approved partners
   useEffect(() => {
@@ -530,12 +504,14 @@ export default function App() {
 
     const pendingDispatchQuery = query(
       collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
-      where('status', '==', 'pending')
+      where('status', '==', 'pending'),
+      limit(50)
     );
 
     const myDispatchQuery = query(
       collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
-      where('acceptedByUid', '==', partnerProfile.uid)
+      where('acceptedByUid', '==', partnerProfile.uid),
+      limit(50)
     );
 
     const acceptedBookingsQuery = query(
@@ -719,34 +695,8 @@ export default function App() {
     setSelectedService(service);
   };
 
-  const handleGoogleSignIn = async (): Promise<FirebaseUser | null> => {
-    try {
-      const user = await signInWithGoogle();
-      if (user) {
-        setFirebaseUser(user);
-      }
-      return user;
-    } catch (error) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code)
-          : '';
-      if (
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request'
-      ) {
-        return null;
-      }
-      showToast(
-        error instanceof Error ? error.message : 'Unable to sign in with Google.'
-      );
-      return null;
-    }
-  };
-
   const handleConfirmBooking = async (
-    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>,
-    authenticatedUser: FirebaseUser
+    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>
   ) => {
     setIsSubmittingBooking(true);
     try {
@@ -766,7 +716,7 @@ export default function App() {
       };
       const docPayload = buildValidatedFirestoreBooking(
         bookingInput,
-        authenticatedUser
+        clientOwnerId
       );
 
       let createdDocId: string;
@@ -781,7 +731,7 @@ export default function App() {
         const dispatchPayload = buildValidatedCourierDispatchDoc(
           bookingRef.id,
           bookingInput,
-          authenticatedUser
+          clientOwnerId
         );
         batch.set(bookingRef, docPayload);
         batch.set(dispatchRef, dispatchPayload);
@@ -799,7 +749,7 @@ export default function App() {
         ...payload,
         id: nextOrderNumber,
         docId: createdDocId,
-        ownerUid: authenticatedUser.uid,
+        ownerUid: clientOwnerId,
         status: 'pending',
         createdAt: `Today, ${timeLabel}`,
         createdAtMs: Date.now(),
@@ -1328,10 +1278,8 @@ export default function App() {
             <MyBookingsView
               lang={lang}
               bookings={bookings}
-              firebaseUser={firebaseUser}
               lastConfirmedBooking={lastConfirmedBooking}
               onDismissConfirmedBanner={() => setLastConfirmedBooking(null)}
-              onSignInWithGoogle={() => void handleGoogleSignIn()}
               onCancelBooking={(id, docId) =>
                 void handleUpdateStatus(id, 'cancelled', docId)
               }
@@ -1382,12 +1330,9 @@ export default function App() {
               bookings={bookings}
               partners={partnersList}
               isCareAuthenticated={isCareAuthenticated}
-              firebaseUser={firebaseUser}
-              isCareAdminGoogle={isCareAdminGoogle}
               isRinging={isRinging}
               activeAlertBooking={activeAlertBooking}
               alertsReady={alertsReady}
-              onSignInWithGoogle={() => void handleGoogleSignIn()}
               onCareLogin={handleCareLogin}
               onCareLogout={handleCareLogout}
               onEnableAlerts={handleEnableAlerts}
@@ -1508,9 +1453,7 @@ export default function App() {
           lang={lang}
           userProfile={profile}
           savedAddresses={savedAddresses}
-          firebaseUser={firebaseUser}
           isSubmitting={isSubmittingBooking}
-          onSignInWithGoogle={handleGoogleSignIn}
           onClose={() => setSelectedService(null)}
           onConfirm={handleConfirmBooking}
         />

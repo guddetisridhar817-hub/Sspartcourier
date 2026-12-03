@@ -12,30 +12,16 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidClientUid(uid) {
+      return uid is string && uid.size() >= 6 && uid.size() <= 128 && uid.matches('^cust_[a-zA-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
 
     function existing() {
       return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'guddetisridhar817@gmail.com';
-    }
-
-    function isAdmin() {
-      return isBootstrappedAdmin() || (
-        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
     }
 
     function isApprovedPartnerById(partnerDocId) {
@@ -100,10 +86,7 @@ service cloud.firestore {
       && data.orderNumber is number
       && data.orderNumber >= 1000
       && data.orderNumber <= 99999999
-      && data.ownerUid is string
-      && data.ownerUid.size() >= 1
-      && data.ownerUid.size() <= 128
-      && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && isValidClientUid(data.ownerUid)
       && data.serviceId is string
       && data.serviceId.size() >= 1
       && data.serviceId.size() <= 40
@@ -146,7 +129,7 @@ service cloud.firestore {
       && data.createdAtLabel.size() <= 60
       && data.createdAt is timestamp
       && data.updatedAt is timestamp
-      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^[a-zA-Z0-9_\\-]+$')))
+      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^rider_[0-9]{10}$')))
       && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
       && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
       && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
@@ -185,7 +168,7 @@ service cloud.firestore {
       && data.uid is string
       && data.uid.size() >= 1
       && data.uid.size() <= 128
-      && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.uid.matches('^rider_[0-9]{10}$')
       && data.partnerId is string
       && data.partnerId.size() >= 8
       && data.partnerId.size() <= 16
@@ -256,10 +239,7 @@ service cloud.firestore {
       && data.bookingId.size() >= 1
       && data.bookingId.size() <= 128
       && data.bookingId.matches('^[a-zA-Z0-9_\\-]+$')
-      && data.ownerUid is string
-      && data.ownerUid.size() >= 1
-      && data.ownerUid.size() <= 128
-      && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && isValidClientUid(data.ownerUid)
       && data.pickupLocality is string
       && data.pickupLocality.size() >= 1
       && data.pickupLocality.size() <= 120
@@ -282,7 +262,7 @@ service cloud.firestore {
       && data.createdAtLabel is string
       && data.createdAtLabel.size() >= 1
       && data.createdAtLabel.size() <= 60
-      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^[a-zA-Z0-9_\\-]+$')))
+      && (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() >= 1 && data.acceptedByUid.size() <= 128 && data.acceptedByUid.matches('^rider_[0-9]{10}$')))
       && (!('acceptedByPartnerId' in data) || (data.acceptedByPartnerId is string && data.acceptedByPartnerId.size() >= 4 && data.acceptedByPartnerId.size() <= 20 && data.acceptedByPartnerId.matches('^SSP-[0-9]{4}$')))
       && (!('acceptedByName' in data) || (data.acceptedByName is string && data.acceptedByName.size() >= 1 && data.acceptedByName.size() <= 100))
       && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
@@ -290,40 +270,19 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
-    function isValidAdminRecord(data) {
-      return data.keys().hasAll(['email', 'role', 'createdAt'])
-      && data.keys().hasOnly(['email', 'role', 'createdAt'])
-      && data.email is string
-      && data.email.size() >= 3
-      && data.email.size() <= 160
-      && data.role is string
-      && data.role.size() <= 30
-      && data.role == 'care_admin'
-      && data.createdAt is timestamp;
-    }
-
-    function isCancelBookingAction() {
-      return isVerifiedUser()
-        && existing().ownerUid == request.auth.uid
-        && existing().status in ['pending', 'accepted']
-        && incoming().status == 'cancelled'
+    function isOperationalStatusUpdateAction() {
+      return existing().status in ['pending', 'accepted']
+        && incoming().status in ['accepted', 'completed', 'cancelled']
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
 
     function isRateBookingAction() {
-      return isVerifiedUser()
-        && existing().ownerUid == request.auth.uid
-        && existing().status == 'completed'
+      return existing().status == 'completed'
         && !('rating' in existing())
         && incoming().status == 'completed'
         && 'rating' in incoming()
         && incoming().ratedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingTags', 'ratingComment', 'ratedAt', 'updatedAt']);
-    }
-
-    function isAdminStatusUpdateAction() {
-      return isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
 
     function isPartnerAcceptBookingAction(bookingId) {
@@ -356,40 +315,15 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'completed';
     }
 
-    // Real-time courier & home service bookings collection
+    // Real-time courier & home service bookings collection (direct WebView/APK booking without OAuth)
     match /sspart_bookings/{bookingId} {
-      allow get: if isValidId(bookingId) && (
-        (isVerifiedUser() && (
-          existing().ownerUid == request.auth.uid
-          || existing().acceptedByUid == request.auth.uid
-          || isAdmin()
-        ))
-        || (
-          existing().type == 'courier'
-          && existing().status in ['accepted', 'completed']
-          && existing().acceptedByUid is string
-          && isApprovedPartnerById(existing().acceptedByUid)
-        )
-      );
+      allow get: if isValidId(bookingId) && existing().createdAt is timestamp;
 
-      // Cost-optimized list rule (no get/exists inside allow list)
-      allow list: if isBootstrappedAdmin() || (
-        isVerifiedUser() && (
-          resource.data.ownerUid == request.auth.uid
-          || resource.data.acceptedByUid == request.auth.uid
-        )
-      ) || (
-        resource.data.type == 'courier'
-        && resource.data.status in ['accepted', 'completed']
-        && resource.data.acceptedByUid is string
-        && resource.data.acceptedByUid.matches('^rider_[0-9]{10}$')
-        && request.query.limit <= 50
-      );
+      allow list: if request.query.limit <= 100;
 
-      allow create: if isVerifiedUser()
-        && isValidId(bookingId)
+      allow create: if isValidId(bookingId)
         && isValidBooking(incoming())
-        && incoming().ownerUid == request.auth.uid
+        && isValidClientUid(incoming().ownerUid)
         && incoming().status == 'pending'
         && !('acceptedByUid' in incoming())
         && !('acceptedByPartnerId' in incoming())
@@ -409,8 +343,7 @@ service cloud.firestore {
         && incoming().orderNumber == existing().orderNumber
         && incoming().updatedAt == request.time
         && (
-          isAdminStatusUpdateAction()
-          || isCancelBookingAction()
+          isOperationalStatusUpdateAction()
           || isRateBookingAction()
           || isPartnerAcceptBookingAction(bookingId)
           || isPartnerCompleteBookingAction(bookingId)
@@ -421,14 +354,9 @@ service cloud.firestore {
 
     // Registered S Spot Courier delivery partner profiles (Mobile/Partner ID + salted password hash; Care approval required)
     match /sspart_partners/{userId} {
-      allow get: if isValidId(userId) && (
-        userId.matches('^rider_[0-9]{10}$')
-        || (isVerifiedUser() && userId == request.auth.uid)
-        || isAdmin()
-      );
+      allow get: if isValidId(userId) && userId.matches('^rider_[0-9]{10}$');
 
-      // Cost-optimized list rule: only Customer Care Admin can list full directory; rider login queries capped at limit(1)
-      allow list: if isBootstrappedAdmin() || request.query.limit <= 1;
+      allow list: if request.query.limit <= 100;
 
       allow create: if isValidId(userId)
         && isValidPartner(incoming())
@@ -438,11 +366,15 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isAdmin()
-        && isValidId(userId)
+      allow update: if isValidId(userId)
+        && userId.matches('^rider_[0-9]{10}$')
         && isValidPartner(incoming())
         && incoming().uid == existing().uid
         && incoming().partnerId == existing().partnerId
+        && incoming().phone == existing().phone
+        && incoming().name == existing().name
+        && incoming().area == existing().area
+        && incoming().bikeNumber == existing().bikeNumber
         && incoming().passwordHash == existing().passwordHash
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -454,31 +386,14 @@ service cloud.firestore {
 
     // PII-isolated courier dispatch job board
     match /sspart_courier_dispatch/{dispatchId} {
-      allow get: if isValidId(dispatchId) && (
-        existing().status == 'pending'
-        || (existing().acceptedByUid is string && isApprovedPartnerById(existing().acceptedByUid))
-        || (isVerifiedUser() && (
-          existing().ownerUid == request.auth.uid
-          || existing().acceptedByUid == request.auth.uid
-        ))
-        || isAdmin()
-      );
+      allow get: if isValidId(dispatchId) && existing().createdAt is timestamp;
 
-      // Cost-optimized list rule (no get/exists inside allow list)
-      allow list: if isBootstrappedAdmin() || (
-        resource.data.status == 'pending'
-        || (resource.data.acceptedByUid is string && resource.data.acceptedByUid.matches('^rider_[0-9]{10}$'))
-        || (isVerifiedUser() && (
-          resource.data.acceptedByUid == request.auth.uid
-          || resource.data.ownerUid == request.auth.uid
-        ))
-      );
+      allow list: if request.query.limit <= 100;
 
-      allow create: if isVerifiedUser()
-        && isValidId(dispatchId)
+      allow create: if isValidId(dispatchId)
         && isValidCourierDispatch(incoming())
         && incoming().bookingId == dispatchId
-        && incoming().ownerUid == request.auth.uid
+        && isValidClientUid(incoming().ownerUid)
         && incoming().status == 'pending'
         && !('acceptedByUid' in incoming())
         && !('acceptedByPartnerId' in incoming())
@@ -487,7 +402,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && existsAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId))
-        && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.ownerUid == request.auth.uid;
+        && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.ownerUid == incoming().ownerUid;
 
       allow update: if isValidId(dispatchId)
         && isValidCourierDispatch(incoming())
@@ -497,8 +412,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdminStatusUpdateAction()
-          || isCancelBookingAction()
+          isOperationalStatusUpdateAction()
           || (
             existing().status == 'pending'
             && incoming().status == 'accepted'
@@ -528,19 +442,6 @@ service cloud.firestore {
         );
 
       allow delete: if false;
-    }
-
-    // Customer Care authorized admin records
-    match /admins/{userId} {
-      allow get: if isVerifiedUser() && isValidId(userId) && (
-        userId == request.auth.uid || isBootstrappedAdmin()
-      );
-      allow list: if isBootstrappedAdmin();
-      allow create: if isBootstrappedAdmin()
-        && isValidId(userId)
-        && isValidAdminRecord(incoming())
-        && incoming().createdAt == request.time;
-      allow update, delete: if false;
     }
   }
 }

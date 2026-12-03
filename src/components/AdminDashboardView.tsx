@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { User as FirebaseUser } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,7 +13,6 @@ import {
   Headphones,
   KeyRound,
   Lock,
-  LogIn,
   LogOut,
   MapPin,
   Phone,
@@ -34,12 +32,9 @@ interface AdminDashboardViewProps {
   bookings: Booking[];
   partners: DeliveryPartner[];
   isCareAuthenticated: boolean;
-  firebaseUser: FirebaseUser | null;
-  isCareAdminGoogle: boolean;
   isRinging: boolean;
   activeAlertBooking: Booking | null;
   alertsReady: boolean;
-  onSignInWithGoogle: () => void;
   onCareLogin: (pin: string) => boolean;
   onCareLogout: () => void;
   onEnableAlerts: () => void;
@@ -56,12 +51,9 @@ export function AdminDashboardView({
   bookings,
   partners,
   isCareAuthenticated,
-  firebaseUser,
-  isCareAdminGoogle,
   isRinging,
   activeAlertBooking,
   alertsReady,
-  onSignInWithGoogle,
   onCareLogin,
   onCareLogout,
   onEnableAlerts,
@@ -345,12 +337,10 @@ export function AdminDashboardView({
                 {t.careOnlineStatus} ·{' '}
                 <span className="font-mono tabular-nums">{CUSTOMER_CARE_PHONE}</span>
               </span>
-              {isCareAdminGoogle && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D6FB8]">
-                  <Cloud className="w-3.5 h-3.5" />
-                  <span>{t.firestoreLiveSyncedLabel}</span>
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D6FB8]">
+                <Cloud className="w-3.5 h-3.5" />
+                <span>{t.firestoreLiveSyncedLabel}</span>
+              </span>
             </p>
           </div>
         </div>
@@ -408,41 +398,6 @@ export function AdminDashboardView({
           </button>
         </div>
       </div>
-
-      {/* Firestore Google Admin Sync Gate (ensures cross-device onSnapshot attaches only with verified admin auth) */}
-      {!isCareAdminGoogle && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-              <Cloud className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-slate-900">
-                {t.careGoogleSyncTitle}
-              </p>
-              <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
-                {firebaseUser ? t.careWrongGoogleAccount : t.careGoogleSyncSub}
-              </p>
-              {firebaseUser?.email && (
-                <p className="text-xs font-mono text-slate-600 mt-1">
-                  {t.googleSignedInAs} {firebaseUser.email}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onSignInWithGoogle}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>
-              {firebaseUser ? t.careGoogleSwitchBtn : t.googleSignInBtn}
-            </span>
-          </button>
-        </div>
-      )}
 
       {/* Incoming Booking Ringtone Alert Box (ONLY shown inside Customer Care panel) */}
       {isRinging && (

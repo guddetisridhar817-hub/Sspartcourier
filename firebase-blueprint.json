@@ -11,10 +11,10 @@
         },
         "ownerUid": {
           "type": "string",
-          "description": "Firebase Auth UID of the customer who created the booking.",
-          "minLength": 1,
+          "description": "Device client identifier (cust_<id>) for the customer who created the booking.",
+          "minLength": 6,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^cust_[a-zA-Z0-9_\\-]+$"
         },
         "serviceId": {
           "type": "string",
@@ -119,10 +119,10 @@
         },
         "acceptedByUid": {
           "type": "string",
-          "description": "Optional Firebase Auth UID of the assigned delivery partner.",
+          "description": "Optional deterministic rider document ID (rider_<phone>) of the assigned delivery partner.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^rider_[0-9]{10}$"
         },
         "acceptedByPartnerId": {
           "type": "string",
@@ -280,10 +280,10 @@
         },
         "ownerUid": {
           "type": "string",
-          "description": "Firebase Auth UID of the customer who placed the courier order.",
-          "minLength": 1,
+          "description": "Device client identifier (cust_<id>) of the customer who placed the courier order.",
+          "minLength": 6,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^cust_[a-zA-Z0-9_\\-]+$"
         },
         "pickupLocality": {
           "type": "string",
@@ -330,10 +330,10 @@
         },
         "acceptedByUid": {
           "type": "string",
-          "description": "Optional Firebase Auth UID of the rider who claimed the job.",
+          "description": "Optional deterministic rider document ID (rider_<phone>) of the rider who claimed the job.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^rider_[0-9]{10}$"
         },
         "acceptedByPartnerId": {
           "type": "string",
@@ -418,7 +418,7 @@
       "schema": {
         "$ref": "#/entities/DeliveryPartner"
       },
-      "description": "Registered S Spot Courier delivery partner profiles keyed by Firebase Auth UID."
+      "description": "Registered S Spot Courier delivery partner profiles keyed by rider_<10-digit-phone>."
     },
     "/sspart_courier_dispatch/{dispatchId}": {
       "schema": {

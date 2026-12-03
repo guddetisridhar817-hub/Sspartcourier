@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
-import { CheckCircle2, LogIn, MapPin, X, Info, Check, ShieldCheck } from 'lucide-react';
+import { MapPin, X, Info, Check, ShieldCheck } from 'lucide-react';
 import {
   Booking,
   CourierDeliveryMode,
@@ -28,13 +27,10 @@ interface BookingModalProps {
   lang: Language;
   userProfile: UserProfile;
   savedAddresses: SavedAddress[];
-  firebaseUser: User | null;
   isSubmitting?: boolean;
-  onSignInWithGoogle: () => Promise<User | null>;
   onClose: () => void;
   onConfirm: (
-    booking: Omit<Booking, 'id' | 'status' | 'createdAt'>,
-    authenticatedUser: User
+    booking: Omit<Booking, 'id' | 'status' | 'createdAt'>
   ) => Promise<void> | void;
 }
 
@@ -46,9 +42,7 @@ export function BookingModal({
   initialCourierMode = 'SpotDelivery',
   lang,
   savedAddresses,
-  firebaseUser,
   isSubmitting = false,
-  onSignInWithGoogle,
   onClose,
   onConfirm,
 }: BookingModalProps) {
@@ -129,44 +123,32 @@ export function BookingModal({
       return;
     }
 
-    let activeUser = firebaseUser;
-    if (!activeUser) {
-      activeUser = await onSignInWithGoogle();
-      if (!activeUser) {
-        setError(t.googleSignInRequiredBooking);
-        return;
-      }
-    }
-
     const formattedAddress = isCourier
       ? `${pickupAddress.trim()} → ${dropAddress.trim()} (${effectiveDistanceKm} km)`
       : dropAddress.trim();
 
-    await onConfirm(
-      {
-        serviceId: service.id,
-        serviceTe: service.te,
-        serviceEn: service.en,
-        customer: customerName.trim().slice(0, BOOKING_SCHEMA_LIMITS.customerMax),
-        phone: cleanedPhone.slice(-10),
-        address: formattedAddress.slice(0, BOOKING_SCHEMA_LIMITS.addressMax),
-        pickupLocality: isCourier
-          ? pickupAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
-          : undefined,
-        dropLocality: isCourier
-          ? dropAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
-          : undefined,
-        courierMode: isCourier ? courierMode : undefined,
-        distanceKm: isCourier ? effectiveDistanceKm : undefined,
-        estimatedAmount,
-        timeSlot: timeSlot.slice(0, BOOKING_SCHEMA_LIMITS.timeSlotMax),
-        notes: notes.trim()
-          ? notes.trim().slice(0, BOOKING_SCHEMA_LIMITS.notesMax)
-          : undefined,
-        type: service.type,
-      },
-      activeUser
-    );
+    await onConfirm({
+      serviceId: service.id,
+      serviceTe: service.te,
+      serviceEn: service.en,
+      customer: customerName.trim().slice(0, BOOKING_SCHEMA_LIMITS.customerMax),
+      phone: cleanedPhone.slice(-10),
+      address: formattedAddress.slice(0, BOOKING_SCHEMA_LIMITS.addressMax),
+      pickupLocality: isCourier
+        ? pickupAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+        : undefined,
+      dropLocality: isCourier
+        ? dropAddress.trim().slice(0, BOOKING_SCHEMA_LIMITS.localityMax)
+        : undefined,
+      courierMode: isCourier ? courierMode : undefined,
+      distanceKm: isCourier ? effectiveDistanceKm : undefined,
+      estimatedAmount,
+      timeSlot: timeSlot.slice(0, BOOKING_SCHEMA_LIMITS.timeSlotMax),
+      notes: notes.trim()
+        ? notes.trim().slice(0, BOOKING_SCHEMA_LIMITS.notesMax)
+        : undefined,
+      type: service.type,
+    });
   };
 
   return (
@@ -491,32 +473,6 @@ export function BookingModal({
               </div>
             </div>
           )}
-
-          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
-            {firebaseUser ? (
-              <div className="flex items-center gap-2 text-xs text-blue-950 min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="truncate">
-                  {t.googleSignedInAs}{' '}
-                  <strong className="font-semibold">{firebaseUser.email}</strong>
-                </span>
-              </div>
-            ) : (
-              <>
-                <span className="text-xs text-blue-900 font-medium">
-                  {t.googleSignInRequiredBooking}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void onSignInWithGoogle()}
-                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>{t.googleSignInBtn}</span>
-                </button>
-              </>
-            )}
-          </div>
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
             <button

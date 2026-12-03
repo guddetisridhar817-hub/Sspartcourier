@@ -477,17 +477,8 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: string;
     careBackToPhoneBtn: string;
     careLoginSuccessToast: string;
-    googleSignInBtn: string;
-    googleSignedInAs: string;
-    googleSignOutBtn: string;
-    googleSignInRequiredBooking: string;
     savingBookingLabel: string;
-    careGoogleSyncTitle: string;
-    careGoogleSyncSub: string;
-    careGoogleSwitchBtn: string;
-    careWrongGoogleAccount: string;
     firestoreLiveSyncedLabel: string;
-    myBookingsSignInPrompt: string;
     totalDeliveryChargeLabel: string;
     distanceInputLabel: string;
     instantBookAtBtn: string;
@@ -558,7 +549,6 @@ export const TRANSLATIONS: Record<
     partnerSendNewIdWhatsappBtn: string;
     partnerNoAvailableOrders: string;
     partnerNoAcceptedOrders: string;
-    partnerGoogleSyncBanner: string;
     partnerRegisteredToast: string;
     partnerAcceptedToast: string;
     partnerCompletedToast: string;
@@ -817,21 +807,8 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: 'లాగిన్ నిర్ధారించండి (Verify & Login)',
     careBackToPhoneBtn: 'నెంబర్ మార్చండి / వెనక్కి వెళ్ళండి',
     careLoginSuccessToast: 'కస్టమర్ కేర్ లాగిన్ విజయవంతమైంది!',
-    googleSignInBtn: 'Google తో సైన్ ఇన్ చేయండి',
-    googleSignedInAs: 'Google ఖాతా:',
-    googleSignOutBtn: 'సైన్ అవుట్',
-    googleSignInRequiredBooking:
-      'బుకింగ్‌ను Firestore క్లౌడ్‌లో సేవ్ చేయడానికి Google తో సైన్ ఇన్ చేయండి.',
     savingBookingLabel: 'బుకింగ్ సేవ్ అవుతోంది...',
-    careGoogleSyncTitle: 'లైవ్ క్రాస్-డివైస్ బుకింగ్ సింక్ కోసం Google అడ్మిన్ సైన్ ఇన్ చేయండి',
-    careGoogleSyncSub:
-      'వేరే డివైస్‌ల నుండి వచ్చే కొత్త బుకింగ్స్ వెంటనే రింగ్ అవ్వడానికి అడ్మిన్ Google ఖాతాతో కనెక్ట్ అవ్వండి.',
-    careGoogleSwitchBtn: 'Google ఖాతా మార్చండి',
-    careWrongGoogleAccount:
-      'ఈ Google ఖాతాకు కస్టమర్ కేర్ అడ్మిన్ అనుమతి లేదు. దయచేసి అధికారిక అడ్మిన్ ఖాతాతో సైన్ ఇన్ చేయండి.',
     firestoreLiveSyncedLabel: 'Firestore లైవ్ సింక్ యాక్టివ్',
-    myBookingsSignInPrompt:
-      'మీ ఫోన్ లేదా ఇతర డివైస్‌లలోని బుకింగ్స్ చూడటానికి Google తో సైన్ ఇన్ చేయండి.',
     totalDeliveryChargeLabel: 'మొత్తం డెలివరీ ఛార్జ్ (₹9/కిమీ):',
     distanceInputLabel: 'దూరం (కిలోమీటర్లు)',
     instantBookAtBtn: 'డెలివరీ బుక్ చేయండి',
@@ -908,11 +885,10 @@ export const TRANSLATIONS: Record<
     partnerSendNewIdWhatsappBtn: 'కొత్త రైడర్ ID WhatsApp లో పంపండి',
     partnerNoAvailableOrders: 'ప్రస్తుతం కొత్త కొరియర్ ఆర్డర్స్ లేవు. కొత్త బుకింగ్ రాగానే ఇక్కడ కనిపిస్తుంది.',
     partnerNoAcceptedOrders: 'మీరు ఇంకా ఏ డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయలేదు.',
-    partnerGoogleSyncBanner: 'లైవ్ డెలివరీ ఆర్డర్స్ చూడటానికి & రైడర్ ID సేవ్ చేయడానికి Google తో సైన్ ఇన్ చేయండి.',
     partnerRegisteredToast: 'అభినందనలు! మీ పార్టనర్ ID క్రియేట్ అయింది.',
     partnerAcceptedToast: 'డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయబడింది!',
     partnerCompletedToast: 'డెలివరీ పూర్తయినట్లు అప్‌డేట్ చేయబడింది!',
-    partnerNotFoundError: 'ఈ Google ఖాతాకు పార్టనర్ ID దొరకలేదు లేదా మొబైల్/ID తప్పుగా ఉంది. కొత్త రిజిస్ట్రేషన్ చేయండి.',
+    partnerNotFoundError: 'మొబైల్ నంబర్ / పార్టనర్ ID దొరకలేదు. దయచేసి కొత్త రిజిస్ట్రేషన్ చేయండి.',
     partnerAlreadyRegisteredNotice: 'మీ పార్టనర్ ప్రొఫైల్ ఇప్పటికే సిద్ధంగా ఉంది! లాగిన్ చేయండి.',
     partnerAssignedLabel: 'డెలివరీ పార్టనర్',
     partnerCardDesc: 'రైడర్ ID పొందడానికి లేదా లైవ్ కొరియర్ ఆర్డర్స్ యాక్సెప్ట్ చేయడానికి పార్టనర్ పోర్టల్ తెరవండి',
@@ -1171,21 +1147,8 @@ export const TRANSLATIONS: Record<
     careVerifyLoginBtn: 'Verify & Open Dashboard',
     careBackToPhoneBtn: 'Change Number / Go Back',
     careLoginSuccessToast: 'Customer Care login verified!',
-    googleSignInBtn: 'Sign in with Google',
-    googleSignedInAs: 'Signed in:',
-    googleSignOutBtn: 'Sign Out',
-    googleSignInRequiredBooking:
-      'Sign in with Google to save your booking securely to Firestore cloud.',
     savingBookingLabel: 'Saving booking...',
-    careGoogleSyncTitle: 'Connect Admin Google Account for Live Cross-Device Sync',
-    careGoogleSyncSub:
-      'Sign in with your authorized Care Google account to receive real-time rings and notifications from any customer device.',
-    careGoogleSwitchBtn: 'Switch Google Account',
-    careWrongGoogleAccount:
-      'This Google account does not have Customer Care admin access. Please switch to the authorized admin account.',
     firestoreLiveSyncedLabel: 'Firestore Live Sync Active',
-    myBookingsSignInPrompt:
-      'Sign in with Google to view your synced bookings across devices.',
     totalDeliveryChargeLabel: 'Total Delivery Charge (₹9/km):',
     distanceInputLabel: 'Distance (km)',
     instantBookAtBtn: 'Book Delivery Now',
@@ -1259,11 +1222,10 @@ export const TRANSLATIONS: Record<
     partnerSendNewIdWhatsappBtn: 'Send New Rider ID via WhatsApp',
     partnerNoAvailableOrders: 'No pending courier orders right now. New bookings appear here automatically.',
     partnerNoAcceptedOrders: 'You have not accepted any delivery orders yet.',
-    partnerGoogleSyncBanner: 'Sign in with Google to register your Rider ID and sync live courier orders across devices.',
     partnerRegisteredToast: 'Congratulations! Your Delivery Partner ID has been created.',
     partnerAcceptedToast: 'Delivery order accepted and synced!',
     partnerCompletedToast: 'Delivery marked as completed!',
-    partnerNotFoundError: 'No Partner ID matches that Mobile/ID on this Google account. Please complete New Registration.',
+    partnerNotFoundError: 'No Partner ID matches that Mobile/ID. Please complete New Registration.',
     partnerAlreadyRegisteredNotice: 'Your Partner ID is already registered on this account. Sign in via Login.',
     partnerAssignedLabel: 'Delivery Partner',
     partnerCardDesc: 'Register for an S Spot Rider ID or claim live courier & spot delivery orders',
