@@ -435,6 +435,21 @@ export const TRANSLATIONS: Record<
     spotDropPlaceholder: string;
     bookAndShowRouteBtn: string;
     gpsAutoSetLabel: string;
+    sendingTabLabel: string;
+    receivingTabLabel: string;
+    pickupYourLocationValue: string;
+    dropYourLocationValue: string;
+    recipientsAddressPlaceholder: string;
+    sendersAddressPlaceholder: string;
+    continueBtnLabel: string;
+    enterRecipientError: string;
+    enterSenderError: string;
+    gpsActiveSubLabel: string;
+    gpsLiveActiveDisplay: string;
+    fetchingLocationLabel: string;
+    gpsUnsupportedError: string;
+    gpsUnavailableError: string;
+    gpsTimeoutError: string;
     safetyPolicyTitle: string;
     safetyPolicyKicker: string;
     restrictedItemsHeading: string;
@@ -469,6 +484,8 @@ export const TRANSLATIONS: Record<
     careMarkCompletedBtn: string;
     heroCareSub: string;
     heroCareTitle: string;
+    heroCourierBookBtn: string;
+    heroTechnicianBookBtn: string;
     carePhoneLabel: string;
     careSendOtpBtn: string;
     careUnauthorizedError: string;
@@ -790,6 +807,21 @@ export const TRANSLATIONS: Record<
     spotDropPlaceholder: 'గమ్యస్థానం అడ్రస్ ఎంటర్ చేయండి (ఉదా: D-Mart, Vanasthalipuram)',
     bookAndShowRouteBtn: 'బుక్ & లైవ్ రూట్ చూపించు',
     gpsAutoSetLabel: 'ప్రస్తుత లైవ్ GPS లొకేషన్ ఆటో-సెట్ అయింది',
+    sendingTabLabel: "నేను పంపుతున్నాను (I'm sending)",
+    receivingTabLabel: "నేను తీసుకుంటున్నాను (I'm receiving)",
+    pickupYourLocationValue: 'పికప్ (మీ ప్రస్తుత లొకేషన్)',
+    dropYourLocationValue: 'డ్రాప్ (మీ ప్రస్తుత లొకేషన్)',
+    recipientsAddressPlaceholder: "గ్రహీత చిరునామా (Recipient's address)",
+    sendersAddressPlaceholder: "పంపేవారి పికప్ చిరునామా (Sender's address)",
+    continueBtnLabel: 'కొనసాగండి (Continue)',
+    enterRecipientError: 'దయచేసి గ్రహీత చిరునామాను నమోదు చేయండి.',
+    enterSenderError: 'దయచేసి పంపేవారి పికప్ చిరునామాను నమోదు చేయండి.',
+    gpsActiveSubLabel: 'మీ లైవ్ GPS లొకేషన్ ఉపయోగించబడుతోంది',
+    gpsLiveActiveDisplay: 'Current Live GPS Location Active',
+    fetchingLocationLabel: 'Fetching location...',
+    gpsUnsupportedError: 'మీ బ్రౌజర్ లైవ్ GPS లొకేషన్‌ను సపోర్ట్ చేయదు. దయచేసి పికప్ అడ్రస్ టైప్ చేయండి.',
+    gpsUnavailableError: 'మీ ప్రస్తుత GPS లొకేషన్ అందుబాటులో లేదు. దయచేసి అడ్రస్ టైప్ చేయండి.',
+    gpsTimeoutError: 'GPS లొకేషన్ సమయం ముగిసింది. దయచేసి మళ్ళీ ప్రయత్నించండి లేదా అడ్రస్ టైప్ చేయండి.',
     safetyPolicyTitle: 'భద్రతా నిబంధనలు',
     safetyPolicyKicker: 'Safety Policy',
     restrictedItemsHeading: 'మేము తీసుకెళ్లని వస్తువులు (Restricted Items)',
@@ -825,6 +857,8 @@ export const TRANSLATIONS: Record<
     careMarkCompletedBtn: 'పూర్తి అయిందిగా మార్చు',
     heroCareSub: 'కొరియర్, డెలివరీ & టెక్నీషియన్ సహాయం కోసం',
     heroCareTitle: 'కస్టమర్ కేర్ సేవలు అందుబాటులో ఉన్నాయి',
+    heroCourierBookBtn: 'కొరియర్, పార్సెల్ & డెలివరీ బుక్ చేసుకోండి',
+    heroTechnicianBookBtn: 'టెక్నీషియన్ బుకింగ్ / హోమ్ సర్వీస్',
     carePhoneLabel: 'కస్టమర్ కేర్ మొబైల్ నంబర్',
     careSendOtpBtn: 'OTP పంపండి (Send OTP)',
     careUnauthorizedError:
@@ -1157,6 +1191,21 @@ export const TRANSLATIONS: Record<
     spotDropPlaceholder: 'Enter destination address (e.g. D-Mart, Vanasthalipuram)',
     bookAndShowRouteBtn: 'Book & Show Live Route',
     gpsAutoSetLabel: 'Current live GPS location auto-set',
+    sendingTabLabel: "I'm sending",
+    receivingTabLabel: "I'm receiving",
+    pickupYourLocationValue: 'Pickup (your location)',
+    dropYourLocationValue: 'Drop (your location)',
+    recipientsAddressPlaceholder: "Recipient's address",
+    sendersAddressPlaceholder: "Sender's pickup address",
+    continueBtnLabel: 'Continue',
+    enterRecipientError: "Please enter recipient's address.",
+    enterSenderError: "Please enter sender's pickup address.",
+    gpsActiveSubLabel: 'Current live GPS location active',
+    gpsLiveActiveDisplay: 'Current Live GPS Location Active',
+    fetchingLocationLabel: 'Fetching location...',
+    gpsUnsupportedError: 'Geolocation is not supported by this browser. Please enter your pickup address manually.',
+    gpsUnavailableError: 'Current GPS location is unavailable right now. Please try again or type your pickup address.',
+    gpsTimeoutError: 'Location request timed out. Please click the GPS icon again or enter your pickup address.',
     safetyPolicyTitle: 'Safety Policy',
     safetyPolicyKicker: 'Sspart Courier Guidelines',
     restrictedItemsHeading: 'Restricted Items We Do Not Carry',
@@ -1192,6 +1241,8 @@ export const TRANSLATIONS: Record<
     careMarkCompletedBtn: 'Mark Completed',
     heroCareSub: 'For courier, delivery & technician assistance',
     heroCareTitle: 'Customer Care Support Available',
+    heroCourierBookBtn: 'Courier, Parcel & Delivery Booking',
+    heroTechnicianBookBtn: 'Technician Booking',
     carePhoneLabel: 'Customer Care Mobile Number',
     careSendOtpBtn: 'Send Care OTP',
     careUnauthorizedError:

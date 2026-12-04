@@ -105,7 +105,10 @@ export function CustomerHomeView({
 
     if (option === 'SpotDelivery') {
       onNotify?.(`${t.spotDeliveryCardTitle} ${t.serviceSelectedToastSuffix}`);
-      onSelectService(courierService, undefined, { courierMode: 'SpotDelivery' });
+      scrollToElement('hyderabad-live-map');
+      window.setTimeout(() => {
+        document.getElementById('spot-recipient-address')?.focus();
+      }, 350);
       return;
     }
 
@@ -125,7 +128,7 @@ export function CustomerHomeView({
     <div className="space-y-8">
       {/* Hero Section: Desktop 2-column split with stretched image height */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-center">
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-indigo-700 mb-3">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -141,7 +144,7 @@ export function CustomerHomeView({
             </p>
 
             {/* Customer Care direct call banner directly under main hero headline */}
-            <div className="mt-4 p-3 sm:p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-5 p-3 sm:p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-col gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-lg bg-white border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
                   <Headphones className="w-4 h-4" />
@@ -156,65 +159,47 @@ export function CustomerHomeView({
                 </div>
               </div>
 
-              <a
-                href={`tel:${CUSTOMER_CARE_PHONE}`}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Phone className="w-3.5 h-3.5 shrink-0" />
-                <span>{CUSTOMER_CARE_PHONE}</span>
-              </a>
-            </div>
-          </div>
+              <div className="flex flex-col gap-2.5 w-full">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
+                  <a
+                    href={`tel:${CUSTOMER_CARE_PHONE}`}
+                    className="min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <span>{CUSTOMER_CARE_PHONE}</span>
+                  </a>
 
-          <div className="mt-6 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900">
-                    {t.courierRuleTitle}
-                  </span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-[#1D6FB8]">
-                    ₹30+
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => scrollToElement('delivery-courier-services')}
+                    className="min-h-[42px] px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors text-center sm:flex-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                  >
+                    <Package className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.heroCourierBookBtn}</span>
+                  </button>
                 </div>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  {t.courierRuleDesc}
-                </p>
-              </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900">
-                    {t.homeServiceRuleTitle}
-                  </span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-[#EA580C]">
-                    ₹199
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  {t.homeServiceRuleDesc}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => scrollToElement('home-technician-services')}
+                  className="w-full min-h-[42px] px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#c2410c] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                >
+                  <Wrench className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.heroTechnicianBookBtn}</span>
+                </button>
               </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-950 leading-relaxed">
-                <strong className="font-semibold">{t.noteBannerPrefix}</strong>{' '}
-                {t.noteBannerBody}
-              </p>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 min-h-[220px] sm:min-h-[280px]">
+        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 min-h-[220px] sm:min-h-[280px] lg:min-h-[300px]">
           {!imgError ? (
             <img
-              src="/src/assets/images/sspart_hyderabad_hero_1796146996121.jpg"
-              alt="Sspart home service technician and courier delivery partner in Hyderabad"
+              src="/assets/aistudio/file_0000000005288211afd95a4848ce352a_4e5e606f.png"
+              alt="Sspot Courier delivery partner and home service technician in red uniform with scooter in Hyderabad"
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover object-center lg:absolute lg:inset-0"
+              className="w-full h-full object-cover object-[55%_center] lg:absolute lg:inset-0"
             />
           ) : (
             <div className="w-full h-full min-h-[240px] bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 flex items-center justify-center p-6">
@@ -247,7 +232,7 @@ export function CustomerHomeView({
         </h2>
 
         {/* 1. Delivery & Courier Services (Top) */}
-        <div className="space-y-3">
+        <div id="delivery-courier-services" className="space-y-3 scroll-mt-20">
           <div className="flex items-center gap-2 text-base font-bold text-slate-900">
             <Package className="w-5 h-5 text-[#1D6FB8] shrink-0" />
             <h3>{t.deliveryCourierSectionTitle}</h3>
@@ -319,8 +304,49 @@ export function CustomerHomeView({
           </div>
         </div>
 
+        {/* Pricing & Rates Section (Directly below Delivery & Courier Services) */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900">
+                  {t.courierRuleTitle}
+                </span>
+                <span className="font-mono text-sm font-bold tabular-nums text-[#1D6FB8]">
+                  ₹30+
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                {t.courierRuleDesc}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900">
+                  {t.homeServiceRuleTitle}
+                </span>
+                <span className="font-mono text-sm font-bold tabular-nums text-[#EA580C]">
+                  ₹199
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                {t.homeServiceRuleDesc}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-950 leading-relaxed">
+              <strong className="font-semibold">{t.noteBannerPrefix}</strong>{' '}
+              {t.noteBannerBody}
+            </p>
+          </div>
+        </div>
+
         {/* 2. Home & Professional Services (Below Courier — ₹199 Visiting Charge + QR/UPI Only Here) */}
-        <div className="space-y-4">
+        <div id="home-technician-services" className="space-y-4 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-base font-bold text-slate-900">
               <Wrench className="w-5 h-5 text-[#EA580C] shrink-0" />
