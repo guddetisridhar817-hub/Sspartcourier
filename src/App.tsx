@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { APIProvider } from '@vis.gl/react-google-maps';
 import {
   addDoc,
   collection,
@@ -82,8 +81,6 @@ import { RatingModal } from './components/RatingModal';
 import { CustomerTrackingModal } from './components/CustomerTrackingModal';
 import { LoginView } from './components/LoginView';
 import { SspartLogo } from './components/SspartLogo';
-
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 const STORAGE_KEYS = {
   lang: 'sspart_lang_v1',
@@ -315,7 +312,6 @@ export default function App() {
     courierMode?: CourierDeliveryMode;
   }>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState<boolean>(false);
   const [isRinging, setIsRinging] = useState<boolean>(false);
   const [activeAlertBooking, setActiveAlertBooking] = useState<Booking | null>(
     null
@@ -732,12 +728,6 @@ export default function App() {
       unsubAcceptedBookings();
     };
   }, [view, partnerProfile, isPartnerLoggedIn]);
-
-  useEffect(() => {
-    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
-    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
-  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -1425,31 +1415,8 @@ export default function App() {
   ];
 
   return (
-    <APIProvider
-      apiKey={MAPS_API_KEY}
-      language={lang === 'te' ? 'te' : 'en'}
-      region="IN"
-      libraries={['marker', 'routes', 'places']}
-    >
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-        {mapsQuotaExceeded && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-            <span>
-              Google Maps Platform quota reached. If you are the app owner, visit{' '}
-              <a
-                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-semibold text-amber-950 hover:text-amber-800"
-              >
-                maps developer site
-              </a>{' '}
-              for instructions to update your account.
-            </span>
-          </div>
-        )}
-
-        {/* Top Bar Contract: 3 zones */}
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Top Bar Contract: 3 zones */}
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 h-13 md:h-16 flex items-center justify-between gap-8">
             <button
@@ -1727,6 +1694,5 @@ export default function App() {
           onSubmitRating={handleSubmitRating}
         />
       </div>
-    </APIProvider>
   );
 }

@@ -1,16 +1,8 @@
-/// <reference types="google.maps" />
-import { useEffect, useMemo, useState } from 'react';
-import {
-  AdvancedMarker,
-  APILoadingStatus,
-  Map as GoogleMap,
-  useApiLoadingStatus,
-  useMap,
-} from '@vis.gl/react-google-maps';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
 import { doc, onSnapshot } from 'firebase/firestore';
 import {
   Bike,
-  Compass,
   ExternalLink,
   KeyRound,
   MapPin,
@@ -20,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Booking, DeliveryPartner, Language } from '../types';
-import { HYDERABAD_CENTER, TRANSLATIONS } from '../data/sspartData';
+import { TRANSLATIONS } from '../data/sspartData';
 import { db, SSPART_PARTNERS_COLLECTION } from '../firebase';
 import {
   buildGoogleMapsDirectionsUrl,
@@ -29,35 +21,33 @@ import {
   resolveHyderabadCoords,
 } from '../utils/geo';
 
+const TRACKING_DEFAULT_CENTER = { lat: 17.3457, lng: 78.5522 };
+
 interface CustomerTrackingModalProps {
   booking: Booking | null;
   lang: Language;
   onClose: () => void;
 }
 
-function TrackingCameraFollower({
-  riderCoord,
-  pickupCoord,
-  dropCoord,
-}: {
-  riderCoord: { lat: number; lng: number } | null;
-  pickupCoord: { lat: number; lng: number };
-  dropCoord: { lat: number; lng: number };
-}) {
-  const map = useMap();
+function createPinIcon(color: 'blue' | 'red'): L.DivIcon {
+  const bg = color === 'blue' ? '#2563EB' : '#DC2626';
+  const ring =
+    color === 'blue' ? 'rgba(37,99,235,0.28)' : 'rgba(220,38,38,0.28)';
+  return L.divIcon({
+    className: 'sspart-tracking-pin',
+    html: `<div style="width:20px;height:20px;border-radius:9999px;background:${bg};border:3px solid #ffffff;box-shadow:0 0 0 5px ${ring},0 3px 8px rgba(15,23,42,0.35);"></div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+}
 
-  useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps) return;
-    const bounds = new google.maps.LatLngBounds();
-    bounds.extend(pickupCoord);
-    bounds.extend(dropCoord);
-    if (riderCoord) {
-      bounds.extend(riderCoord);
-    }
-    map.fitBounds(bounds, 48);
-  }, [map, riderCoord, pickupCoord, dropCoord]);
-
-  return null;
+function createRiderIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'sspart-tracking-rider',
+    html: `<div style="width:36px;height:36px;border-radius:9999px;background:#EA580C;color:#ffffff;border:2px solid #ffffff;box-shadow:0 0 0 5px rgba(234,88,12,0.28),0 4px 12px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg></div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+  });
 }
 
 export function CustomerTrackingModal({
@@ -66,8 +56,14 @@ export function CustomerTrackingModal({
   onClose,
 }: CustomerTrackingModalProps) {
   const t = TRANSLATIONS[lang];
-  const apiStatus = useApiLoadingStatus();
   const [livePartner, setLivePartner] = useState<DeliveryPartner | null>(null);
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const pickupMarkerRef = useRef<L.Marker | null>(null);
+  const dropMarkerRef = useRef<L.Marker | null>(null);
+  const riderMarkerRef = useRef<L.Marker | null>(null);
+  const lineRef = useRef<L.Polyline | null>(null);
 
   useEffect(() => {
     if (!booking?.acceptedByUid) {
@@ -75,7 +71,11 @@ export function CustomerTrackingModal({
       return;
     }
 
-    const partnerRef = doc(db, SSPART_PARTNERS_COLLECTION, booking.acceptedByUid);
+    const partnerRef = doc(
+      db,
+      SSPART_PARTNERS_COLLECTION,
+      booking.acceptedByUid
+    );
     const unsubscribe = onSnapshot(
       partnerRef,
       (snap) => {
@@ -90,13 +90,14 @@ export function CustomerTrackingModal({
           name: typeof data.name === 'string' ? data.name : '',
           phone: typeof data.phone === 'string' ? data.phone : '',
           area: typeof data.area === 'string' ? data.area : '',
-          bikeNumber: typeof data.bikeNumber === 'string' ? data.bikeNumber : '',
+          bikeNumber:
+            typeof data.bikeNumber === 'string' ? data.bikeNumber : '',
           status:
             data.status === 'approved' || data.status === 'active'
               ? 'approved'
               : data.status === 'rejected'
-              ? 'rejected'
-              : 'pending',
+                ? 'rejected'
+                : 'pending',
           isOnline: data.isOnline === true,
           lat: typeof data.lat === 'number' ? data.lat : undefined,
           lng: typeof data.lng === 'number' ? data.lng : undefined,
@@ -121,27 +122,129 @@ export function CustomerTrackingModal({
   }, [booking, onClose]);
 
   const pickupCoord = useMemo(() => {
-    if (!booking) return HYDERABAD_CENTER;
-    if (typeof booking.pickupLat === 'number' && typeof booking.pickupLng === 'number') {
+    if (!booking) return TRACKING_DEFAULT_CENTER;
+    if (
+      typeof booking.pickupLat === 'number' &&
+      typeof booking.pickupLng === 'number'
+    ) {
       return { lat: booking.pickupLat, lng: booking.pickupLng };
     }
     return resolveHyderabadCoords(booking.pickupLocality || booking.address);
   }, [booking]);
 
   const dropCoord = useMemo(() => {
-    if (!booking) return HYDERABAD_CENTER;
-    if (typeof booking.dropLat === 'number' && typeof booking.dropLng === 'number') {
+    if (!booking) return TRACKING_DEFAULT_CENTER;
+    if (
+      typeof booking.dropLat === 'number' &&
+      typeof booking.dropLng === 'number'
+    ) {
       return { lat: booking.dropLat, lng: booking.dropLng };
     }
     return resolveHyderabadCoords(booking.dropLocality || booking.address);
   }, [booking]);
 
-  if (!booking) return null;
+  const riderCoord = useMemo(
+    () =>
+      typeof livePartner?.lat === 'number' &&
+      typeof livePartner?.lng === 'number'
+        ? { lat: livePartner.lat, lng: livePartner.lng }
+        : null,
+    [livePartner?.lat, livePartner?.lng]
+  );
 
-  const riderCoord =
-    typeof livePartner?.lat === 'number' && typeof livePartner?.lng === 'number'
-      ? { lat: livePartner.lat, lng: livePartner.lng }
-      : null;
+  // Initialize Leaflet tracking map when modal opens
+  useEffect(() => {
+    if (!booking) return;
+    const container = mapContainerRef.current;
+    if (!container || mapRef.current) return;
+
+    const initialCenter = riderCoord || pickupCoord || TRACKING_DEFAULT_CENTER;
+    const map = L.map(container, {
+      center: [initialCenter.lat, initialCenter.lng],
+      zoom: 13,
+      zoomControl: true,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map);
+
+    mapRef.current = map;
+    const timer = window.setTimeout(() => map.invalidateSize(), 100);
+
+    return () => {
+      window.clearTimeout(timer);
+      map.remove();
+      mapRef.current = null;
+      pickupMarkerRef.current = null;
+      dropMarkerRef.current = null;
+      riderMarkerRef.current = null;
+      lineRef.current = null;
+    };
+  }, [booking, pickupCoord, riderCoord]);
+
+  // Sync markers and fit bounds as rider moves
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !booking) return;
+
+    if (!pickupMarkerRef.current) {
+      pickupMarkerRef.current = L.marker([pickupCoord.lat, pickupCoord.lng], {
+        icon: createPinIcon('blue'),
+      }).addTo(map);
+    } else {
+      pickupMarkerRef.current.setLatLng([pickupCoord.lat, pickupCoord.lng]);
+    }
+
+    if (!dropMarkerRef.current) {
+      dropMarkerRef.current = L.marker([dropCoord.lat, dropCoord.lng], {
+        icon: createPinIcon('red'),
+      }).addTo(map);
+    } else {
+      dropMarkerRef.current.setLatLng([dropCoord.lat, dropCoord.lng]);
+    }
+
+    if (riderCoord) {
+      if (!riderMarkerRef.current) {
+        riderMarkerRef.current = L.marker([riderCoord.lat, riderCoord.lng], {
+          icon: createRiderIcon(),
+          zIndexOffset: 500,
+        }).addTo(map);
+      } else {
+        riderMarkerRef.current.setLatLng([riderCoord.lat, riderCoord.lng]);
+      }
+    } else if (riderMarkerRef.current) {
+      riderMarkerRef.current.remove();
+      riderMarkerRef.current = null;
+    }
+
+    if (lineRef.current) {
+      lineRef.current.remove();
+      lineRef.current = null;
+    }
+
+    const points: L.LatLngExpression[] = [
+      ...(riderCoord
+        ? [[riderCoord.lat, riderCoord.lng] as L.LatLngExpression]
+        : []),
+      [pickupCoord.lat, pickupCoord.lng],
+      [dropCoord.lat, dropCoord.lng],
+    ];
+    lineRef.current = L.polyline(points, {
+      color: '#1D6FB8',
+      weight: 4,
+      opacity: 0.85,
+      dashArray: '6 6',
+    }).addTo(map);
+
+    const bounds = L.latLngBounds(points);
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    }
+  }, [booking, pickupCoord, dropCoord, riderCoord]);
+
+  if (!booking) return null;
 
   const riderDistanceToPickupKm = riderCoord
     ? calculateDistanceKm(
@@ -153,7 +256,8 @@ export function CustomerTrackingModal({
     : null;
 
   const riderName = livePartner?.name || booking.acceptedByName || 'S Spot Rider';
-  const partnerId = livePartner?.partnerId || booking.acceptedByPartnerId || 'SSP-RIDER';
+  const partnerId =
+    livePartner?.partnerId || booking.acceptedByPartnerId || 'SSP-RIDER';
   const bikeNumber =
     livePartner?.bikeNumber || booking.acceptedByBikeNumber || '—';
   const riderPhone = livePartner?.phone || booking.acceptedByPhone || '';
@@ -161,10 +265,6 @@ export function CustomerTrackingModal({
   const liveMapExternalUrl = riderCoord
     ? buildGoogleMapsDirectionsUrl(riderCoord, pickupCoord)
     : buildGoogleMapsPinUrl(pickupCoord.lat, pickupCoord.lng);
-
-  const hasApiError =
-    apiStatus === APILoadingStatus.FAILED ||
-    apiStatus === APILoadingStatus.AUTH_FAILURE;
 
   return (
     <div
@@ -197,7 +297,9 @@ export function CustomerTrackingModal({
               >
                 {t.trackingModalTitle} (#SSP-{booking.id})
               </h2>
-              <p className="text-xs text-emerald-100 mt-0.5">{t.trackingModalSub}</p>
+              <p className="text-xs text-emerald-100 mt-0.5">
+                {t.trackingModalSub}
+              </p>
             </div>
           </div>
 
@@ -246,8 +348,8 @@ export function CustomerTrackingModal({
                     {riderDistanceToPickupKm !== null
                       ? `${riderDistanceToPickupKm} km`
                       : livePartner?.isOnline
-                      ? 'GPS Active'
-                      : 'Connecting...'}
+                        ? 'GPS Active'
+                        : 'Connecting...'}
                   </span>
                 </div>
               </div>
@@ -279,7 +381,7 @@ export function CustomerTrackingModal({
             )}
           </div>
 
-          {/* Live Map showing moving rider marker */}
+          {/* Live OpenStreetMap showing moving rider marker */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -293,52 +395,8 @@ export function CustomerTrackingModal({
               )}
             </div>
 
-            <div className="w-full h-56 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 relative">
-              {hasApiError ? (
-                <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-                  <Compass className="w-7 h-7 text-slate-400 mb-1.5" />
-                  <p className="text-xs font-semibold text-slate-700">
-                    {t.mapsUnavailable}
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    {booking.pickupLocality || booking.address}
-                  </p>
-                </div>
-              ) : (
-                <GoogleMap
-                  mapId="DEMO_MAP_ID"
-                  defaultCenter={riderCoord || pickupCoord}
-                  defaultZoom={13}
-                  gestureHandling="greedy"
-                  internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-                  style={{ width: '100%', height: '100%' }}
-                >
-                  <TrackingCameraFollower
-                    riderCoord={riderCoord}
-                    pickupCoord={pickupCoord}
-                    dropCoord={dropCoord}
-                  />
-
-                  <AdvancedMarker
-                    position={pickupCoord}
-                    title={t.pickupPointLabel}
-                  >
-                    <div className="w-5 h-5 rounded-full bg-blue-600 border-2 border-white shadow-md ring-4 ring-blue-500/30" />
-                  </AdvancedMarker>
-
-                  <AdvancedMarker position={dropCoord} title={t.dropPointLabel}>
-                    <div className="w-5 h-5 rounded-full bg-red-600 border-2 border-white shadow-md ring-4 ring-red-500/30" />
-                  </AdvancedMarker>
-
-                  {riderCoord && (
-                    <AdvancedMarker position={riderCoord} title={riderName}>
-                      <div className="w-9 h-9 rounded-full bg-orange-600 text-white border-2 border-white shadow-lg flex items-center justify-center ring-4 ring-orange-500/30">
-                        <Bike className="w-5 h-5" aria-hidden="true" />
-                      </div>
-                    </AdvancedMarker>
-                  )}
-                </GoogleMap>
-              )}
+            <div className="w-full h-56 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 relative isolate z-0">
+              <div ref={mapContainerRef} className="w-full h-full" />
             </div>
           </div>
 

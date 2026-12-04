@@ -34,15 +34,19 @@
     height: auto;
   }
 
-  /* Keep Google Maps tiles and interactive panning intact */
-  .gm-style,
-  .gm-style * {
-    touch-action: pan-x pan-y pinch-zoom;
+  /* Keep Leaflet OpenStreetMap tiles, vector overlays, and touch gestures intact */
+  .leaflet-container {
+    touch-action: none;
+    font-family: var(--font-sans);
   }
 
-  .gm-style img,
-  .gm-style canvas {
-    max-width: none;
+  .leaflet-container img,
+  .leaflet-container svg,
+  .leaflet-tile,
+  .leaflet-marker-icon,
+  .leaflet-marker-shadow {
+    max-width: none !important;
+    max-height: none !important;
     height: initial;
   }
 
