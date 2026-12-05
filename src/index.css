@@ -38,6 +38,7 @@
   .leaflet-container {
     touch-action: none;
     font-family: var(--font-sans);
+    background-color: #e2e8f0;
   }
 
   .leaflet-container img,
@@ -47,6 +48,9 @@
   .leaflet-marker-shadow {
     max-width: none !important;
     max-height: none !important;
+  }
+
+  .leaflet-container svg {
     height: initial;
   }
 

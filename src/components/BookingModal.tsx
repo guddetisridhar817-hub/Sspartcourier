@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, X, Info, Check, ShieldCheck } from 'lucide-react';
+import { MapPin, X, Info, Check, ShieldCheck, CreditCard } from 'lucide-react';
 import {
   Booking,
   CourierDeliveryMode,
@@ -64,6 +64,7 @@ export function BookingModal({
     useState<CourierDeliveryMode>(initialCourierMode);
   const [distanceInput, setDistanceInput] = useState<string>('');
   const [hasManualDistanceEdit, setHasManualDistanceEdit] = useState<boolean>(false);
+  const [paymentPreference, setPaymentPreference] = useState<'online_card' | 'cod'>('online_card');
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0].id);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
@@ -82,6 +83,7 @@ export function BookingModal({
       typeof initialDistanceKm === 'number' && initialDistanceKm > 0
     );
     setCourierMode(initialCourierMode || 'SpotDelivery');
+    setPaymentPreference('online_card');
     setTimeSlot(TIME_SLOTS[0].id);
     setNotes('');
     setError('');
@@ -141,6 +143,7 @@ export function BookingModal({
       : 1;
   const extraKmUnits =
     effectiveDistanceKm > 3 ? Math.ceil(effectiveDistanceKm - 3) : 0;
+  const perExtraKmRate = courierMode === 'SameDayDelivery' ? 8 : 10;
   const estimatedAmount = isCourier
     ? calculateCourierFare(effectiveDistanceKm, courierMode)
     : 199;
@@ -178,6 +181,16 @@ export function BookingModal({
       ? `${cleanPickup} → ${cleanDrop} (${effectiveDistanceKm} km)`
       : cleanDrop;
 
+    const paymentTag = isCourier
+      ? paymentPreference === 'online_card'
+        ? '[Pay: Instant Online / Card / UPI]'
+        : '[Pay: Cash at Pickup / Delivery]'
+      : '';
+    const combinedNotes = [paymentTag, notes.trim()]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, BOOKING_SCHEMA_LIMITS.notesMax);
+
     await onConfirm({
       serviceId: service.id,
       serviceTe: service.te,
@@ -199,9 +212,7 @@ export function BookingModal({
       distanceKm: isCourier ? effectiveDistanceKm : undefined,
       estimatedAmount,
       timeSlot: timeSlot.slice(0, BOOKING_SCHEMA_LIMITS.timeSlotMax),
-      notes: notes.trim()
-        ? notes.trim().slice(0, BOOKING_SCHEMA_LIMITS.notesMax)
-        : undefined,
+      notes: combinedNotes || undefined,
       type: service.type,
     });
   };
@@ -281,6 +292,7 @@ export function BookingModal({
                   className="w-full h-11 px-3 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
                 >
                   <option value="SpotDelivery">{t.spotDeliveryOption}</option>
+                  <option value="SameDayDelivery">{t.sameDayOption}</option>
                   <option value="Courier">{t.standardCourierOption}</option>
                 </select>
               </div>
@@ -336,7 +348,9 @@ export function BookingModal({
                   </div>
                   <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-right">
                     <span className="block text-[11px] font-medium text-emerald-800">
-                      {courierMode === 'Courier'
+                      {courierMode === 'SameDayDelivery'
+                        ? t.sameDayRateBreakdownLabel
+                        : courierMode === 'Courier'
                         ? t.courierPerKmChargeLabel
                         : t.totalDeliveryChargeLabel}
                     </span>
@@ -347,8 +361,12 @@ export function BookingModal({
                 </div>
                 <p className="text-[11px] text-slate-600 font-mono">
                   {extraKmUnits === 0
-                    ? `${t.courierPerKmSub} (≤ 3 km → ₹30)`
-                    : `₹30 + (${extraKmUnits} extra km × ₹10) = ₹${estimatedAmount}`}
+                    ? `${
+                        courierMode === 'SameDayDelivery'
+                          ? t.sameDayFareRuleSub
+                          : t.courierPerKmSub
+                      } (≤ 3 km → ₹30)`
+                    : `₹30 + (${extraKmUnits} extra km × ₹${perExtraKmRate}) = ₹${estimatedAmount}`}
                 </p>
               </div>
             </div>
@@ -507,6 +525,48 @@ export function BookingModal({
             </div>
           </div>
 
+          {isCourier && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                {t.paymentMethodLabel}
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentPreference('online_card')}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between gap-2 ${
+                    paymentPreference === 'online_card'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <CreditCard className="w-4 h-4 shrink-0 text-emerald-700" />
+                    <span className="truncate">{t.paymentOnlineCardOption}</span>
+                  </span>
+                  {paymentPreference === 'online_card' && (
+                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentPreference('cod')}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between gap-2 ${
+                    paymentPreference === 'cod'
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="truncate">{t.paymentCodOption}</span>
+                  {paymentPreference === 'cod' && (
+                    <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
               {t.notesLabel}
@@ -525,7 +585,9 @@ export function BookingModal({
             <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-950 leading-relaxed">
               {isCourier
-                ? courierMode === 'Courier'
+                ? courierMode === 'SameDayDelivery'
+                  ? t.sameDayFareRuleSub
+                  : courierMode === 'Courier'
                   ? t.courierPerKmSub
                   : t.spotFareRuleSub
                 : t.inspectionNotice}
@@ -563,7 +625,9 @@ export function BookingModal({
               disabled={isSubmitting}
               className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
                 isCourier
-                  ? 'bg-orange-600 hover:bg-orange-700'
+                  ? courierMode === 'SameDayDelivery'
+                    ? 'bg-[#1D6FB8] hover:bg-[#1557b0]'
+                    : 'bg-orange-600 hover:bg-orange-700'
                   : 'bg-indigo-700 hover:bg-indigo-800'
               }`}
             >
@@ -571,7 +635,9 @@ export function BookingModal({
                 ? t.savingBookingLabel
                 : `${
                     isCourier
-                      ? courierMode === 'Courier'
+                      ? courierMode === 'SameDayDelivery'
+                        ? t.bookNow
+                        : courierMode === 'Courier'
                         ? t.bookCourierBtnLabel
                         : t.instantBookAtBtn
                       : t.confirmBookingBtn

@@ -10,7 +10,7 @@ export type ViewType =
 
 export type ServiceCategory = 'service' | 'courier';
 
-export type CourierDeliveryMode = 'SpotDelivery' | 'Courier';
+export type CourierDeliveryMode = 'SpotDelivery' | 'Courier' | 'SameDayDelivery';
 
 export type BookingStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
 
@@ -78,6 +78,7 @@ export interface DeliveryPartner {
 }
 
 export interface CourierDispatchOrder {
+  docId?: string;
   bookingId: string;
   orderNumber: number;
   ownerUid: string;
@@ -114,3 +115,17 @@ export interface UserProfile {
   phone: string;
   defaultLocality: string;
 }
+
+export interface CustomerRecord {
+  uid: string;
+  name: string;
+  phone: string;
+  location: string;
+  pickupAddress: string;
+  lat?: number;
+  lng?: number;
+  source?: 'app_open' | 'gps' | 'login' | 'profile' | 'booking';
+  createdAtLabel?: string;
+  lastActiveMs: number;
+}
+

@@ -250,12 +250,13 @@ export const INITIAL_PROFILE: UserProfile = {
 
 export function calculateCourierFare(
   distanceKm: number,
-  _mode: CourierDeliveryMode = 'SpotDelivery'
+  mode: CourierDeliveryMode = 'SpotDelivery'
 ): number {
   if (!Number.isFinite(distanceKm) || distanceKm <= 3) {
     return 30;
   }
-  return 30 + Math.ceil(distanceKm - 3) * 10;
+  const extraPerKm = mode === 'SameDayDelivery' ? 8 : 10;
+  return 30 + Math.ceil(distanceKm - 3) * extraPerKm;
 }
 
 export const TRANSLATIONS: Record<
@@ -447,6 +448,15 @@ export const TRANSLATIONS: Record<
     gpsActiveSubLabel: string;
     gpsLiveActiveDisplay: string;
     fetchingLocationLabel: string;
+    enterPickupOrGpsPlaceholder: string;
+    enterDropOrGpsPlaceholder: string;
+    dropRecipientLabel: string;
+    pickupSenderLabel: string;
+    searchDropOrMapPlaceholder: string;
+    searchSenderOrMapPlaceholder: string;
+    selectOnMapTitle: string;
+    loadingAddressLabel: string;
+    typeLocationOrMapPlaceholder: string;
     gpsUnsupportedError: string;
     gpsUnavailableError: string;
     gpsTimeoutError: string;
@@ -612,6 +622,30 @@ export const TRANSLATIONS: Record<
     partnerOrderAlreadyClaimedToast: string;
     partnerOpenMapsNavBtn: string;
     partnerPickupOtpAskLabel: string;
+    partnerAcceptingLabel: string;
+    partnerAcceptPermissionErrorToast: string;
+    partnerAcceptNetworkErrorToast: string;
+    partnerAcceptGenericErrorToast: string;
+    partnerSyncWarningToast: string;
+    partnerCustomerDetailsHeading: string;
+    partnerSenderReceiverPhoneLabel: string;
+    partnerCallCustomerBtn: string;
+    partnerFullAddressLabel: string;
+    partnerLoadingCustomerDetails: string;
+    gpsAccuracyLockedLabel: string;
+    gpsRefiningLabel: string;
+    careCustomersListTitle: string;
+    careCustomersListSub: string;
+    careTotalCustomersLabel: string;
+    careSearchCustomersPlaceholder: string;
+    careCustomersEmpty: string;
+    careColCustomerName: string;
+    careColPhone: string;
+    careColLocation: string;
+    careColDateTime: string;
+    careGuestVisitorLabel: string;
+    careNoPhoneLabel: string;
+    careWhatsappBtn: string;
     trackingModalTitle: string;
     trackingModalSub: string;
     trackingRiderOnWayBadge: string;
@@ -625,6 +659,18 @@ export const TRANSLATIONS: Record<
     trackingDistanceAwayLabel: string;
     trackingLiveTrackBtn: string;
     trackingWaitingGpsNote: string;
+    sameDayCardTitle: string;
+    sameDayCardDesc: string;
+    sameDayMinChargeLabel: string;
+    sameDayExtraChargeLabel: string;
+    sameDayExtraRateValue: string;
+    sameDayPaymentSupported: string;
+    sameDayOption: string;
+    sameDayFareRuleSub: string;
+    sameDayRateBreakdownLabel: string;
+    paymentMethodLabel: string;
+    paymentOnlineCardOption: string;
+    paymentCodOption: string;
   }
 > = {
   te: {
@@ -734,7 +780,7 @@ export const TRANSLATIONS: Record<
     hyderabadMapTitle: 'హైదరాబాద్ లైవ్ పికప్ & డ్రాప్ రూట్ మ్యాప్',
     hyderabadMapSub:
       'మీ లైవ్ లొకేషన్ లేదా మ్యాప్‌పై క్లిక్ చేసి పికప్ మరియు డ్రాప్ పాయింట్లను ఎంచుకోండి',
-    useLiveLocation: 'నా లైవ్ లొకేషన్ తీసుకోండి',
+    useLiveLocation: 'నా ప్రస్తుత లొకేషన్ వాడండి',
     locatingLabel: 'లొకేషన్ వెతుకుతోంది...',
     locationDeniedError: 'లొకేషన్ యాక్సెస్ అనుమతించబడలేదు. మ్యాప్ లేదా ప్రాంతాన్ని ఎంచుకోండి.',
     pinPickupMode: 'పికప్ పిన్',
@@ -819,6 +865,15 @@ export const TRANSLATIONS: Record<
     gpsActiveSubLabel: 'మీ లైవ్ GPS లొకేషన్ ఉపయోగించబడుతోంది',
     gpsLiveActiveDisplay: 'Current Live GPS Location Active',
     fetchingLocationLabel: 'Fetching location...',
+    enterPickupOrGpsPlaceholder: 'పికప్ లొకేషన్ ఎంటర్ చేయండి లేదా GPS క్లిక్ చేయండి',
+    enterDropOrGpsPlaceholder: 'డ్రాప్ లొకేషన్ ఎంటర్ చేయండి లేదా GPS క్లిక్ చేయండి',
+    dropRecipientLabel: "డ్రాప్ లొకేషన్ (Recipient's Address)",
+    pickupSenderLabel: "పికప్ లొకేషన్ (Sender's Address)",
+    searchDropOrMapPlaceholder: 'గ్రహీత చిరునామా వెతకండి లేదా మ్యాప్‌లో ఎంచుకోండి',
+    searchSenderOrMapPlaceholder: 'పంపేవారి చిరునామా వెతకండి లేదా మ్యాప్‌లో ఎంచుకోండి',
+    selectOnMapTitle: 'మ్యాప్‌లో ఎంచుకోండి (Select on Map)',
+    loadingAddressLabel: 'అడ్రస్ లోడ్ అవుతోంది...',
+    typeLocationOrMapPlaceholder: 'మీ లొకేషన్ టైప్ చేయండి లేదా మ్యాప్‌లో ఎంచుకోండి',
     gpsUnsupportedError: 'మీ బ్రౌజర్ లైవ్ GPS లొకేషన్‌ను సపోర్ట్ చేయదు. దయచేసి పికప్ అడ్రస్ టైప్ చేయండి.',
     gpsUnavailableError: 'మీ ప్రస్తుత GPS లొకేషన్ అందుబాటులో లేదు. దయచేసి అడ్రస్ టైప్ చేయండి.',
     gpsTimeoutError: 'GPS లొకేషన్ సమయం ముగిసింది. దయచేసి మళ్ళీ ప్రయత్నించండి లేదా అడ్రస్ టైప్ చేయండి.',
@@ -996,6 +1051,30 @@ export const TRANSLATIONS: Record<
     partnerOrderAlreadyClaimedToast: 'ఈ ఆర్డర్‌ను ఇప్పటికే మరో రైడర్ యాక్సెప్ట్ చేశారు.',
     partnerOpenMapsNavBtn: 'Google Maps లో నావిగేషన్ తెరవండి',
     partnerPickupOtpAskLabel: 'పికప్ వద్ద కస్టమర్‌ను 4-అంకెల OTP అడగండి',
+    partnerAcceptingLabel: 'యాక్సెప్ట్ అవుతోంది...',
+    partnerAcceptPermissionErrorToast: 'బుకింగ్ స్టేటస్ అప్‌డేట్ చేయడానికి అనుమతి లేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerAcceptNetworkErrorToast: 'నెట్‌వర్క్ సమస్య ఉంది. దయచేసి ఇంటర్నెట్ చెక్ చేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerAcceptGenericErrorToast: 'బుకింగ్ అప్‌డేట్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerSyncWarningToast: 'బుకింగ్స్ సింక్‌లో తాత్కాలిక సమస్య ఉంది. మళ్ళీ ప్రయత్నిస్తోంది...',
+    partnerCustomerDetailsHeading: 'కస్టమర్ / సెండర్ & రిసీవర్ వివరాలు',
+    partnerSenderReceiverPhoneLabel: 'ఫోన్ నంబర్',
+    partnerCallCustomerBtn: 'కాల్ చేయండి',
+    partnerFullAddressLabel: 'పూర్తి చిరునామా / రూట్',
+    partnerLoadingCustomerDetails: 'కస్టమర్ వివరాలు లోడ్ అవుతున్నాయి...',
+    gpsAccuracyLockedLabel: 'ఖచ్చితమైన GPS లాక్ అయింది',
+    gpsRefiningLabel: 'ఖచ్చితమైన GPS సిగ్నల్ తీసుకుంటోంది...',
+    careCustomersListTitle: 'రిజిస్టర్డ్ & యాక్టివ్ కస్టమర్ల జాబితా',
+    careCustomersListSub: 'యాప్ ఓపెన్ చేసిన, రిజిస్టర్ అయిన లేదా బుకింగ్ చేసిన కస్టమర్ల లైవ్ వివరాలు',
+    careTotalCustomersLabel: 'మొత్తం కస్టమర్లు',
+    careSearchCustomersPlaceholder: 'కస్టమర్ పేరు లేదా ఫోన్ నంబర్‌తో వెతకండి...',
+    careCustomersEmpty: 'ఇంకా కస్టమర్ వివరాలు నమోదు కాలేదు.',
+    careColCustomerName: 'కస్టమర్ పేరు',
+    careColPhone: 'ఫోన్ నంబర్',
+    careColLocation: 'ప్రస్తుత / పికప్ లొకేషన్',
+    careColDateTime: 'తేదీ & సమయం',
+    careGuestVisitorLabel: 'యాప్ విజిటర్',
+    careNoPhoneLabel: 'నంబర్ ఇంకా ఇవ్వలేదు',
+    careWhatsappBtn: 'WhatsApp',
     trackingModalTitle: 'మీ రైడర్ వస్తున్నారు! (Live Tracking)',
     trackingModalSub: 'రైడర్ లైవ్ లొకేషన్ మరియు పికప్ OTP వివరాలు',
     trackingRiderOnWayBadge: 'రైడర్ లైవ్ లో మీ వైపు వస్తున్నారు',
@@ -1009,6 +1088,18 @@ export const TRANSLATIONS: Record<
     trackingDistanceAwayLabel: 'మీ పికప్ నుండి దూరం',
     trackingLiveTrackBtn: 'లైవ్ ట్రాక్ చేయండి',
     trackingWaitingGpsNote: 'రైడర్ GPS సిగ్నల్ కోసం వేచి చూస్తోంది...',
+    sameDayCardTitle: 'Same Day Delivery (సేమ్ డే డెలివరీ)',
+    sameDayCardDesc: 'అదే రోజు తక్షణ డోర్‌స్టెప్ పార్సల్ పికప్ మరియు వేగవంతమైన డెలివరీ',
+    sameDayMinChargeLabel: 'కనీస ఛార్జ్ (3 కి.మీ వరకు):',
+    sameDayExtraChargeLabel: 'అదనపు దూరం:',
+    sameDayExtraRateValue: 'అదనపు కి.మీకు ₹8',
+    sameDayPaymentSupported: 'తక్షణ ఆన్‌లైన్ & కార్డ్ పేమెంట్ సౌకర్యం ఉంది',
+    sameDayOption: 'సేమ్ డే డెలివరీ (3 కి.మీ ₹30 + ₹8/కి.మీ)',
+    sameDayFareRuleSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8 · ఆన్‌లైన్ & కార్డ్ పేమెంట్ అందుబాటులో ఉంది',
+    sameDayRateBreakdownLabel: 'సేమ్ డే డెలివరీ ఛార్జ్ (3 కి.మీ ₹30 + ₹8/కి.మీ):',
+    paymentMethodLabel: 'చెల్లింపు విధానం (Payment Method)',
+    paymentOnlineCardOption: 'తక్షణ ఆన్‌లైన్ / క్రెడిట్ లేదా డెబిట్ కార్డ్ / UPI',
+    paymentCodOption: 'పికప్ / డెలివరీ వద్ద నగదు (Cash)',
   },
   en: {
     brand: 'Sspart',
@@ -1118,7 +1209,7 @@ export const TRANSLATIONS: Record<
     hyderabadMapTitle: 'Live Hyderabad Pickup & Drop Route Map',
     hyderabadMapSub:
       'Detect your live pickup location or tap anywhere on the map to pin your drop point',
-    useLiveLocation: 'Use My Live Location',
+    useLiveLocation: 'Use My Current Location',
     locatingLabel: 'Locating...',
     locationDeniedError: 'Location access was declined. Select a locality or tap the map instead.',
     pinPickupMode: 'Pin Pickup',
@@ -1203,6 +1294,15 @@ export const TRANSLATIONS: Record<
     gpsActiveSubLabel: 'Current live GPS location active',
     gpsLiveActiveDisplay: 'Current Live GPS Location Active',
     fetchingLocationLabel: 'Fetching location...',
+    enterPickupOrGpsPlaceholder: 'Enter Pickup Location or Click GPS',
+    enterDropOrGpsPlaceholder: 'Enter Drop Location or Click GPS',
+    dropRecipientLabel: "Drop Location (Recipient's Address)",
+    pickupSenderLabel: "Pickup Location (Sender's Address)",
+    searchDropOrMapPlaceholder: "Search recipient's address or select on map",
+    searchSenderOrMapPlaceholder: "Search sender's address or select on map",
+    selectOnMapTitle: 'Select on Map',
+    loadingAddressLabel: 'Loading address...',
+    typeLocationOrMapPlaceholder: 'Type your location or select on map',
     gpsUnsupportedError: 'Geolocation is not supported by this browser. Please enter your pickup address manually.',
     gpsUnavailableError: 'Current GPS location is unavailable right now. Please try again or type your pickup address.',
     gpsTimeoutError: 'Location request timed out. Please click the GPS icon again or enter your pickup address.',
@@ -1320,7 +1420,7 @@ export const TRANSLATIONS: Record<
     partnerPickupLabel: 'Pickup',
     partnerDropLabel: 'Drop',
     partnerItemLabel: 'Parcel / Item',
-    partnerAcceptBtn: 'Accept / Claim Delivery',
+    partnerAcceptBtn: 'Accept Booking',
     partnerAcceptedBadge: '✔ You accepted this delivery',
     partnerMarkDeliveredBtn: 'Mark Delivered',
     partnerCompletedBadge: '✔ Delivered',
@@ -1377,6 +1477,30 @@ export const TRANSLATIONS: Record<
     partnerOrderAlreadyClaimedToast: 'This order was already claimed by another rider.',
     partnerOpenMapsNavBtn: 'Open Google Maps Navigation',
     partnerPickupOtpAskLabel: 'Ask customer for the 4-digit Pickup OTP at pickup',
+    partnerAcceptingLabel: 'Accepting...',
+    partnerAcceptPermissionErrorToast: 'Permission issue updating booking status. Please contact Customer Care or try again.',
+    partnerAcceptNetworkErrorToast: 'Network issue updating booking status. Please check your connection and try again.',
+    partnerAcceptGenericErrorToast: 'Unable to update booking status right now. Please try again.',
+    partnerSyncWarningToast: 'Temporary network or permission issue syncing bookings.',
+    partnerCustomerDetailsHeading: 'Customer / Sender & Receiver Details',
+    partnerSenderReceiverPhoneLabel: 'Phone',
+    partnerCallCustomerBtn: 'Call Now',
+    partnerFullAddressLabel: 'Full Route / Address',
+    partnerLoadingCustomerDetails: 'Loading customer details...',
+    gpsAccuracyLockedLabel: 'Exact GPS locked',
+    gpsRefiningLabel: 'Refining exact GPS signal...',
+    careCustomersListTitle: 'Registered & Active Customers List',
+    careCustomersListSub: 'Real-time customers who opened the app, registered, or placed a booking',
+    careTotalCustomersLabel: 'Total Customers',
+    careSearchCustomersPlaceholder: 'Filter customers by name or phone number...',
+    careCustomersEmpty: 'No customers recorded yet.',
+    careColCustomerName: 'Customer Name',
+    careColPhone: 'Phone Number',
+    careColLocation: 'Current / Pickup Location',
+    careColDateTime: 'Date & Time',
+    careGuestVisitorLabel: 'App Visitor',
+    careNoPhoneLabel: 'Not provided yet',
+    careWhatsappBtn: 'WhatsApp',
     trackingModalTitle: 'Rider Assigned & On The Way!',
     trackingModalSub: 'Live rider location and Pickup OTP verification',
     trackingRiderOnWayBadge: 'Rider live GPS moving toward pickup',
@@ -1390,5 +1514,17 @@ export const TRANSLATIONS: Record<
     trackingDistanceAwayLabel: 'Rider distance from pickup',
     trackingLiveTrackBtn: 'Live Track Rider',
     trackingWaitingGpsNote: 'Waiting for rider GPS ping...',
+    sameDayCardTitle: 'Same Day Delivery',
+    sameDayCardDesc: 'Express doorstep parcel pickup & rapid delivery within the same day',
+    sameDayMinChargeLabel: 'Minimum Charge (Up to 3 km):',
+    sameDayExtraChargeLabel: 'Additional Distance:',
+    sameDayExtraRateValue: '₹8 per extra km',
+    sameDayPaymentSupported: 'Instant Online & Card Payment Supported',
+    sameDayOption: 'Same Day Delivery (₹30 up to 3 km + ₹8/extra km)',
+    sameDayFareRuleSub: '₹30 up to 3 km · ₹8 per extra km · Instant Online & Card Payment Supported',
+    sameDayRateBreakdownLabel: 'Same Day Delivery Charge (₹30 + ₹8/km):',
+    paymentMethodLabel: 'Payment Method',
+    paymentOnlineCardOption: 'Instant Online / Credit or Debit Card / UPI',
+    paymentCodOption: 'Cash at Pickup / Delivery',
   },
 };

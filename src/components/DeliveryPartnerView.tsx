@@ -17,6 +17,7 @@ import {
   Package,
   Phone,
   ShieldCheck,
+  User,
   XCircle,
 } from 'lucide-react';
 import {
@@ -64,7 +65,7 @@ interface DeliveryPartnerViewProps {
     password: string
   ) => Promise<{ ok: boolean; partner?: DeliveryPartner; error?: string }>;
   onPartnerLogout: () => void;
-  onAcceptDispatch: (dispatch: CourierDispatchOrder) => Promise<void>;
+  onAcceptDispatch: (dispatch: CourierDispatchOrder) => Promise<boolean>;
   onCompleteDispatch: (dispatch: CourierDispatchOrder) => Promise<void>;
   onBackToCustomer: () => void;
 }
@@ -109,6 +110,7 @@ export function DeliveryPartnerView({
     useState<DeliveryPartner | null>(null);
   const [declinedOrderIds, setDeclinedOrderIds] = useState<string[]>([]);
   const [manualZone, setManualZone] = useState('');
+  const [recentlyAcceptedId, setRecentlyAcceptedId] = useState<string | null>(null);
 
   const isApprovedOnline = Boolean(
     isPartnerLoggedIn && partnerProfile?.status === 'approved'
@@ -174,8 +176,11 @@ export function DeliveryPartnerView({
 
   const handleAcceptOrder = async (order: CourierDispatchOrder) => {
     stopRiderDispatchRingtone();
-    await onAcceptDispatch(order);
-    setDashboardTab('mine');
+    const accepted = await onAcceptDispatch(order);
+    if (accepted) {
+      setRecentlyAcceptedId(order.bookingId);
+      setDashboardTab('mine');
+    }
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -813,7 +818,9 @@ export function DeliveryPartnerView({
                           onClick={() => void handleAcceptOrder(order)}
                           className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs sm:text-sm font-bold transition-colors"
                         >
-                          {t.partnerAcceptBtn}
+                          {claimingDispatchId === order.bookingId
+                            ? t.partnerAcceptingLabel
+                            : t.partnerAcceptBtn}
                         </button>
                       </article>
                     ))}
@@ -829,13 +836,25 @@ export function DeliveryPartnerView({
                     const fullBooking = acceptedBookings.find(
                       (b) => b.docId === order.bookingId
                     );
+                    const pickupAddressText =
+                      fullBooking?.pickupLocality || order.pickupLocality;
+                    const dropAddressText =
+                      fullBooking?.dropLocality || order.dropLocality;
+                    const parcelText =
+                      fullBooking?.notes || order.itemSummary || order.courierMode;
+                    const isJustAccepted = recentlyAcceptedId === order.bookingId;
+
                     return (
                       <article
                         key={order.bookingId}
-                        className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs"
+                        className={`bg-white rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs border ${
+                          isJustAccepted
+                            ? 'border-emerald-500 ring-2 ring-emerald-200'
+                            : 'border-emerald-200'
+                        }`}
                       >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="font-mono text-sm font-bold text-slate-900">
                               #ORD-{order.orderNumber} ({order.distanceKm} km)
                             </span>
@@ -844,34 +863,99 @@ export function DeliveryPartnerView({
                             </span>
                           </div>
 
-                          <div className="space-y-1.5 text-xs sm:text-sm text-slate-700">
-                            <p className="flex items-start gap-2">
-                              <span className="text-emerald-600 shrink-0">🟢</span>
-                              <span>
-                                <strong>{t.partnerPickupLabel}:</strong> {order.pickupLocality}
-                              </span>
-                            </p>
-                            <p className="flex items-start gap-2">
-                              <span className="text-rose-600 shrink-0">🔴</span>
-                              <span>
-                                <strong>{t.partnerDropLabel}:</strong> {order.dropLocality}
-                              </span>
-                            </p>
-                            {fullBooking && (
-                              <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                                <p className="font-bold text-slate-900">
-                                  {t.customerLabel}: {fullBooking.customer} ({fullBooking.phone})
-                                </p>
-                                <p className="flex items-start gap-1.5 text-slate-600">
-                                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                                  <span>{fullBooking.address}</span>
-                                </p>
+                          {/* Revealed immediately upon accepting: Customer / Sender & Receiver Details */}
+                          <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 text-xs">
+                            <div className="flex items-center gap-1.5 font-extrabold text-emerald-950">
+                              <User className="w-4 h-4 text-emerald-700 shrink-0" />
+                              <span>{t.partnerCustomerDetailsHeading}</span>
+                            </div>
+
+                            {fullBooking ? (
+                              <div className="space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg p-2.5">
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-medium text-slate-500">
+                                      {t.customerLabel}
+                                    </p>
+                                    <p className="text-sm font-bold text-slate-900 truncate">
+                                      {fullBooking.customer}
+                                    </p>
+                                    <p className="font-mono text-xs font-semibold text-slate-700 mt-0.5">
+                                      {t.partnerSenderReceiverPhoneLabel}: {fullBooking.phone}
+                                    </p>
+                                  </div>
+                                  {fullBooking.phone && (
+                                    <a
+                                      href={`tel:${fullBooking.phone}`}
+                                      className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                                    >
+                                      <Phone className="w-3.5 h-3.5" />
+                                      <span>{t.partnerCallCustomerBtn}</span>
+                                    </a>
+                                  )}
+                                </div>
+
+                                <div className="space-y-1.5 text-slate-800">
+                                  <p className="flex items-start gap-2">
+                                    <span className="text-emerald-600 shrink-0">🟢</span>
+                                    <span>
+                                      <strong>{t.partnerPickupLabel}:</strong>{' '}
+                                      {pickupAddressText}
+                                    </span>
+                                  </p>
+                                  <p className="flex items-start gap-2">
+                                    <span className="text-rose-600 shrink-0">🔴</span>
+                                    <span>
+                                      <strong>{t.partnerDropLabel}:</strong>{' '}
+                                      {dropAddressText}
+                                    </span>
+                                  </p>
+                                  {fullBooking.address && (
+                                    <p className="flex items-start gap-1.5 text-slate-600">
+                                      <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                                      <span>
+                                        <strong>{t.partnerFullAddressLabel}:</strong>{' '}
+                                        {fullBooking.address}
+                                      </span>
+                                    </p>
+                                  )}
+                                  {parcelText && (
+                                    <p className="flex items-start gap-1.5 text-slate-700">
+                                      <Package className="w-3.5 h-3.5 text-orange-600 shrink-0 mt-0.5" />
+                                      <span>
+                                        <strong>{t.partnerItemLabel}:</strong>{' '}
+                                        {parcelText}
+                                      </span>
+                                    </p>
+                                  )}
+                                </div>
+
                                 {order.status === 'accepted' && (
-                                  <p className="flex items-center gap-1.5 text-amber-800 font-semibold">
+                                  <p className="flex items-center gap-1.5 text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 font-semibold">
                                     <KeyRound className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                                     <span>{t.partnerPickupOtpAskLabel}</span>
                                   </p>
                                 )}
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5 text-slate-800">
+                                <p className="flex items-start gap-2">
+                                  <span className="text-emerald-600 shrink-0">🟢</span>
+                                  <span>
+                                    <strong>{t.partnerPickupLabel}:</strong>{' '}
+                                    {pickupAddressText}
+                                  </span>
+                                </p>
+                                <p className="flex items-start gap-2">
+                                  <span className="text-rose-600 shrink-0">🔴</span>
+                                  <span>
+                                    <strong>{t.partnerDropLabel}:</strong>{' '}
+                                    {dropAddressText}
+                                  </span>
+                                </p>
+                                <p className="text-[11px] font-medium text-emerald-800">
+                                  {t.partnerLoadingCustomerDetails}
+                                </p>
                               </div>
                             )}
                           </div>
@@ -902,7 +986,7 @@ export function DeliveryPartnerView({
                                 typeof order.pickupLat === 'number' &&
                                   typeof order.pickupLng === 'number'
                                   ? { lat: order.pickupLat, lng: order.pickupLng }
-                                  : `${order.pickupLocality}, Hyderabad`
+                                  : `${pickupAddressText}, Hyderabad`
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -911,16 +995,6 @@ export function DeliveryPartnerView({
                               <Navigation className="w-3.5 h-3.5" />
                               <span>{t.partnerOpenMapsNavBtn}</span>
                             </a>
-
-                            {fullBooking?.phone && (
-                              <a
-                                href={`tel:${fullBooking.phone}`}
-                                className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                              >
-                                <Phone className="w-3.5 h-3.5" />
-                                <span>{t.callBtn}</span>
-                              </a>
-                            )}
 
                             <a
                               href={buildAcceptOrderWhatsappHref(order, partnerProfile!)}
@@ -1044,7 +1118,9 @@ export function DeliveryPartnerView({
                   onClick={() => void handleAcceptOrder(incomingPopup.order)}
                   className="min-h-[54px] px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/30 transition-colors"
                 >
-                  {t.partnerAcceptActionBtn}
+                  {claimingDispatchId === incomingPopup.order.bookingId
+                    ? t.partnerAcceptingLabel
+                    : t.partnerAcceptActionBtn}
                 </button>
               </div>
             </div>

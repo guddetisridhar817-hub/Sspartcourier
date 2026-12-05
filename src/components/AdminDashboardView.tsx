@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,15 +15,23 @@ import {
   Lock,
   LogOut,
   MapPin,
+  MessageCircle,
   Phone,
   Search,
   Star,
   User,
   UserCheck,
+  Users,
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import { Booking, BookingStatus, DeliveryPartner, Language } from '../types';
+import {
+  Booking,
+  BookingStatus,
+  CustomerRecord,
+  DeliveryPartner,
+  Language,
+} from '../types';
 import { CUSTOMER_CARE_PHONE, TRANSLATIONS } from '../data/sspartData';
 import { ServiceIcon } from './ServiceIcon';
 
@@ -31,6 +39,7 @@ interface AdminDashboardViewProps {
   lang: Language;
   bookings: Booking[];
   partners: DeliveryPartner[];
+  customers: CustomerRecord[];
   isCareAuthenticated: boolean;
   isRinging: boolean;
   activeAlertBooking: Booking | null;
@@ -50,6 +59,7 @@ export function AdminDashboardView({
   lang,
   bookings,
   partners,
+  customers,
   isCareAuthenticated,
   isRinging,
   activeAlertBooking,
@@ -66,6 +76,7 @@ export function AdminDashboardView({
 }: AdminDashboardViewProps) {
   const t = TRANSLATIONS[lang];
   const [search, setSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | BookingStatus>('all');
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [carePhoneInput, setCarePhoneInput] = useState('');
@@ -74,6 +85,134 @@ export function AdminDashboardView({
   const [enteredOtp, setEnteredOtp] = useState('');
   const [loginError, setLoginError] = useState('');
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+
+  const mergedCustomers = useMemo(() => {
+    const normalizePhone = (raw?: string): string => {
+      const digits = (raw ?? '').replace(/\D/g, '');
+      return digits.length >= 10 ? digits.slice(-10) : '';
+    };
+
+    const byKey = new Map<string, CustomerRecord>();
+    const phoneKeyByUid = new Map<string, string>();
+
+    const upsertEntry = (candidate: CustomerRecord) => {
+      const cleanPhone = normalizePhone(candidate.phone);
+      const key = cleanPhone
+        ? `phone:${cleanPhone}`
+        : phoneKeyByUid.get(candidate.uid) || `uid:${candidate.uid}`;
+
+      if (cleanPhone && candidate.uid) {
+        phoneKeyByUid.set(candidate.uid, key);
+        const orphanKey = `uid:${candidate.uid}`;
+        const orphan = byKey.get(orphanKey);
+        if (orphan && orphanKey !== key) {
+          byKey.delete(orphanKey);
+          const existing = byKey.get(key);
+          byKey.set(key, {
+            uid: candidate.uid,
+            name: candidate.name || existing?.name || orphan.name,
+            phone: cleanPhone,
+            location:
+              candidate.location || existing?.location || orphan.location,
+            pickupAddress:
+              candidate.pickupAddress ||
+              existing?.pickupAddress ||
+              orphan.pickupAddress,
+            lat: candidate.lat ?? existing?.lat ?? orphan.lat,
+            lng: candidate.lng ?? existing?.lng ?? orphan.lng,
+            source: candidate.source || existing?.source || orphan.source,
+            createdAtLabel:
+              candidate.createdAtLabel ||
+              existing?.createdAtLabel ||
+              orphan.createdAtLabel,
+            lastActiveMs: Math.max(
+              candidate.lastActiveMs ?? 0,
+              existing?.lastActiveMs ?? 0,
+              orphan.lastActiveMs ?? 0
+            ),
+          });
+          return;
+        }
+      }
+
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, { ...candidate, phone: cleanPhone || candidate.phone });
+        return;
+      }
+
+      const candidateIsNewer =
+        (candidate.lastActiveMs ?? 0) >= (existing.lastActiveMs ?? 0);
+      byKey.set(key, {
+        uid: candidate.uid || existing.uid,
+        name:
+          (candidateIsNewer ? candidate.name : existing.name) ||
+          candidate.name ||
+          existing.name,
+        phone: cleanPhone || existing.phone,
+        location:
+          (candidateIsNewer ? candidate.location : existing.location) ||
+          candidate.location ||
+          existing.location,
+        pickupAddress:
+          (candidateIsNewer
+            ? candidate.pickupAddress
+            : existing.pickupAddress) ||
+          candidate.pickupAddress ||
+          existing.pickupAddress,
+        lat: candidate.lat ?? existing.lat,
+        lng: candidate.lng ?? existing.lng,
+        source: candidateIsNewer
+          ? candidate.source || existing.source
+          : existing.source || candidate.source,
+        createdAtLabel: candidateIsNewer
+          ? candidate.createdAtLabel || existing.createdAtLabel
+          : existing.createdAtLabel || candidate.createdAtLabel,
+        lastActiveMs: Math.max(
+          candidate.lastActiveMs ?? 0,
+          existing.lastActiveMs ?? 0
+        ),
+      });
+    };
+
+    for (const c of customers) {
+      upsertEntry(c);
+    }
+
+    for (const b of bookings) {
+      const cleanPhone = normalizePhone(b.phone);
+      const loc = b.pickupLocality || b.address || '';
+      upsertEntry({
+        uid: b.ownerUid || b.docId || `bk_${b.id}`,
+        name: b.customer || '',
+        phone: cleanPhone,
+        location: loc,
+        pickupAddress: loc,
+        lat: b.pickupLat,
+        lng: b.pickupLng,
+        source: 'booking',
+        createdAtLabel: b.createdAt,
+        lastActiveMs: b.createdAtMs ?? 0,
+      });
+    }
+
+    return Array.from(byKey.values()).sort(
+      (a, b) => (b.lastActiveMs ?? 0) - (a.lastActiveMs ?? 0)
+    );
+  }, [customers, bookings]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    const digitsQuery = q.replace(/\D/g, '');
+    if (!q) return mergedCustomers;
+    return mergedCustomers.filter((c) => {
+      const nameMatch = c.name.toLowerCase().includes(q);
+      const phoneMatch =
+        c.phone.toLowerCase().includes(q) ||
+        (digitsQuery.length > 0 && c.phone.includes(digitsQuery));
+      return nameMatch || phoneMatch;
+    });
+  }, [mergedCustomers, customerSearch]);
 
   useEffect(() => {
     if (!isCareAuthenticated) {
@@ -450,6 +589,226 @@ export function AdminDashboardView({
           </div>
         </div>
       )}
+
+      {/* Registered & Active Customers List (Top Section of Customer Care Dashboard) */}
+      <section
+        aria-labelledby="customers-list-heading"
+        className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h2
+                id="customers-list-heading"
+                className="text-base sm:text-lg font-bold text-slate-900"
+              >
+                {t.careCustomersListTitle}
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {t.careCustomersListSub}
+              </p>
+            </div>
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-950 text-white text-xs sm:text-sm font-bold self-start sm:self-auto whitespace-nowrap shrink-0">
+            <span>{t.careTotalCustomersLabel}:</span>
+            <span className="font-mono tabular-nums text-emerald-300">
+              {mergedCustomers.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Search Customers by Name or Phone */}
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={customerSearch}
+            onChange={(e) => setCustomerSearch(e.target.value)}
+            placeholder={t.careSearchCustomersPlaceholder}
+            aria-label={t.careSearchCustomersPlaceholder}
+            className="w-full h-11 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+          />
+        </div>
+
+        {filteredCustomers.length === 0 ? (
+          <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center text-xs sm:text-sm text-slate-500">
+            {t.careCustomersEmpty}
+          </div>
+        ) : (
+          <>
+            {/* Desktop Responsive Table */}
+            <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                  <tr>
+                    <th className="py-3 px-4">{t.careColCustomerName}</th>
+                    <th className="py-3 px-4">{t.careColPhone}</th>
+                    <th className="py-3 px-4">{t.careColLocation}</th>
+                    <th className="py-3 px-4 whitespace-nowrap">
+                      {t.careColDateTime}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredCustomers.map((customer) => {
+                    const cleanPhone = customer.phone
+                      .replace(/\D/g, '')
+                      .slice(-10);
+                    const hasPhone = cleanPhone.length === 10;
+                    const displayName =
+                      customer.name.trim() || t.careGuestVisitorLabel;
+                    const displayLoc =
+                      customer.pickupAddress.trim() ||
+                      customer.location.trim() ||
+                      'Hyderabad';
+                    const formattedTime =
+                      typeof customer.lastActiveMs === 'number' &&
+                      customer.lastActiveMs > 0
+                        ? new Date(customer.lastActiveMs).toLocaleString([], {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : customer.createdAtLabel || '-';
+
+                    return (
+                      <tr
+                        key={`${customer.uid}-${cleanPhone}`}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
+                        <td className="py-3 px-4 font-semibold text-slate-900">
+                          <div className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-[#1D6FB8] shrink-0" />
+                            <span>{displayName}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          {hasPhone ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <a
+                                href={`tel:${cleanPhone}`}
+                                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1D6FB8] font-mono font-bold tabular-nums inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                              >
+                                <Phone className="w-3.5 h-3.5 shrink-0" />
+                                <span>{cleanPhone}</span>
+                              </a>
+                              <a
+                                href={`https://wa.me/91${cleanPhone}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{t.careWhatsappBtn}</span>
+                              </a>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">
+                              {t.careNoPhoneLabel}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 max-w-xs">
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0 mt-0.5" />
+                            <span className="line-clamp-2">{displayLoc}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                          {formattedTime}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-3">
+              {filteredCustomers.map((customer) => {
+                const cleanPhone = customer.phone
+                  .replace(/\D/g, '')
+                  .slice(-10);
+                const hasPhone = cleanPhone.length === 10;
+                const displayName =
+                  customer.name.trim() || t.careGuestVisitorLabel;
+                const displayLoc =
+                  customer.pickupAddress.trim() ||
+                  customer.location.trim() ||
+                  'Hyderabad';
+                const formattedTime =
+                  typeof customer.lastActiveMs === 'number' &&
+                  customer.lastActiveMs > 0
+                    ? new Date(customer.lastActiveMs).toLocaleString([], {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : customer.createdAtLabel || '-';
+
+                return (
+                  <article
+                    key={`m-${customer.uid}-${cleanPhone}`}
+                    className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <User className="w-4 h-4 text-[#1D6FB8] shrink-0" />
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {displayName}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-500 font-mono tabular-nums shrink-0">
+                        {formattedTime}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start gap-1.5 text-xs text-slate-700">
+                      <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0 mt-0.5" />
+                      <span>{displayLoc}</span>
+                    </div>
+
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      {hasPhone ? (
+                        <>
+                          <a
+                            href={`tel:${cleanPhone}`}
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1D6FB8] text-white font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5"
+                          >
+                            <Phone className="w-3.5 h-3.5 shrink-0" />
+                            <span>{cleanPhone}</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/91${cleanPhone}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{t.careWhatsappBtn}</span>
+                          </a>
+                        </>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          {t.careNoPhoneLabel}
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
 
       {/* 4-column summary metric strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

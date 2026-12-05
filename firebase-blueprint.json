@@ -90,7 +90,7 @@
         "courierMode": {
           "type": "string",
           "description": "Optional courier delivery speed mode.",
-          "enum": ["SpotDelivery", "Courier"],
+          "enum": ["SpotDelivery", "Courier", "SameDayDelivery"],
           "maxLength": 20
         },
         "distanceKm": {
@@ -361,8 +361,8 @@
         },
         "courierMode": {
           "type": "string",
-          "description": "Delivery mode (SpotDelivery or Courier).",
-          "enum": ["SpotDelivery", "Courier"],
+          "description": "Delivery mode (SpotDelivery, Courier, or SameDayDelivery).",
+          "enum": ["SpotDelivery", "Courier", "SameDayDelivery"],
           "maxLength": 20
         },
         "distanceKm": {
@@ -448,6 +448,85 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Customer": {
+      "title": "Active & Registered Customer",
+      "description": "Customer visitor or registered user record synced on app open, GPS lock, login/registration, profile update, or booking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Customer document or device identifier (cust_<id> or phone_<digits>).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name (empty until provided).",
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit customer mobile phone number (empty until provided).",
+          "maxLength": 15,
+          "pattern": "^([0-9]{10,15})?$"
+        },
+        "location": {
+          "type": "string",
+          "description": "Latest live GPS or typed location string.",
+          "maxLength": 400
+        },
+        "pickupAddress": {
+          "type": "string",
+          "description": "Latest resolved pickup address.",
+          "maxLength": 400
+        },
+        "lat": {
+          "type": "number",
+          "description": "Optional latest GPS latitude."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Optional latest GPS longitude."
+        },
+        "source": {
+          "type": "string",
+          "description": "Event source that last updated the customer record.",
+          "enum": ["app_open", "gps", "login", "profile", "booking"],
+          "maxLength": 20
+        },
+        "createdAtLabel": {
+          "type": "string",
+          "description": "Formatted timestamp string for quick display.",
+          "maxLength": 60
+        },
+        "lastActive": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest customer activity."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "phone",
+        "location",
+        "pickupAddress",
+        "lastActive",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -468,6 +547,12 @@
         "$ref": "#/entities/CourierDispatch"
       },
       "description": "PII-isolated courier dispatch job board synced atomically with courier bookings."
+    },
+    "/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/Customer"
+      },
+      "description": "Live registered and active customer directory synced in real time to the Customer Care admin dashboard."
     }
   }
 }

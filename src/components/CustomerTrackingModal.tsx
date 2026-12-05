@@ -152,16 +152,17 @@ export function CustomerTrackingModal({
     [livePartner?.lat, livePartner?.lng]
   );
 
-  // Initialize Leaflet tracking map when modal opens
+  // Initialize Leaflet tracking map once per booking modal open
+  const bookingKey = booking?.docId || (booking ? String(booking.id) : '');
   useEffect(() => {
-    if (!booking) return;
+    if (!bookingKey) return;
     const container = mapContainerRef.current;
     if (!container || mapRef.current) return;
 
-    const initialCenter = riderCoord || pickupCoord || TRACKING_DEFAULT_CENTER;
+    const initialCenter = pickupCoord || TRACKING_DEFAULT_CENTER;
     const map = L.map(container, {
       center: [initialCenter.lat, initialCenter.lng],
-      zoom: 13,
+      zoom: 14,
       zoomControl: true,
     });
 
@@ -171,10 +172,21 @@ export function CustomerTrackingModal({
     }).addTo(map);
 
     mapRef.current = map;
-    const timer = window.setTimeout(() => map.invalidateSize(), 100);
+
+    const invalidate = () => {
+      map.invalidateSize();
+    };
+    const resizeObserver = new ResizeObserver(invalidate);
+    resizeObserver.observe(container);
+    const t1 = window.setTimeout(invalidate, 60);
+    const t2 = window.setTimeout(invalidate, 240);
+    const t3 = window.setTimeout(invalidate, 550);
 
     return () => {
-      window.clearTimeout(timer);
+      resizeObserver.disconnect();
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
       map.remove();
       mapRef.current = null;
       pickupMarkerRef.current = null;
@@ -182,7 +194,8 @@ export function CustomerTrackingModal({
       riderMarkerRef.current = null;
       lineRef.current = null;
     };
-  }, [booking, pickupCoord, riderCoord]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingKey]);
 
   // Sync markers and fit bounds as rider moves
   useEffect(() => {
@@ -238,9 +251,10 @@ export function CustomerTrackingModal({
       dashArray: '6 6',
     }).addTo(map);
 
+    map.invalidateSize();
     const bounds = L.latLngBounds(points);
     if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
     }
   }, [booking, pickupCoord, dropCoord, riderCoord]);
 

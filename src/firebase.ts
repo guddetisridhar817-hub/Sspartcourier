@@ -2,10 +2,13 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   doc,
   enableNetwork,
+  getDoc,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
   serverTimestamp,
+  setDoc,
+  updateDoc,
   type FieldValue,
   type Firestore,
 } from 'firebase/firestore';
@@ -47,6 +50,7 @@ export const db = createFirestoreInstance();
 export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
 export const SSPART_PARTNERS_COLLECTION = 'sspart_partners';
 export const SSPART_COURIER_DISPATCH_COLLECTION = 'sspart_courier_dispatch';
+export const CUSTOMERS_COLLECTION = 'customers';
 
 // Blueprint-synchronized validation boundaries (matches firebase-blueprint.json & firestore.rules verbatim)
 export const BOOKING_SCHEMA_LIMITS = {
@@ -471,3 +475,140 @@ export function buildValidatedCourierDispatchDoc(
 
   return dispatchDoc;
 }
+
+export type CustomerEventSource =
+  | 'app_open'
+  | 'gps'
+  | 'login'
+  | 'profile'
+  | 'booking';
+
+export interface UpsertCustomerInput {
+  docId: string;
+  name?: string;
+  phone?: string;
+  location?: string;
+  pickupAddress?: string;
+  lat?: number;
+  lng?: number;
+  source?: CustomerEventSource;
+  createdAtLabel?: string;
+}
+
+const customerUpsertQueues = new Map<string, Promise<void>>();
+
+export async function upsertCustomerDirectoryRecord(
+  input: UpsertCustomerInput
+): Promise<void> {
+  const cleanDocId = input.docId.trim().slice(0, 128);
+  if (!/^[a-zA-Z0-9_\-]+$/.test(cleanDocId)) return;
+
+  const previousTask = customerUpsertQueues.get(cleanDocId) ?? Promise.resolve();
+  const nextTask = previousTask
+    .catch(() => undefined)
+    .then(() => performCustomerDirectoryUpsert(cleanDocId, input));
+  customerUpsertQueues.set(cleanDocId, nextTask);
+  return nextTask;
+}
+
+async function performCustomerDirectoryUpsert(
+  cleanDocId: string,
+  input: UpsertCustomerInput
+): Promise<void> {
+  const cleanName = clampString(input.name ?? '', BOOKING_SCHEMA_LIMITS.customerMax);
+  const rawDigits = (input.phone ?? '').replace(/\D/g, '');
+  const cleanPhone =
+    rawDigits.length >= 10 ? rawDigits.slice(-10) : '';
+  const cleanLocation = clampString(
+    input.location ?? input.pickupAddress ?? '',
+    BOOKING_SCHEMA_LIMITS.addressMax
+  );
+  const cleanPickupAddress = clampString(
+    input.pickupAddress ?? input.location ?? '',
+    BOOKING_SCHEMA_LIMITS.addressMax
+  );
+  const cleanLabel = clampString(
+    input.createdAtLabel ||
+      new Date().toLocaleString([], {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    BOOKING_SCHEMA_LIMITS.createdAtLabelMax
+  );
+
+  const hasValidLat =
+    typeof input.lat === 'number' &&
+    !Number.isNaN(input.lat) &&
+    input.lat >= -90 &&
+    input.lat <= 90;
+  const hasValidLng =
+    typeof input.lng === 'number' &&
+    !Number.isNaN(input.lng) &&
+    input.lng >= -180 &&
+    input.lng <= 180;
+
+  try {
+    const customerRef = doc(db, CUSTOMERS_COLLECTION, cleanDocId);
+    const snap = await getDoc(customerRef);
+
+    if (!snap.exists()) {
+      const createDoc: Record<string, unknown> = {
+        uid: cleanDocId,
+        name: cleanName,
+        phone: cleanPhone,
+        location: cleanLocation,
+        pickupAddress: cleanPickupAddress,
+        source: input.source ?? 'app_open',
+        createdAtLabel: cleanLabel,
+        lastActive: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (hasValidLat) createDoc.lat = Number(input.lat!.toFixed(6));
+      if (hasValidLng) createDoc.lng = Number(input.lng!.toFixed(6));
+      await setDoc(customerRef, createDoc);
+    } else {
+      const existingData = snap.data() as Record<string, unknown>;
+      const existingName =
+        typeof existingData.name === 'string'
+          ? clampString(existingData.name, BOOKING_SCHEMA_LIMITS.customerMax)
+          : '';
+      const rawExistingPhone =
+        typeof existingData.phone === 'string'
+          ? existingData.phone.replace(/\D/g, '')
+          : '';
+      const existingPhone =
+        rawExistingPhone.length >= 10 && rawExistingPhone.length <= 15
+          ? rawExistingPhone
+          : '';
+      const existingLocation =
+        typeof existingData.location === 'string'
+          ? clampString(existingData.location, BOOKING_SCHEMA_LIMITS.addressMax)
+          : '';
+      const existingPickup =
+        typeof existingData.pickupAddress === 'string'
+          ? clampString(existingData.pickupAddress, BOOKING_SCHEMA_LIMITS.addressMax)
+          : '';
+
+      const updateDocPayload: Record<string, unknown> = {
+        name: cleanName || existingName,
+        phone: cleanPhone || existingPhone,
+        location: cleanLocation || existingLocation,
+        pickupAddress: cleanPickupAddress || existingPickup,
+        source: input.source ?? 'app_open',
+        createdAtLabel: cleanLabel,
+        lastActive: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (hasValidLat) updateDocPayload.lat = Number(input.lat!.toFixed(6));
+      if (hasValidLng) updateDocPayload.lng = Number(input.lng!.toFixed(6));
+      await updateDoc(customerRef, updateDocPayload);
+    }
+  } catch (err) {
+    // Non-fatal background directory sync
+    console.warn('Customer directory sync skipped:', err);
+  }
+}
+

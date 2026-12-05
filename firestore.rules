@@ -120,7 +120,7 @@ service cloud.firestore {
       && (!('dropLat' in data) || (data.dropLat is number && data.dropLat >= -90 && data.dropLat <= 90))
       && (!('dropLng' in data) || (data.dropLng is number && data.dropLng >= -180 && data.dropLng <= 180))
       && (!('pickupOtp' in data) || (data.pickupOtp is string && data.pickupOtp.size() == 4 && data.pickupOtp.matches('^[0-9]{4}$')))
-      && (!('courierMode' in data) || (data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier']))
+      && (!('courierMode' in data) || (data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier', 'SameDayDelivery']))
       && (!('distanceKm' in data) || (data.distanceKm is number && data.distanceKm >= 1 && data.distanceKm <= 200))
       && data.estimatedAmount is number
       && data.estimatedAmount >= 0
@@ -277,7 +277,7 @@ service cloud.firestore {
       && (!('dropLng' in data) || (data.dropLng is number && data.dropLng >= -180 && data.dropLng <= 180))
       && data.courierMode is string
       && data.courierMode.size() <= 20
-      && data.courierMode in ['SpotDelivery', 'Courier']
+      && data.courierMode in ['SpotDelivery', 'Courier', 'SameDayDelivery']
       && data.distanceKm is number
       && data.distanceKm >= 1
       && data.distanceKm <= 200
@@ -349,7 +349,7 @@ service cloud.firestore {
 
     // Real-time courier & home service bookings collection (direct WebView/APK booking without OAuth)
     match /sspart_bookings/{bookingId} {
-      allow get: if isValidId(bookingId) && existing().createdAt is timestamp;
+      allow get: if isValidId(bookingId) && (resource == null || existing().createdAt is timestamp);
 
       allow list: if request.query.limit <= 100;
 
@@ -432,7 +432,7 @@ service cloud.firestore {
 
     // PII-isolated courier dispatch job board
     match /sspart_courier_dispatch/{dispatchId} {
-      allow get: if isValidId(dispatchId) && existing().createdAt is timestamp;
+      allow get: if isValidId(dispatchId) && (resource == null || existing().createdAt is timestamp);
 
       allow list: if request.query.limit <= 100;
 
@@ -489,6 +489,86 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'completed'
           )
         );
+
+      allow delete: if false;
+    }
+
+    // Validation blueprint for Customer directory records
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+        'uid',
+        'name',
+        'phone',
+        'location',
+        'pickupAddress',
+        'lastActive',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'name',
+        'phone',
+        'location',
+        'pickupAddress',
+        'lat',
+        'lng',
+        'source',
+        'createdAtLabel',
+        'lastActive',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.name is string
+      && data.name.size() <= 100
+      && data.phone is string
+      && data.phone.size() <= 15
+      && data.phone.matches('^([0-9]{10,15})?$')
+      && data.location is string
+      && data.location.size() <= 400
+      && data.pickupAddress is string
+      && data.pickupAddress.size() <= 400
+      && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+      && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+      && (!('source' in data) || (data.source is string && data.source.size() <= 20 && data.source in ['app_open', 'gps', 'login', 'profile', 'booking']))
+      && (!('createdAtLabel' in data) || (data.createdAtLabel is string && data.createdAtLabel.size() <= 60))
+      && data.lastActive is timestamp
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Real-time Customer Directory for Customer Care panel
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (resource == null || existing().createdAt is timestamp);
+
+      allow list: if request.query.limit <= 100;
+
+      allow create: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().uid == customerId
+        && incoming().lastActive == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActive == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'location',
+          'pickupAddress',
+          'lat',
+          'lng',
+          'source',
+          'createdAtLabel',
+          'lastActive',
+          'updatedAt'
+        ]);
 
       allow delete: if false;
     }

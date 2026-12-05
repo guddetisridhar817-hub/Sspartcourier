@@ -22,7 +22,7 @@ export interface LatLngLiteral {
   lng: number;
 }
 
-const LEAFLET_DEFAULT_CENTER: LatLngLiteral = { lat: 17.3457, lng: 78.5522 };
+const LEAFLET_DEFAULT_CENTER: LatLngLiteral = { lat: 17.385, lng: 78.4867 };
 
 export interface RouteSelection {
   pickupLabel: string;
@@ -38,7 +38,13 @@ export interface RouteSelection {
 interface HyderabadRouteMapProps {
   lang: Language;
   onRouteChange?: (route: RouteSelection) => void;
+  onLiveLocationUpdate?: (info: {
+    address: string;
+    lat: number;
+    lng: number;
+  }) => void;
   onBookCourierRoute: (route: RouteSelection) => void;
+  onNotify?: (message: string) => void;
 }
 
 interface NominatimAddress {
@@ -115,7 +121,6 @@ function formatNominatimAddress(data: {
       addr.county ||
       ''
     ).trim();
-    const state = (addr.state || '').trim();
 
     const parts: string[] = [];
     for (const candidate of [street, area, city]) {
@@ -186,7 +191,9 @@ function createRiderIcon(): L.DivIcon {
 export function HyderabadRouteMap({
   lang,
   onRouteChange,
+  onLiveLocationUpdate,
   onBookCourierRoute,
+  onNotify,
 }: HyderabadRouteMapProps) {
   const t = TRANSLATIONS[lang];
 
@@ -200,9 +207,12 @@ export function HyderabadRouteMap({
   const [hasCustomLiveText, setHasCustomLiveText] = useState<boolean>(false);
   const [gpsActive, setGpsActive] = useState<boolean>(false);
   const [locating, setLocating] = useState<boolean>(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
+  const [geoFallback, setGeoFallback] = useState<boolean>(false);
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(
+    null
+  );
+  const [isRefiningGps, setIsRefiningGps] = useState<boolean>(false);
   const liveInputRef = useRef<HTMLInputElement | null>(null);
-  const previousLiveTextRef = useRef<string>('');
 
   const [counterpartCoord, setCounterpartCoord] =
     useState<LatLngLiteral | null>(null);
@@ -223,6 +233,8 @@ export function HyderabadRouteMap({
 
   const [isTracking, setIsTracking] = useState<boolean>(false);
   const [riderStepIdx, setRiderStepIdx] = useState<number>(0);
+  const [mapTapTarget, setMapTapTarget] = useState<'pickup' | 'drop'>('pickup');
+  const [showDropMap, setShowDropMap] = useState<boolean>(false);
 
   // Leaflet map & layer refs
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -233,13 +245,77 @@ export function HyderabadRouteMap({
   const routePolylineRef = useRef<L.Polyline | null>(null);
   const mapClickHandlerRef = useRef<(latlng: L.LatLng) => void>(() => {});
   const pickupDragHandlerRef = useRef<(latlng: L.LatLng) => void>(() => {});
+  const dropDragHandlerRef = useRef<(latlng: L.LatLng) => void>(() => {});
+  const hasTriggeredInitialGpsRef = useRef<boolean>(false);
+  const watchIdRef = useRef<number | null>(null);
+  const watchTimeoutRef = useRef<number | null>(null);
+  const bestAccuracyRef = useRef<number>(Infinity);
+  const hasUserEditedLiveRef = useRef<boolean>(false);
+  const lastGeocodedPosRef = useRef<LatLngLiteral | null>(null);
+  const onLiveLocationUpdateRef = useRef(onLiveLocationUpdate);
+  const onNotifyRef = useRef(onNotify);
+  const directionModeRef = useRef(directionMode);
+  const liveCoordRef = useRef<LatLngLiteral>(liveCoord);
+  const gpsActiveRef = useRef<boolean>(gpsActive);
+
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+
+  useEffect(() => {
+    liveCoordRef.current = liveCoord;
+  }, [liveCoord]);
+
+  useEffect(() => {
+    gpsActiveRef.current = gpsActive;
+  }, [gpsActive]);
+
+  const focusMapOnCoord = useCallback((coord: LatLngLiteral, zoom = 16) => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.invalidateSize();
+    map.setView([coord.lat, coord.lng], zoom, { animate: true });
+    window.setTimeout(() => {
+      mapRef.current?.invalidateSize();
+    }, 150);
+  }, []);
+
+  useEffect(() => {
+    onLiveLocationUpdateRef.current = onLiveLocationUpdate;
+  }, [onLiveLocationUpdate]);
+
+  useEffect(() => {
+    directionModeRef.current = directionMode;
+  }, [directionMode]);
+
+  const stopGpsWatch = useCallback(() => {
+    if (
+      watchIdRef.current !== null &&
+      typeof navigator !== 'undefined' &&
+      'geolocation' in navigator
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (watchTimeoutRef.current !== null) {
+      window.clearTimeout(watchTimeoutRef.current);
+      watchTimeoutRef.current = null;
+    }
+    setIsRefiningGps(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopGpsWatch();
+    };
+  }, [stopGpsWatch]);
 
   const resolveCoordsToReadableAddress = useCallback(
     async (pos: LatLngLiteral): Promise<string> => {
       try {
         const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(
           String(pos.lat)
-        )}&lon=${encodeURIComponent(String(pos.lng))}&addressdetails=1`;
+        )}&lon=${encodeURIComponent(String(pos.lng))}&zoom=18&addressdetails=1`;
         const response = await fetch(nominatimUrl, {
           headers: {
             Accept: 'application/json',
@@ -268,100 +344,191 @@ export function HyderabadRouteMap({
 
   const detectLiveLocation = useCallback(
     (userTriggered: boolean) => {
-      if (!navigator.geolocation) {
+      stopGpsWatch();
+      bestAccuracyRef.current = Infinity;
+      lastGeocodedPosRef.current = null;
+      hasUserEditedLiveRef.current = false;
+
+      setLocating(true);
+      setLiveLocationText('');
+      setGeoFallback(false);
+      setGpsAccuracyMeters(null);
+
+      const applyDefaultHyderabadFallback = (notifyUserIfManual: boolean) => {
+        if (hasUserEditedLiveRef.current) return;
+        setLiveCoord(LEAFLET_DEFAULT_CENTER);
         setGpsActive(false);
-        if (userTriggered) {
-          setGeoError(t.gpsUnsupportedError);
+        setGeoFallback(true);
+        setLiveLocationText('');
+        setHasCustomLiveText(false);
+        setLocating(false);
+        if (mapRef.current) {
+          mapRef.current.invalidateSize();
+          mapRef.current.setView(
+            [LEAFLET_DEFAULT_CENTER.lat, LEAFLET_DEFAULT_CENTER.lng],
+            15,
+            { animate: true }
+          );
         }
+        if (notifyUserIfManual) {
+          onNotifyRef.current?.(
+            lang === 'te'
+              ? 'GPS లొకేషన్ తీసుకోవడం కుదరలేదు. దయచేసి మీ మొబైల్ లొకేషన్ (GPS) ఆన్ చేసి మళ్లీ ప్రయత్నించండి.'
+              : 'Could not get live GPS location. Please enable device GPS permissions and try again.'
+          );
+        }
+      };
+
+      if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+        applyDefaultHyderabadFallback(userTriggered);
         return;
       }
 
-      previousLiveTextRef.current =
-        liveLocationText === t.fetchingLocationLabel ? '' : liveLocationText;
-      setLocating(true);
-      setLiveLocationText(t.fetchingLocationLabel);
-      if (userTriggered) {
-        setGeoError(null);
-      }
+      const gpsOptions: PositionOptions = {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      };
+
+      const handlePositionFix = (position: GeolocationPosition) => {
+        if (hasUserEditedLiveRef.current) {
+          stopGpsWatch();
+          return;
+        }
+
+        const pos: LatLngLiteral = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        const accuracy =
+          typeof position.coords.accuracy === 'number' &&
+          Number.isFinite(position.coords.accuracy)
+            ? position.coords.accuracy
+            : Infinity;
+
+        const isFirstFix = bestAccuracyRef.current === Infinity;
+        const isImprovedAccuracy = accuracy <= bestAccuracyRef.current;
+        if (!isFirstFix && bestAccuracyRef.current < 50 && !isImprovedAccuracy) {
+          return;
+        }
+
+        bestAccuracyRef.current = Math.min(bestAccuracyRef.current, accuracy);
+        setLiveCoord(pos);
+        setGpsActive(true);
+        setGeoFallback(false);
+        setGpsAccuracyMeters(
+          Number.isFinite(accuracy) ? Math.round(accuracy) : null
+        );
+
+        // Immediately recalculate dimensions, center Leaflet map at zoom 16-17, and update marker
+        if (mapRef.current) {
+          mapRef.current.invalidateSize();
+          mapRef.current.setView([pos.lat, pos.lng], 16, { animate: true });
+          window.setTimeout(() => mapRef.current?.invalidateSize(), 160);
+        }
+        if (pickupMarkerRef.current && directionModeRef.current === 'sending') {
+          pickupMarkerRef.current.setLatLng([pos.lat, pos.lng]);
+        } else if (
+          dropMarkerRef.current &&
+          directionModeRef.current === 'receiving'
+        ) {
+          dropMarkerRef.current.setLatLng([pos.lat, pos.lng]);
+        }
+
+        // Stop watching once accuracy under 50 meters is achieved
+        if (accuracy < 50) {
+          stopGpsWatch();
+        }
+
+        const prevGeocode = lastGeocodedPosRef.current;
+        const movedKm = prevGeocode
+          ? calculateDistanceKm(
+              prevGeocode.lat,
+              prevGeocode.lng,
+              pos.lat,
+              pos.lng
+            )
+          : Infinity;
+
+        if (!prevGeocode || movedKm >= 0.015) {
+          lastGeocodedPosRef.current = pos;
+          setLiveLocationText(t.loadingAddressLabel);
+          void resolveCoordsToReadableAddress(pos).then((readableAddress) => {
+            if (hasUserEditedLiveRef.current) return;
+            setLiveLocationText(readableAddress);
+            setHasCustomLiveText(true);
+            setLocating(false);
+            if (directionModeRef.current === 'sending') {
+              pickupMarkerRef.current?.openPopup();
+              onLiveLocationUpdateRef.current?.({
+                address: readableAddress,
+                lat: pos.lat,
+                lng: pos.lng,
+              });
+            } else {
+              dropMarkerRef.current?.openPopup();
+            }
+          });
+        } else {
+          setLocating(false);
+        }
+      };
+
+      const handleGpsError = (err: GeolocationPositionError) => {
+        if (err.code === 1) {
+          stopGpsWatch();
+          if (bestAccuracyRef.current === Infinity) {
+            applyDefaultHyderabadFallback(userTriggered);
+          }
+        }
+        // For TIMEOUT (code 3) or POSITION_UNAVAILABLE (code 2), allow watchPosition to continue locking until watchTimeoutRef triggers
+      };
 
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const pos: LatLngLiteral = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          };
-          setLiveCoord(pos);
-          setGpsActive(true);
-          setGeoError(null);
-
-          // Automatically pan & zoom the Leaflet map to the user's live GPS pin
-          if (mapRef.current) {
-            mapRef.current.flyTo([pos.lat, pos.lng], 16, { duration: 0.7 });
-          }
-
-          const readableAddress = await resolveCoordsToReadableAddress(pos);
-          setLiveLocationText(readableAddress);
-          setHasCustomLiveText(true);
-          setLocating(false);
-          pickupMarkerRef.current?.openPopup();
-        },
-        (error) => {
-          setLocating(false);
-          setGpsActive(false);
-          setLiveLocationText(previousLiveTextRef.current);
-          if (!userTriggered) return;
-
-          if (error.code === error.PERMISSION_DENIED) {
-            setGeoError(t.locationDeniedError);
-          } else if (error.code === error.POSITION_UNAVAILABLE) {
-            setGeoError(t.gpsUnavailableError);
-          } else if (error.code === error.TIMEOUT) {
-            setGeoError(t.gpsTimeoutError);
-          } else {
-            setGeoError(t.locationDeniedError);
-          }
-          liveInputRef.current?.focus();
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: userTriggered ? 0 : 60000,
-        }
+        handlePositionFix,
+        handleGpsError,
+        gpsOptions
       );
+
+      setIsRefiningGps(true);
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        handlePositionFix,
+        (err) => {
+          if (err.code === 1) {
+            stopGpsWatch();
+            if (bestAccuracyRef.current === Infinity) {
+              applyDefaultHyderabadFallback(userTriggered);
+            }
+          }
+        },
+        gpsOptions
+      );
+
+      watchTimeoutRef.current = window.setTimeout(() => {
+        stopGpsWatch();
+        if (bestAccuracyRef.current === Infinity) {
+          applyDefaultHyderabadFallback(userTriggered);
+        }
+      }, 16000);
     },
-    [
-      liveLocationText,
-      resolveCoordsToReadableAddress,
-      t.fetchingLocationLabel,
-      t.gpsTimeoutError,
-      t.gpsUnavailableError,
-      t.gpsUnsupportedError,
-      t.locationDeniedError,
-    ]
+    [lang, resolveCoordsToReadableAddress, stopGpsWatch, t.loadingAddressLabel]
   );
 
-  // Auto-populate address on mount only if geolocation permission is already granted
+  // Automatically fetch live device GPS location 500ms after page/map mount
   useEffect(() => {
-    if (!navigator.permissions?.query) return;
-    let active = true;
-    navigator.permissions
-      .query({ name: 'geolocation' })
-      .then((status) => {
-        if (active && status.state === 'granted') {
-          detectLiveLocation(false);
-        }
-      })
-      .catch(() => {
-        // Wait for explicit GPS button click
-      });
-    return () => {
-      active = false;
-    };
+    if (hasTriggeredInitialGpsRef.current) return;
+    hasTriggeredInitialGpsRef.current = true;
+    const timer = window.setTimeout(() => {
+      detectLiveLocation(false);
+    }, 500);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isFetchingLocation =
-    locating || liveLocationText.trim() === t.fetchingLocationLabel;
+    locating ||
+    liveLocationText.trim() === t.fetchingLocationLabel ||
+    liveLocationText.trim() === t.loadingAddressLabel;
 
   const effectiveLiveLabel =
     (!isFetchingLocation && liveLocationText.trim()) ||
@@ -429,44 +596,44 @@ export function HyderabadRouteMap({
     onRouteChange,
   ]);
 
+  // Inline Drop Picker Leaflet map refs (declared cleanly before map effects)
+  const dropMapContainerRef = useRef<HTMLDivElement | null>(null);
+  const dropMapRef = useRef<L.Map | null>(null);
+  const dropPickerMarkerRef = useRef<L.Marker | null>(null);
+
   // Keep latest map click & draggable pickup pin handlers wired cleanly
   useEffect(() => {
-    mapClickHandlerRef.current = (latlng: L.LatLng) => {
-      const coord: LatLngLiteral = { lat: latlng.lat, lng: latlng.lng };
-      const initialLabel = `${t.mapPinLabel} (${coord.lat.toFixed(4)}, ${coord.lng.toFixed(4)})`;
-      setCounterpartCoord(coord);
-      setCounterpartLabel(initialLabel);
-      setAddressInput(initialLabel);
-      setShowSuggestions(false);
-      setAddressError(null);
-      setRiderStepIdx(0);
-      setIsTracking(true);
-
-      void resolveCoordsToReadableAddress(coord).then((readable) => {
-        setCounterpartLabel(readable);
-        setAddressInput(readable);
-      });
-    };
-
-    pickupDragHandlerRef.current = (latlng: L.LatLng) => {
-      const coord: LatLngLiteral = { lat: latlng.lat, lng: latlng.lng };
+    const updatePickupFromCoord = (coord: LatLngLiteral) => {
       if (directionMode === 'sending') {
+        hasUserEditedLiveRef.current = true;
+        stopGpsWatch();
         setLiveCoord(coord);
         setGpsActive(true);
-        setGeoError(null);
+        setGeoFallback(false);
+        setGpsAccuracyMeters(null);
         setLocating(true);
         setLiveLocationText(t.fetchingLocationLabel);
+        pickupMarkerRef.current?.setLatLng([coord.lat, coord.lng]);
+        if (!counterpartCoord) {
+          focusMapOnCoord(coord, 16);
+        }
         void resolveCoordsToReadableAddress(coord).then((readable) => {
           setLiveLocationText(readable);
           setHasCustomLiveText(true);
           setLocating(false);
           pickupMarkerRef.current?.openPopup();
+          onLiveLocationUpdateRef.current?.({
+            address: readable,
+            lat: coord.lat,
+            lng: coord.lng,
+          });
         });
       } else {
         setCounterpartCoord(coord);
         setAddressError(null);
         setCounterpartLabel(t.fetchingLocationLabel);
         setAddressInput(t.fetchingLocationLabel);
+        pickupMarkerRef.current?.setLatLng([coord.lat, coord.lng]);
         void resolveCoordsToReadableAddress(coord).then((readable) => {
           setCounterpartLabel(readable);
           setAddressInput(readable);
@@ -474,9 +641,66 @@ export function HyderabadRouteMap({
         });
       }
     };
+
+    const updateDropFromCoord = (coord: LatLngLiteral) => {
+      if (directionMode === 'sending') {
+        const initialLabel = `${t.mapPinLabel} (${coord.lat.toFixed(4)}, ${coord.lng.toFixed(4)})`;
+        setCounterpartCoord(coord);
+        setCounterpartLabel(initialLabel);
+        setAddressInput(initialLabel);
+        setShowSuggestions(false);
+        setAddressError(null);
+        setRiderStepIdx(0);
+        setIsTracking(true);
+        dropMarkerRef.current?.setLatLng([coord.lat, coord.lng]);
+
+        void resolveCoordsToReadableAddress(coord).then((readable) => {
+          setCounterpartLabel(readable);
+          setAddressInput(readable);
+          dropMarkerRef.current?.openPopup();
+        });
+      } else {
+        setLiveCoord(coord);
+        setGpsActive(true);
+        setGeoFallback(false);
+        setLocating(true);
+        setLiveLocationText(t.fetchingLocationLabel);
+        dropMarkerRef.current?.setLatLng([coord.lat, coord.lng]);
+        if (!counterpartCoord) {
+          focusMapOnCoord(coord, 16);
+        }
+        void resolveCoordsToReadableAddress(coord).then((readable) => {
+          setLiveLocationText(readable);
+          setHasCustomLiveText(true);
+          setLocating(false);
+          dropMarkerRef.current?.openPopup();
+        });
+      }
+    };
+
+    mapClickHandlerRef.current = (latlng: L.LatLng) => {
+      const coord: LatLngLiteral = { lat: latlng.lat, lng: latlng.lng };
+      if (mapTapTarget === 'pickup') {
+        updatePickupFromCoord(coord);
+      } else {
+        updateDropFromCoord(coord);
+      }
+    };
+
+    pickupDragHandlerRef.current = (latlng: L.LatLng) => {
+      updatePickupFromCoord({ lat: latlng.lat, lng: latlng.lng });
+    };
+
+    dropDragHandlerRef.current = (latlng: L.LatLng) => {
+      updateDropFromCoord({ lat: latlng.lat, lng: latlng.lng });
+    };
   }, [
+    counterpartCoord,
     directionMode,
+    focusMapOnCoord,
+    mapTapTarget,
     resolveCoordsToReadableAddress,
+    stopGpsWatch,
     t.fetchingLocationLabel,
     t.mapPinLabel,
   ]);
@@ -486,9 +710,12 @@ export function HyderabadRouteMap({
     const container = mapContainerRef.current;
     if (!container || mapRef.current) return;
 
+    const initialCoord = liveCoordRef.current || LEAFLET_DEFAULT_CENTER;
+    const initialZoom = gpsActiveRef.current ? 17 : 14;
+
     const map = L.map(container, {
-      center: [LEAFLET_DEFAULT_CENTER.lat, LEAFLET_DEFAULT_CENTER.lng],
-      zoom: 14,
+      center: [initialCoord.lat, initialCoord.lng],
+      zoom: initialZoom,
       zoomControl: true,
     });
 
@@ -503,15 +730,44 @@ export function HyderabadRouteMap({
 
     mapRef.current = map;
 
-    // Ensure tiles render cleanly after responsive grid layout settles
-    const resizeObserver = new ResizeObserver(() => {
+    const refreshMapDimensions = () => {
       map.invalidateSize();
-    });
+    };
+
+    // Recalculate dimensions on container resize, viewport intersection, visibility change, and initial layout settle
+    const resizeObserver = new ResizeObserver(refreshMapDimensions);
     resizeObserver.observe(container);
-    window.setTimeout(() => map.invalidateSize(), 120);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          refreshMapDimensions();
+        }
+      },
+      { threshold: 0.05 }
+    );
+    intersectionObserver.observe(container);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        window.setTimeout(refreshMapDimensions, 60);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('resize', refreshMapDimensions);
+
+    const t1 = window.setTimeout(refreshMapDimensions, 50);
+    const t2 = window.setTimeout(refreshMapDimensions, 250);
+    const t3 = window.setTimeout(refreshMapDimensions, 650);
 
     return () => {
       resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('resize', refreshMapDimensions);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
       map.remove();
       mapRef.current = null;
       pickupMarkerRef.current = null;
@@ -560,11 +816,16 @@ export function HyderabadRouteMap({
         dropLabel
       )}</div></div>`;
       if (!dropMarkerRef.current) {
-        dropMarkerRef.current = L.marker([dropCoord.lat, dropCoord.lng], {
+        const marker = L.marker([dropCoord.lat, dropCoord.lng], {
           icon: createPinIcon('red'),
+          draggable: true,
         })
           .addTo(map)
           .bindPopup(popupHtml);
+        marker.on('dragend', () => {
+          dropDragHandlerRef.current(marker.getLatLng());
+        });
+        dropMarkerRef.current = marker;
       } else {
         dropMarkerRef.current.setLatLng([dropCoord.lat, dropCoord.lng]);
         dropMarkerRef.current.setPopupContent(popupHtml);
@@ -573,6 +834,7 @@ export function HyderabadRouteMap({
       dropMarkerRef.current.remove();
       dropMarkerRef.current = null;
     }
+    map.invalidateSize();
   }, [
     pickupCoord,
     dropCoord,
@@ -581,6 +843,123 @@ export function HyderabadRouteMap({
     t.pickupPointLabel,
     t.dropPointLabel,
   ]);
+
+  // Smoothly pan/zoom map & recalculate size whenever live coordinates update without an active 2-point route
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || counterpartCoord) return;
+    map.invalidateSize();
+    map.setView([liveCoord.lat, liveCoord.lng], gpsActive ? 17 : 15, {
+      animate: true,
+    });
+  }, [liveCoord, gpsActive, counterpartCoord]);
+
+  // Ensure Leaflet recalculates size whenever direction mode or inline drop map layout toggles
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      mapRef.current?.invalidateSize();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [directionMode, showDropMap]);
+
+  // Initialize & sync inline collapsible Drop Picker Leaflet map
+  useEffect(() => {
+    if (!showDropMap) {
+      if (dropMapRef.current) {
+        dropMapRef.current.remove();
+        dropMapRef.current = null;
+        dropPickerMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const container = dropMapContainerRef.current;
+    if (!container || dropMapRef.current) return;
+
+    const initialPos = counterpartCoord || LEAFLET_DEFAULT_CENTER;
+    const dropMap = L.map(container, {
+      center: [initialPos.lat, initialPos.lng],
+      zoom: 13,
+      zoomControl: true,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(dropMap);
+
+    const marker = L.marker([initialPos.lat, initialPos.lng], {
+      icon: createPinIcon('red'),
+      draggable: true,
+    }).addTo(dropMap);
+
+    const handlePickCoords = (latlng: L.LatLng) => {
+      const coord: LatLngLiteral = { lat: latlng.lat, lng: latlng.lng };
+      marker.setLatLng([coord.lat, coord.lng]);
+      setCounterpartCoord(coord);
+      setCounterpartLabel(t.loadingAddressLabel);
+      setAddressInput(t.loadingAddressLabel);
+      setShowSuggestions(false);
+      setAddressError(null);
+      setRiderStepIdx(0);
+      setIsTracking(true);
+
+      void resolveCoordsToReadableAddress(coord).then((readable) => {
+        setCounterpartLabel(readable);
+        setAddressInput(readable);
+      });
+    };
+
+    marker.on('dragend', () => {
+      handlePickCoords(marker.getLatLng());
+    });
+
+    dropMap.on('click', (ev: L.LeafletMouseEvent) => {
+      handlePickCoords(ev.latlng);
+    });
+
+    dropMapRef.current = dropMap;
+    dropPickerMarkerRef.current = marker;
+
+    const refreshDropMap = () => {
+      dropMap.invalidateSize();
+    };
+    const resizeObserver = new ResizeObserver(refreshDropMap);
+    resizeObserver.observe(container);
+    const t1 = window.setTimeout(refreshDropMap, 60);
+    const t2 = window.setTimeout(refreshDropMap, 220);
+    const t3 = window.setTimeout(refreshDropMap, 500);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      dropMap.remove();
+      dropMapRef.current = null;
+      dropPickerMarkerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showDropMap]);
+
+  // Keep inline drop picker marker synced & smoothly centered if counterpartCoord updates externally
+  useEffect(() => {
+    if (!showDropMap || !dropMapRef.current || !dropPickerMarkerRef.current) {
+      return;
+    }
+    if (counterpartCoord) {
+      dropPickerMarkerRef.current.setLatLng([
+        counterpartCoord.lat,
+        counterpartCoord.lng,
+      ]);
+      dropMapRef.current.invalidateSize();
+      dropMapRef.current.setView(
+        [counterpartCoord.lat, counterpartCoord.lng],
+        16,
+        { animate: true }
+      );
+    }
+  }, [showDropMap, counterpartCoord]);
 
   // Compute & draw driving route via free OpenStreetMap OSRM service (with geodesic fallback)
   useEffect(() => {
@@ -623,9 +1002,10 @@ export function HyderabadRouteMap({
       }).addTo(mapRef.current);
       routePolylineRef.current = polyline;
 
+      mapRef.current.invalidateSize();
       const bounds = L.latLngBounds(latLngs);
       if (bounds.isValid()) {
-        mapRef.current.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
+        mapRef.current.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
       }
 
       setDistanceKm(km);
@@ -805,6 +1185,7 @@ export function HyderabadRouteMap({
     setAddressInput(sug.label);
     setRiderStepIdx(0);
     setIsTracking(true);
+    focusMapOnCoord(sug.coord, 16);
   };
 
   const resolveTypedAddress = async (
@@ -856,7 +1237,7 @@ export function HyderabadRouteMap({
   const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     const query = addressInput.trim();
-    if (!query) {
+    if (!query || query === t.loadingAddressLabel) {
       setAddressError(
         directionMode === 'sending' ? t.enterRecipientError : t.enterSenderError
       );
@@ -955,61 +1336,169 @@ export function HyderabadRouteMap({
   };
 
   const liveLocationBox = (
-    <div className="relative flex items-center">
-      <input
-        ref={liveInputRef}
-        id="spot-live-location-input"
-        type="text"
-        value={liveLocationText}
-        readOnly={locating}
-        onChange={(e) => {
-          setLiveLocationText(e.target.value);
-          setHasCustomLiveText(true);
-          setGpsActive(false);
-          if (geoError) setGeoError(null);
-        }}
-        placeholder={
-          directionMode === 'sending'
-            ? t.pickupYourLocationValue
-            : t.dropYourLocationValue
-        }
-        aria-label={
-          directionMode === 'sending'
-            ? t.pickupYourLocationValue
-            : t.dropYourLocationValue
-        }
-        className={`w-full min-h-[48px] pl-3.5 pr-12 py-2.5 rounded-xl border text-sm font-medium placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D6FB8] focus:border-[#1D6FB8] ${
-          locating
-            ? 'bg-blue-50/40 border-blue-200 text-slate-600'
-            : gpsActive
-              ? 'bg-blue-50/50 border-blue-200 text-slate-900'
-              : 'bg-white border-slate-300 text-slate-900'
-        }`}
-      />
-      <button
-        type="button"
-        onClick={() => detectLiveLocation(true)}
-        disabled={locating}
-        title={t.useLiveLocation}
-        aria-label={t.useLiveLocation}
-        className={`absolute right-1.5 min-h-[38px] min-w-[38px] rounded-lg border flex items-center justify-center transition-colors shrink-0 disabled:opacity-60 cursor-pointer ${
-          gpsActive
-            ? 'bg-[#1D6FB8] border-[#1D6FB8] text-white hover:bg-[#1557b0]'
-            : 'bg-white border-slate-200 hover:border-blue-300 text-[#1D6FB8]'
-        }`}
-      >
-        <LocateFixed className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
-      </button>
+    <div className="relative space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          htmlFor={
+            directionMode === 'sending'
+              ? 'pickup-location-input'
+              : 'drop-location-input'
+          }
+          className="block text-sm font-semibold text-slate-700"
+        >
+          {directionMode === 'sending' ? t.pickupPointLabel : t.dropPointLabel}
+        </label>
+
+        {(isRefiningGps || (gpsActive && gpsAccuracyMeters !== null)) && (
+          <span
+            className={`text-[11px] font-medium ${
+              gpsAccuracyMeters !== null && gpsAccuracyMeters < 50
+                ? 'text-emerald-700'
+                : 'text-[#1D6FB8]'
+            }`}
+          >
+            {isRefiningGps
+              ? t.gpsRefiningLabel
+              : `${t.gpsAccuracyLockedLabel} (~${gpsAccuracyMeters}m)`}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="relative flex-1 flex items-center">
+          <input
+            ref={liveInputRef}
+            id={
+              directionMode === 'sending'
+                ? 'pickup-location-input'
+                : 'drop-location-input'
+            }
+            type="text"
+            value={liveLocationText}
+            onFocus={() =>
+              setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop')
+            }
+            onChange={(e) => {
+              hasUserEditedLiveRef.current = true;
+              stopGpsWatch();
+              setLocating(false);
+              setLiveLocationText(e.target.value);
+              setHasCustomLiveText(true);
+              setGpsActive(false);
+              setGpsAccuracyMeters(null);
+              if (geoFallback) setGeoFallback(false);
+            }}
+            onBlur={() => {
+              const trimmed = liveLocationText.trim();
+              if (
+                !gpsActive &&
+                !locating &&
+                hasCustomLiveText &&
+                trimmed.length >= 3 &&
+                trimmed !== t.pickupYourLocationValue &&
+                trimmed !== t.dropYourLocationValue
+              ) {
+                void resolveTypedAddress(trimmed).then((res) => {
+                  if (res) {
+                    setLiveCoord(res.coord);
+                    focusMapOnCoord(res.coord, 16);
+                  }
+                });
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const trimmed = liveLocationText.trim();
+                if (trimmed.length >= 3) {
+                  e.preventDefault();
+                  void resolveTypedAddress(trimmed).then((res) => {
+                    if (res) {
+                      setLiveCoord(res.coord);
+                      setLiveLocationText(res.label);
+                      focusMapOnCoord(res.coord, 16);
+                    }
+                  });
+                }
+              }
+            }}
+            placeholder={
+              locating
+                ? t.fetchingLocationLabel
+                : geoFallback
+                  ? t.typeLocationOrMapPlaceholder
+                  : directionMode === 'sending'
+                    ? t.enterPickupOrGpsPlaceholder
+                    : t.enterDropOrGpsPlaceholder
+            }
+            aria-label={
+              directionMode === 'sending' ? t.pickupPointLabel : t.dropPointLabel
+            }
+            className={`w-full min-h-[48px] pl-3.5 pr-11 py-3 rounded-xl border text-sm font-medium placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] ${
+              locating
+                ? 'bg-blue-50/40 border-blue-200 text-slate-600'
+                : gpsActive
+                  ? 'bg-blue-50/50 border-blue-300 text-slate-900'
+                  : 'bg-slate-50 border-slate-300 text-slate-900'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
+              detectLiveLocation(true);
+            }}
+            disabled={locating}
+            title={t.useLiveLocation}
+            aria-label={t.useLiveLocation}
+            className={`absolute right-2 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center transition-colors shrink-0 disabled:opacity-60 cursor-pointer ${
+              gpsActive
+                ? 'bg-blue-50 text-[#2563eb] hover:bg-blue-100'
+                : 'text-[#2563eb] hover:bg-blue-50'
+            }`}
+          >
+            <LocateFixed className={`w-5 h-5 ${locating ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
+            detectLiveLocation(true);
+          }}
+          disabled={locating}
+          className="min-h-[44px] sm:min-h-[48px] px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1D6FB8] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
+        >
+          <LocateFixed className={`w-4 h-4 shrink-0 ${locating ? 'animate-spin' : ''}`} />
+          <span>{locating ? t.locatingLabel : t.useLiveLocation}</span>
+        </button>
+      </div>
     </div>
   );
 
   const addressSearchBox = (
     <div className="relative">
+      <label
+        htmlFor={
+          directionMode === 'sending'
+            ? 'drop-location-input'
+            : 'pickup-sender-input'
+        }
+        className="block text-sm font-semibold text-slate-700 mb-1.5"
+      >
+        {directionMode === 'sending'
+          ? t.dropRecipientLabel
+          : t.pickupSenderLabel}
+      </label>
       <div className="relative flex items-center">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
         <input
           ref={addressInputRef}
-          id="spot-recipient-address"
+          id={
+            directionMode === 'sending'
+              ? 'drop-location-input'
+              : 'pickup-sender-input'
+          }
           type="text"
           value={addressInput}
           onChange={(e) => {
@@ -1018,18 +1507,23 @@ export function HyderabadRouteMap({
             setShowSuggestions(true);
             if (addressError) setAddressError(null);
           }}
-          onFocus={() => setShowSuggestions(true)}
+          onFocus={() => {
+            setShowSuggestions(true);
+            setMapTapTarget(directionMode === 'sending' ? 'drop' : 'pickup');
+          }}
           placeholder={
             directionMode === 'sending'
-              ? t.recipientsAddressPlaceholder
-              : t.sendersAddressPlaceholder
+              ? t.searchDropOrMapPlaceholder
+              : t.searchSenderOrMapPlaceholder
           }
           aria-label={
             directionMode === 'sending'
-              ? t.recipientsAddressPlaceholder
-              : t.sendersAddressPlaceholder
+              ? t.dropRecipientLabel
+              : t.pickupSenderLabel
           }
-          className="w-full min-h-[48px] pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8] focus:border-[#1D6FB8]"
+          className={`w-full min-h-[48px] pl-10 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-[#ea580c] ${
+            addressInput ? 'pr-20' : 'pr-12'
+          }`}
         />
         {addressInput && (
           <button
@@ -1045,11 +1539,25 @@ export function HyderabadRouteMap({
               addressInputRef.current?.focus();
             }}
             aria-label="Clear address"
-            className="absolute right-2.5 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"
+            className="absolute right-11 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setShowDropMap((prev) => !prev)}
+          title={t.selectOnMapTitle}
+          aria-label={t.selectOnMapTitle}
+          aria-expanded={showDropMap}
+          className={`absolute right-2 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+            showDropMap
+              ? 'bg-orange-100 text-[#ea580c]'
+              : 'text-[#ea580c] hover:bg-orange-50'
+          }`}
+        >
+          <MapPin className="w-5 h-5" />
+        </button>
       </div>
 
       {showSuggestions && suggestions.length > 0 && (
@@ -1070,6 +1578,15 @@ export function HyderabadRouteMap({
             </li>
           ))}
         </ul>
+      )}
+
+      {showDropMap && (
+        <div
+          id="drop-map-container"
+          className="mt-2.5 w-full h-[200px] rounded-xl overflow-hidden border border-slate-300 isolate relative z-0"
+        >
+          <div id="drop-leaflet-map" ref={dropMapContainerRef} className="w-full h-full" />
+        </div>
       )}
     </div>
   );
@@ -1169,7 +1686,11 @@ export function HyderabadRouteMap({
               {/* Vertical Dot-to-Pin Route Connector */}
               <div
                 aria-hidden="true"
-                className="flex flex-col items-center justify-between py-4 shrink-0"
+                className={`flex flex-col items-center justify-between shrink-0 pt-11 ${
+                  showDropMap && directionMode === 'sending'
+                    ? 'pb-[224px]'
+                    : 'pb-5'
+                }`}
               >
                 <span className="w-3 h-3 rounded-full bg-[#1D6FB8] ring-4 ring-blue-100" />
                 <span className="w-0.5 flex-1 my-1.5 border-l-2 border-dashed border-slate-300" />
@@ -1190,15 +1711,6 @@ export function HyderabadRouteMap({
                 )}
               </div>
             </div>
-
-            {geoError && (
-              <p
-                role="alert"
-                className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900"
-              >
-                {geoError}
-              </p>
-            )}
 
             {addressError && (
               <p role="alert" className="text-xs font-medium text-rose-600">
@@ -1244,10 +1756,58 @@ export function HyderabadRouteMap({
 
       {/* Right: Free Interactive OpenStreetMap via Leaflet.js */}
       <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs flex flex-col isolate relative z-0">
+        <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Map tap target"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200"
+          >
+            <button
+              type="button"
+              onClick={() => setMapTapTarget('pickup')}
+              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                mapTapTarget === 'pickup'
+                  ? 'bg-[#1D6FB8] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-current shrink-0" />
+              <span>{t.pickupPointLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapTapTarget('drop')}
+              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                mapTapTarget === 'drop'
+                  ? 'bg-[#EA580C] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-current shrink-0" />
+              <span>{t.dropPointLabel}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMapTapTarget('pickup');
+              detectLiveLocation(true);
+            }}
+            disabled={locating}
+            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[#1D6FB8] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <LocateFixed
+              className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`}
+            />
+            <span>{t.useLiveLocation}</span>
+          </button>
+        </div>
+
         <div
           id="live-osm-map"
           ref={mapContainerRef}
-          className="w-full h-[300px] sm:h-[380px] lg:h-full lg:min-h-[480px] bg-slate-100"
+          className="w-full h-[300px] sm:h-[380px] lg:flex-1 lg:min-h-[440px] bg-slate-100"
         />
       </div>
     </section>

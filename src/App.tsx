@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   addDoc,
   collection,
@@ -26,6 +26,7 @@ import {
   resolveHyderabadCoords,
 } from './utils/geo';
 import {
+  AlertCircle,
   Bike,
   CheckCircle2,
   ClipboardList,
@@ -34,17 +35,20 @@ import {
   LogIn,
   ShieldCheck,
   User,
+  X,
 } from 'lucide-react';
 import {
   buildValidatedCourierDispatchDoc,
   buildValidatedFirestoreBooking,
   buildValidatedPartnerDoc,
+  CUSTOMERS_COLLECTION,
   db,
   handleFirestoreError,
   OperationType,
   SSPART_BOOKINGS_COLLECTION,
   SSPART_COURIER_DISPATCH_COLLECTION,
   SSPART_PARTNERS_COLLECTION,
+  upsertCustomerDirectoryRecord,
 } from './firebase';
 import {
   playBookingAlert,
@@ -57,6 +61,7 @@ import {
   BookingStatus,
   CourierDeliveryMode,
   CourierDispatchOrder,
+  CustomerRecord,
   DeliveryPartner,
   Language,
   SavedAddress,
@@ -130,8 +135,8 @@ function detectCareUrlParam(): boolean {
   );
 }
 
-function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
-  const data = snapshot.data() as Record<string, unknown>;
+function mapDocToBooking(snapshot: DocumentSnapshot): Booking {
+  const data = (snapshot.data() ?? {}) as Record<string, unknown>;
   const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
   const ratedTs = data.ratedAt instanceof Timestamp ? data.ratedAt : null;
   return {
@@ -154,7 +159,9 @@ function mapDocToBooking(snapshot: QueryDocumentSnapshot): Booking {
     dropLng: typeof data.dropLng === 'number' ? data.dropLng : undefined,
     pickupOtp: typeof data.pickupOtp === 'string' ? data.pickupOtp : undefined,
     courierMode:
-      data.courierMode === 'SpotDelivery' || data.courierMode === 'Courier'
+      data.courierMode === 'SpotDelivery' ||
+      data.courierMode === 'Courier' ||
+      data.courierMode === 'SameDayDelivery'
         ? data.courierMode
         : undefined,
     distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : undefined,
@@ -226,10 +233,46 @@ function mapDocToPartner(snapshot: DocumentSnapshot): DeliveryPartner | null {
   };
 }
 
+function mapDocToCustomer(snapshot: DocumentSnapshot): CustomerRecord | null {
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data() as Record<string, unknown>;
+  const lastActiveTs =
+    data.lastActive instanceof Timestamp ? data.lastActive : null;
+  const createdTs = data.createdAt instanceof Timestamp ? data.createdAt : null;
+  const updatedTs = data.updatedAt instanceof Timestamp ? data.updatedAt : null;
+  const resolvedMs =
+    lastActiveTs?.toMillis() ??
+    updatedTs?.toMillis() ??
+    createdTs?.toMillis() ??
+    Date.now();
+  return {
+    uid: typeof data.uid === 'string' ? data.uid : snapshot.id,
+    name: typeof data.name === 'string' ? data.name : '',
+    phone: typeof data.phone === 'string' ? data.phone : '',
+    location: typeof data.location === 'string' ? data.location : '',
+    pickupAddress:
+      typeof data.pickupAddress === 'string' ? data.pickupAddress : '',
+    lat: typeof data.lat === 'number' ? data.lat : undefined,
+    lng: typeof data.lng === 'number' ? data.lng : undefined,
+    source:
+      data.source === 'app_open' ||
+      data.source === 'gps' ||
+      data.source === 'login' ||
+      data.source === 'profile' ||
+      data.source === 'booking'
+        ? data.source
+        : undefined,
+    createdAtLabel:
+      typeof data.createdAtLabel === 'string' ? data.createdAtLabel : '',
+    lastActiveMs: resolvedMs,
+  };
+}
+
 function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder {
   const data = snapshot.data() as Record<string, unknown>;
   const ts = data.createdAt instanceof Timestamp ? data.createdAt : null;
   return {
+    docId: snapshot.id,
     bookingId: typeof data.bookingId === 'string' ? data.bookingId : snapshot.id,
     orderNumber: typeof data.orderNumber === 'number' ? data.orderNumber : 1001,
     ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
@@ -240,7 +283,12 @@ function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder
     pickupLng: typeof data.pickupLng === 'number' ? data.pickupLng : undefined,
     dropLat: typeof data.dropLat === 'number' ? data.dropLat : undefined,
     dropLng: typeof data.dropLng === 'number' ? data.dropLng : undefined,
-    courierMode: data.courierMode === 'Courier' ? 'Courier' : 'SpotDelivery',
+    courierMode:
+      data.courierMode === 'Courier'
+        ? 'Courier'
+        : data.courierMode === 'SameDayDelivery'
+        ? 'SameDayDelivery'
+        : 'SpotDelivery',
     distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : 3,
     estimatedAmount:
       typeof data.estimatedAmount === 'number' ? data.estimatedAmount : 30,
@@ -311,7 +359,11 @@ export default function App() {
     dropCoord?: { lat: number; lng: number };
     courierMode?: CourierDeliveryMode;
   }>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [isRinging, setIsRinging] = useState<boolean>(false);
   const [activeAlertBooking, setActiveAlertBooking] = useState<Booking | null>(
     null
@@ -324,6 +376,8 @@ export default function App() {
   const promptedTrackingDocIdsRef = useRef<Set<string>>(new Set());
   const [partnerProfile, setPartnerProfile] = useState<DeliveryPartner | null>(null);
   const [partnersList, setPartnersList] = useState<DeliveryPartner[]>([]);
+  const [customersList, setCustomersList] = useState<CustomerRecord[]>([]);
+  const hasRecordedAppOpenRef = useRef<boolean>(false);
   const [activePartnerDocId, setActivePartnerDocId] = useState<string | null>(() =>
     loadFromStorage<string | null>(STORAGE_KEYS.partnerDocId, null)
   );
@@ -367,6 +421,21 @@ export default function App() {
       stopBookingAlert();
     };
   }, []);
+
+  // Record customer presence whenever the customer opens the app
+  useEffect(() => {
+    if (hasRecordedAppOpenRef.current) return;
+    hasRecordedAppOpenRef.current = true;
+    const activePhone = loggedInPhone || profile.phone || '';
+    void upsertCustomerDirectoryRecord({
+      docId: clientOwnerId,
+      name: profile.name,
+      phone: activePhone,
+      location: profile.defaultLocality || 'Hyderabad',
+      pickupAddress: profile.defaultLocality || 'Hyderabad',
+      source: 'app_open',
+    });
+  }, [clientOwnerId, loggedInPhone, profile.defaultLocality, profile.name, profile.phone]);
 
   // Ensure ringtone never plays outside the authenticated Customer Care panel
   useEffect(() => {
@@ -472,6 +541,10 @@ export default function App() {
         }
       },
       (error) => {
+        if (view === 'partner') {
+          console.error('Partner bookings sync warning:', error);
+          return;
+        }
         try {
           handleFirestoreError(
             error,
@@ -506,15 +579,12 @@ export default function App() {
         }
       },
       (error) => {
-        try {
-          handleFirestoreError(
-            error,
-            OperationType.GET,
-            `${SSPART_PARTNERS_COLLECTION}/${activePartnerDocId}`
-          );
-        } catch (wrapped) {
-          setFirestoreError(wrapped as Error);
-        }
+        console.error(
+          'Firestore partner profile sync warning:',
+          `${SSPART_PARTNERS_COLLECTION}/${activePartnerDocId}`,
+          error
+        );
+        showToast(t.partnerSyncWarningToast, 'error');
       }
     );
 
@@ -632,6 +702,39 @@ export default function App() {
     return () => unsubscribe();
   }, [view, isCareAuthenticated]);
 
+  // Customer Care real-time listener on registered & active customers directory
+  useEffect(() => {
+    if (view !== 'admin' || !isCareAuthenticated) {
+      setCustomersList([]);
+      return;
+    }
+
+    const customersQuery = query(
+      collection(db, CUSTOMERS_COLLECTION),
+      orderBy('lastActive', 'desc'),
+      limit(100)
+    );
+
+    const unsubscribe = onSnapshot(
+      customersQuery,
+      (snapshot) => {
+        const mapped = snapshot.docs
+          .map(mapDocToCustomer)
+          .filter((c): c is CustomerRecord => c !== null);
+        setCustomersList(mapped);
+      },
+      (error) => {
+        console.error(
+          'Firestore customers directory sync warning:',
+          CUSTOMERS_COLLECTION,
+          error
+        );
+      }
+    );
+
+    return () => unsubscribe();
+  }, [view, isCareAuthenticated]);
+
   // Real-time courier dispatch queue & rider's accepted jobs ONLY for Customer Care-approved partners
   useEffect(() => {
     if (
@@ -664,6 +767,7 @@ export default function App() {
       limit(50)
     );
 
+    const partnerUid = partnerProfile.uid;
     const unsubPending = onSnapshot(
       pendingDispatchQuery,
       (snapshot) => {
@@ -672,15 +776,12 @@ export default function App() {
         setAvailableDispatches(mapped);
       },
       (error) => {
-        try {
-          handleFirestoreError(
-            error,
-            OperationType.LIST,
-            SSPART_COURIER_DISPATCH_COLLECTION
-          );
-        } catch (wrapped) {
-          setFirestoreError(wrapped as Error);
-        }
+        console.error(
+          'Firestore pending dispatch sync warning:',
+          SSPART_COURIER_DISPATCH_COLLECTION,
+          error
+        );
+        showToast(t.partnerSyncWarningToast, 'error');
       }
     );
 
@@ -692,15 +793,12 @@ export default function App() {
         setMyDispatches(mapped);
       },
       (error) => {
-        try {
-          handleFirestoreError(
-            error,
-            OperationType.LIST,
-            SSPART_COURIER_DISPATCH_COLLECTION
-          );
-        } catch (wrapped) {
-          setFirestoreError(wrapped as Error);
-        }
+        console.error(
+          'Firestore partner dispatch sync warning:',
+          `${SSPART_COURIER_DISPATCH_COLLECTION} (${partnerUid})`,
+          error
+        );
+        showToast(t.partnerSyncWarningToast, 'error');
       }
     );
 
@@ -710,15 +808,12 @@ export default function App() {
         setPartnerAcceptedBookings(snapshot.docs.map(mapDocToBooking));
       },
       (error) => {
-        try {
-          handleFirestoreError(
-            error,
-            OperationType.LIST,
-            SSPART_BOOKINGS_COLLECTION
-          );
-        } catch (wrapped) {
-          setFirestoreError(wrapped as Error);
-        }
+        console.error(
+          'Firestore partner accepted bookings sync warning:',
+          `${SSPART_BOOKINGS_COLLECTION} (${partnerUid})`,
+          error
+        );
+        showToast(t.partnerSyncWarningToast, 'error');
       }
     );
 
@@ -727,7 +822,64 @@ export default function App() {
       unsubMine();
       unsubAcceptedBookings();
     };
-  }, [view, partnerProfile, isPartnerLoggedIn]);
+  }, [view, partnerProfile?.uid, partnerProfile?.status, isPartnerLoggedIn]);
+
+  // Hydrate full booking details for any accepted dispatch missing from partnerAcceptedBookings
+  useEffect(() => {
+    if (
+      view !== 'partner' ||
+      !isPartnerLoggedIn ||
+      partnerProfile?.status !== 'approved' ||
+      myDispatches.length === 0
+    ) {
+      return;
+    }
+
+    const loadedIds = new Set(partnerAcceptedBookings.map((b) => b.docId));
+    const missingOrders = myDispatches.filter(
+      (order) => order.bookingId && !loadedIds.has(order.bookingId)
+    );
+    if (missingOrders.length === 0) return;
+
+    let cancelled = false;
+    void (async () => {
+      const fetched: Booking[] = [];
+      for (const order of missingOrders) {
+        try {
+          const snap = await getDoc(
+            doc(db, SSPART_BOOKINGS_COLLECTION, order.bookingId)
+          );
+          if (snap.exists()) {
+            fetched.push(mapDocToBooking(snap));
+          }
+        } catch {
+          // Non-fatal: customer details will still retry on next snapshot update
+        }
+      }
+      if (!cancelled && fetched.length > 0) {
+        setPartnerAcceptedBookings((prev) => {
+          const mapById = new Map<string, Booking>();
+          for (const b of prev) {
+            if (b.docId) mapById.set(b.docId, b);
+          }
+          for (const b of fetched) {
+            if (b.docId) mapById.set(b.docId, b);
+          }
+          return Array.from(mapById.values());
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    view,
+    isPartnerLoggedIn,
+    partnerProfile?.status,
+    myDispatches,
+    partnerAcceptedBookings,
+  ]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -806,11 +958,18 @@ export default function App() {
     }
   }, [isPartnerLoggedIn, activePartnerDocId]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 4000);
+  const showToast = (
+    msg: string,
+    variant: 'success' | 'error' = 'success'
+  ) => {
+    setToastState({ message: msg, variant });
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastState((curr) => (curr?.message === msg ? null : curr));
+      toastTimerRef.current = null;
+    }, 4500);
   };
 
   const toggleLanguage = () => {
@@ -929,6 +1088,17 @@ export default function App() {
         status: 'pending',
         createdAt: `Today, ${timeLabel}`,
         createdAtMs: Date.now(),
+      });
+      void upsertCustomerDirectoryRecord({
+        docId: clientOwnerId,
+        name: payload.customer,
+        phone: payload.phone,
+        location: payload.pickupLocality || payload.address,
+        pickupAddress: payload.pickupLocality || payload.address,
+        lat: pickupLat,
+        lng: pickupLng,
+        source: 'booking',
+        createdAtLabel: `Today, ${timeLabel}`,
       });
       setSelectedService(null);
       setView('my-bookings');
@@ -1240,62 +1410,159 @@ export default function App() {
     }
   };
 
-  const handleAcceptCourierDispatch = async (dispatch: CourierDispatchOrder) => {
-    if (!partnerProfile || partnerProfile.status !== 'approved') return;
+  const handleAcceptCourierDispatch = async (
+    dispatch: CourierDispatchOrder
+  ): Promise<boolean> => {
+    if (!partnerProfile || partnerProfile.status !== 'approved') {
+      showToast(t.partnerAcceptPermissionErrorToast, 'error');
+      return false;
+    }
     stopRiderDispatchRingtone();
+    const dispatchDocId = dispatch.docId || dispatch.bookingId;
+    const partnerDocId = activePartnerDocId || partnerProfile.uid;
     setClaimingDispatchId(dispatch.bookingId);
-    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
+    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatchDocId}`;
+
     try {
-      await runTransaction(db, async (tx) => {
+      const txResult = await runTransaction(db, async (tx) => {
         const dispatchRef = doc(
           db,
           SSPART_COURIER_DISPATCH_COLLECTION,
-          dispatch.bookingId
+          dispatchDocId
         );
         const bookingRef = doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId);
-        const [dispatchSnap, bookingSnap] = await Promise.all([
+        const partnerRef = doc(db, SSPART_PARTNERS_COLLECTION, partnerDocId);
+        const [dispatchSnap, bookingSnap, partnerSnap] = await Promise.all([
           tx.get(dispatchRef),
           tx.get(bookingRef),
+          tx.get(partnerRef),
         ]);
 
-        if (
-          !dispatchSnap.exists() ||
-          !bookingSnap.exists() ||
-          dispatchSnap.data().status !== 'pending' ||
-          bookingSnap.data().status !== 'pending'
-        ) {
+        if (!partnerSnap.exists()) {
+          throw new Error('PARTNER_NOT_APPROVED');
+        }
+        const partnerData = partnerSnap.data() as Record<string, unknown>;
+        const serverPartnerStatus =
+          typeof partnerData.status === 'string' ? partnerData.status : 'pending';
+        if (serverPartnerStatus !== 'approved' && serverPartnerStatus !== 'active') {
+          throw new Error('PARTNER_NOT_APPROVED');
+        }
+
+        if (!dispatchSnap.exists() || dispatchSnap.data().status !== 'pending') {
+          throw new Error('ORDER_ALREADY_CLAIMED');
+        }
+        if (!bookingSnap.exists() || bookingSnap.data().status !== 'pending') {
           throw new Error('ORDER_ALREADY_CLAIMED');
         }
 
-        const claimPayload = {
+        const resolvedUid =
+          typeof partnerData.uid === 'string' ? partnerData.uid : partnerDocId;
+        const resolvedPartnerId =
+          typeof partnerData.partnerId === 'string'
+            ? partnerData.partnerId
+            : partnerProfile.partnerId;
+        const resolvedName =
+          typeof partnerData.name === 'string'
+            ? partnerData.name
+            : partnerProfile.name;
+        const resolvedPhone =
+          typeof partnerData.phone === 'string'
+            ? partnerData.phone
+            : partnerProfile.phone;
+        const resolvedBike =
+          typeof partnerData.bikeNumber === 'string'
+            ? partnerData.bikeNumber
+            : partnerProfile.bikeNumber;
+
+        const claimPayload: Record<string, unknown> = {
           status: 'accepted',
-          acceptedByUid: partnerProfile.uid,
-          acceptedByPartnerId: partnerProfile.partnerId,
-          acceptedByName: partnerProfile.name,
-          acceptedByPhone: partnerProfile.phone,
-          acceptedByBikeNumber: partnerProfile.bikeNumber,
+          acceptedByUid: resolvedUid,
+          acceptedByPartnerId: resolvedPartnerId,
+          acceptedByName: resolvedName,
+          acceptedByPhone: resolvedPhone,
           updatedAt: serverTimestamp(),
         };
+        if (resolvedBike.length >= 2 && resolvedBike.length <= 30) {
+          claimPayload.acceptedByBikeNumber = resolvedBike;
+        }
+
         tx.update(dispatchRef, claimPayload);
         tx.update(bookingRef, claimPayload);
+
+        const mappedBooking = mapDocToBooking(bookingSnap);
+        const updatedBooking: Booking = {
+          ...mappedBooking,
+          status: 'accepted',
+          acceptedByUid: resolvedUid,
+          acceptedByPartnerId: resolvedPartnerId,
+          acceptedByName: resolvedName,
+          acceptedByPhone: resolvedPhone,
+          acceptedByBikeNumber:
+            resolvedBike.length >= 2 && resolvedBike.length <= 30
+              ? resolvedBike
+              : mappedBooking.acceptedByBikeNumber,
+        };
+        const updatedDispatch: CourierDispatchOrder = {
+          ...dispatch,
+          docId: dispatchDocId,
+          status: 'accepted',
+          acceptedByUid: resolvedUid,
+          acceptedByPartnerId: resolvedPartnerId,
+          acceptedByName: resolvedName,
+          acceptedByPhone: resolvedPhone,
+          acceptedByBikeNumber:
+            resolvedBike.length >= 2 && resolvedBike.length <= 30
+              ? resolvedBike
+              : dispatch.acceptedByBikeNumber,
+        };
+        return { updatedBooking, updatedDispatch };
       });
-      showToast(t.partnerAcceptedToast);
+
+      setAvailableDispatches((prev) =>
+        prev.filter((item) => item.bookingId !== dispatch.bookingId)
+      );
+      setMyDispatches((prev) => [
+        txResult.updatedDispatch,
+        ...prev.filter((item) => item.bookingId !== dispatch.bookingId),
+      ]);
+      setPartnerAcceptedBookings((prev) => [
+        txResult.updatedBooking,
+        ...prev.filter((item) => item.docId !== txResult.updatedBooking.docId),
+      ]);
+      showToast(t.partnerAcceptedToast, 'success');
+      return true;
     } catch (error) {
+      const errCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
       const msg = error instanceof Error ? error.message : String(error);
-      if (
-        msg.includes('ORDER_ALREADY_CLAIMED') ||
-        msg.includes('permission-denied') ||
-        msg.includes('PERMISSION_DENIED') ||
-        msg.includes('failed-precondition')
+      console.error('Partner accept booking error:', {
+        path: targetPath,
+        code: errCode,
+        message: msg,
+      });
+
+      if (msg.includes('ORDER_ALREADY_CLAIMED') || errCode === 'failed-precondition') {
+        showToast(t.partnerOrderAlreadyClaimedToast, 'error');
+      } else if (
+        msg.includes('PARTNER_NOT_APPROVED') ||
+        errCode === 'permission-denied' ||
+        msg.toLowerCase().includes('permission')
       ) {
-        showToast(t.partnerOrderAlreadyClaimedToast);
-        return;
+        showToast(t.partnerAcceptPermissionErrorToast, 'error');
+      } else if (
+        errCode === 'unavailable' ||
+        errCode === 'deadline-exceeded' ||
+        errCode === 'aborted' ||
+        msg.toLowerCase().includes('offline') ||
+        msg.toLowerCase().includes('network')
+      ) {
+        showToast(t.partnerAcceptNetworkErrorToast, 'error');
+      } else {
+        showToast(t.partnerAcceptGenericErrorToast, 'error');
       }
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, targetPath);
-      } catch (wrapped) {
-        setFirestoreError(wrapped as Error);
-      }
+      return false;
     } finally {
       setClaimingDispatchId(null);
     }
@@ -1303,8 +1570,9 @@ export default function App() {
 
   const handleCompleteCourierDispatch = async (dispatch: CourierDispatchOrder) => {
     if (!partnerProfile || partnerProfile.status !== 'approved') return;
+    const dispatchDocId = dispatch.docId || dispatch.bookingId;
     setClaimingDispatchId(dispatch.bookingId);
-    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatch.bookingId}`;
+    const targetPath = `${SSPART_COURIER_DISPATCH_COLLECTION}/${dispatchDocId}`;
     try {
       const batch = writeBatch(db);
       const completePayload = {
@@ -1312,7 +1580,7 @@ export default function App() {
         updatedAt: serverTimestamp(),
       };
       batch.update(
-        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.bookingId),
+        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatchDocId),
         completePayload
       );
       batch.update(
@@ -1320,12 +1588,43 @@ export default function App() {
         completePayload
       );
       await batch.commit();
-      showToast(t.partnerCompletedToast);
+      setMyDispatches((prev) =>
+        prev.map((item) =>
+          item.bookingId === dispatch.bookingId
+            ? { ...item, status: 'completed' }
+            : item
+        )
+      );
+      setPartnerAcceptedBookings((prev) =>
+        prev.map((item) =>
+          item.docId === dispatch.bookingId
+            ? { ...item, status: 'completed' }
+            : item
+        )
+      );
+      showToast(t.partnerCompletedToast, 'success');
     } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, targetPath);
-      } catch (wrapped) {
-        setFirestoreError(wrapped as Error);
+      const errCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error('Partner complete booking error:', {
+        path: targetPath,
+        code: errCode,
+        message: msg,
+      });
+      if (errCode === 'permission-denied' || msg.toLowerCase().includes('permission')) {
+        showToast(t.partnerAcceptPermissionErrorToast, 'error');
+      } else if (
+        errCode === 'unavailable' ||
+        errCode === 'deadline-exceeded' ||
+        msg.toLowerCase().includes('offline') ||
+        msg.toLowerCase().includes('network')
+      ) {
+        showToast(t.partnerAcceptNetworkErrorToast, 'error');
+      } else {
+        showToast(t.partnerAcceptGenericErrorToast, 'error');
       }
     } finally {
       setClaimingDispatchId(null);
@@ -1377,6 +1676,14 @@ export default function App() {
 
   const handleSaveProfile = (updated: UserProfile) => {
     setProfile(updated);
+    void upsertCustomerDirectoryRecord({
+      docId: clientOwnerId,
+      name: updated.name,
+      phone: updated.phone || loggedInPhone || '',
+      location: updated.defaultLocality || 'Hyderabad',
+      pickupAddress: updated.defaultLocality || 'Hyderabad',
+      source: 'profile',
+    });
     showToast(t.profileSavedToast);
   };
 
@@ -1396,9 +1703,33 @@ export default function App() {
   const handleLoginSuccess = (phone: string) => {
     setLoggedInPhone(phone);
     setProfile((prev) => ({ ...prev, phone }));
+    void upsertCustomerDirectoryRecord({
+      docId: clientOwnerId,
+      name: profile.name,
+      phone,
+      location: profile.defaultLocality || 'Hyderabad',
+      pickupAddress: profile.defaultLocality || 'Hyderabad',
+      source: 'login',
+    });
     setView('customer');
     showToast(t.welcomeAppToast);
   };
+
+  const handleCustomerLocationResolved = useCallback(
+    (info: { address: string; lat: number; lng: number }) => {
+      void upsertCustomerDirectoryRecord({
+        docId: clientOwnerId,
+        name: profile.name,
+        phone: loggedInPhone || profile.phone || '',
+        location: info.address,
+        pickupAddress: info.address,
+        lat: info.lat,
+        lng: info.lng,
+        source: 'gps',
+      });
+    },
+    [clientOwnerId, loggedInPhone, profile.name, profile.phone]
+  );
 
   const handleLogout = () => {
     setLoggedInPhone(null);
@@ -1469,22 +1800,42 @@ export default function App() {
 
         {/* Main Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
-          {toastMessage && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-6 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium flex items-center gap-2.5"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>{toastMessage}</span>
+        {/* Non-blocking Floating Toast Notification */}
+        {toastState && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed top-16 sm:top-20 right-4 left-4 sm:left-auto sm:max-w-md z-[60] p-3.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${
+              toastState.variant === 'error'
+                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              {toastState.variant === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              )}
+              <span className="break-words">{toastState.message}</span>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setToastState(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg hover:bg-black/5 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
           {view === 'customer' && (
             <CustomerHomeView
               lang={lang}
               onSelectService={handleOpenBooking}
               onNotify={showToast}
+              onCustomerLocationResolved={handleCustomerLocationResolved}
             />
           )}
 
@@ -1547,6 +1898,7 @@ export default function App() {
               lang={lang}
               bookings={bookings}
               partners={partnersList}
+              customers={customersList}
               isCareAuthenticated={isCareAuthenticated}
               isRinging={isRinging}
               activeAlertBooking={activeAlertBooking}

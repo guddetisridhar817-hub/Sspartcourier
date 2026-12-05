@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  CreditCard,
   Headphones,
   Info,
   MapPin,
@@ -41,12 +42,18 @@ interface CustomerHomeViewProps {
     }
   ) => void;
   onNotify?: (message: string) => void;
+  onCustomerLocationResolved?: (info: {
+    address: string;
+    lat: number;
+    lng: number;
+  }) => void;
 }
 
 export function CustomerHomeView({
   lang,
   onSelectService,
   onNotify,
+  onCustomerLocationResolved,
 }: CustomerHomeViewProps) {
   const t = TRANSLATIONS[lang];
   const [filter, setFilter] = useState<'all' | ServiceCategory>('all');
@@ -107,7 +114,10 @@ export function CustomerHomeView({
       onNotify?.(`${t.spotDeliveryCardTitle} ${t.serviceSelectedToastSuffix}`);
       scrollToElement('hyderabad-live-map');
       window.setTimeout(() => {
-        document.getElementById('spot-recipient-address')?.focus();
+        const input = document.querySelector<HTMLInputElement>(
+          '#drop-location-input, #pickup-sender-input'
+        );
+        input?.focus();
       }, 350);
       return;
     }
@@ -238,69 +248,128 @@ export function CustomerHomeView({
             <h3>{t.deliveryCourierSectionTitle}</h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button
-              type="button"
-              onClick={() => handleSelectHubOption('Courier')}
-              className="group text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
-                  <Package className="w-5 h-5" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* Courier & Parcel Booking Card with Same Day Delivery Sub-option */}
+            <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all flex flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="p-3 bg-blue-50 text-[#1D6FB8] border border-blue-200 rounded-xl shrink-0">
+                      <Package className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-lg font-bold text-slate-900">
+                        {t.courierBookingCardTitle}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                        {t.courierBookingCardDesc}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold px-2.5 py-1 bg-blue-50 border border-blue-200 text-[#1D6FB8] rounded-lg whitespace-nowrap shrink-0">
+                    {lang === 'te' ? 'బుకింగ్' : 'Booking'}
+                  </span>
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
-                    {t.courierBookingCardTitle}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                    {t.courierBookingCardDesc}
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-            </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectHubOption('SpotDelivery')}
-              className="group text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
-                  <Zap className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
-                    {t.spotDeliveryCardTitle}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                    {t.spotDeliveryCardDesc}
+                {/* Same Day Delivery Added Inside */}
+                <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                  <div className="flex justify-between items-center gap-2 mb-1.5">
+                    <span className="font-bold text-slate-900 text-sm sm:text-base">
+                      {t.sameDayCardTitle}
+                    </span>
+                    <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg shrink-0">
+                      ₹30+
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 mb-3 leading-relaxed">
+                    {t.sameDayCardDesc}
                   </p>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-            </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectHubOption('DeliveryBoy')}
-              className="group text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
-                  <Navigation className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
-                    {t.deliveryTrackingCardTitle}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                    {t.deliveryTrackingCardDesc}
-                  </p>
+                  {/* Rate Card Details */}
+                  <div className="space-y-1.5 text-xs text-slate-700 border-t border-slate-200 pt-2.5">
+                    <div className="flex justify-between items-center gap-2">
+                      <span>{t.sameDayMinChargeLabel}</span>
+                      <span className="font-mono font-bold tabular-nums text-slate-900">
+                        ₹30
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span>{t.sameDayExtraChargeLabel}</span>
+                      <span className="font-mono font-bold tabular-nums text-slate-900">
+                        {t.sameDayExtraRateValue}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-            </button>
+
+              {/* Booking Action Footer */}
+              <div className="mt-5 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                  <CreditCard className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span>{t.sameDayPaymentSupported}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onNotify?.(
+                      `${t.sameDayCardTitle} ${t.serviceSelectedToastSuffix}`
+                    );
+                    onSelectService(courierService, undefined, {
+                      courierMode: 'SameDayDelivery',
+                    });
+                  }}
+                  className="min-h-[42px] px-5 py-2.5 bg-[#1D6FB8] hover:bg-[#1557b0] text-white font-semibold text-sm rounded-xl transition-colors shadow-xs inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8]"
+                >
+                  <span>{t.bookNow}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <button
+                type="button"
+                onClick={() => handleSelectHubOption('SpotDelivery')}
+                className="group flex-1 text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+                    <Zap className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
+                      {t.spotDeliveryCardTitle}
+                    </h4>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                      {t.spotDeliveryCardDesc}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectHubOption('DeliveryBoy')}
+                className="group flex-1 text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+                    <Navigation className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
+                      {t.deliveryTrackingCardTitle}
+                    </h4>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                      {t.deliveryTrackingCardDesc}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -402,7 +471,9 @@ export function CustomerHomeView({
       {/* Live Hyderabad Pickup & Drop Route Map */}
       <HyderabadRouteMap
         lang={lang}
+        onLiveLocationUpdate={onCustomerLocationResolved}
         onBookCourierRoute={handleBookCourierFromMap}
+        onNotify={onNotify}
       />
 
       {/* Full Services & Courier Catalog */}
