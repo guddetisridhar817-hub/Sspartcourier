@@ -31,7 +31,6 @@ import {
   AlertCircle,
   Bike,
   CheckCircle2,
-  ClipboardList,
   Home,
   Languages,
   LayoutGrid,
@@ -1945,6 +1944,7 @@ export default function App() {
               lang={lang}
               onSelectService={handleOpenBooking}
               onOpenCourierFlow={() => setShowCourierFlow(true)}
+              onOpenTechnicians={handleOpenTechniciansSection}
               onNotify={showToast}
               onOpenMyBookings={() => setView('my-bookings')}
             />
@@ -2063,7 +2063,7 @@ export default function App() {
         {/* Mobile Floating Modern Pill-Style Dock */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full bg-white/90 backdrop-blur-2xl border border-slate-200/90 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.22),0_4px_14px_-2px_rgba(15,23,42,0.08)] grid grid-cols-7 items-center h-[62px] px-1.5 overflow-visible"
+          className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full bg-white/90 backdrop-blur-2xl border border-slate-200/90 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.22),0_4px_14px_-2px_rgba(15,23,42,0.08)] grid grid-cols-6 items-center h-[62px] px-1.5 overflow-visible"
         >
           <button
             type="button"
@@ -2076,19 +2076,6 @@ export default function App() {
           >
             <Home className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navHome}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setView('my-bookings')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
-              view === 'my-bookings'
-                ? 'bg-blue-50 text-[#2563EB]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <ClipboardList className="w-[19px] h-[19px]" />
-            <span className="truncate max-w-full px-0.5">{t.navBookings}</span>
           </button>
 
           {/* RideGo Mobility Logo Button linking to Google Play Store */}

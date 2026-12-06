@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BellRing,
   Bike,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Eye,
   EyeOff,
@@ -92,6 +94,11 @@ export function DeliveryPartnerView({
   const t = TRANSLATIONS[lang];
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [dashboardTab, setDashboardTab] = useState<'available' | 'mine'>('available');
+  const [myBookingsFilter, setMyBookingsFilter] = useState<
+    'all' | 'accepted' | 'completed'
+  >('all');
+  const [showPendingMyBookingsNote, setShowPendingMyBookingsNote] =
+    useState<boolean>(false);
 
   // All customer/partner inputs start completely empty ("") by default
   const [loginIdOrPhone, setLoginIdOrPhone] = useState('');
@@ -111,6 +118,19 @@ export function DeliveryPartnerView({
   const [declinedOrderIds, setDeclinedOrderIds] = useState<string[]>([]);
   const [manualZone, setManualZone] = useState('');
   const [recentlyAcceptedId, setRecentlyAcceptedId] = useState<string | null>(null);
+
+  const assignedCount = useMemo(
+    () => myDispatches.filter((d) => d.status === 'accepted').length,
+    [myDispatches]
+  );
+  const completedCount = useMemo(
+    () => myDispatches.filter((d) => d.status === 'completed').length,
+    [myDispatches]
+  );
+  const filteredMyDispatches = useMemo(() => {
+    if (myBookingsFilter === 'all') return myDispatches;
+    return myDispatches.filter((d) => d.status === myBookingsFilter);
+  }, [myDispatches, myBookingsFilter]);
 
   const isApprovedOnline = Boolean(
     isPartnerLoggedIn && partnerProfile?.status === 'approved'
@@ -604,6 +624,7 @@ export function DeliveryPartnerView({
                 stopRiderDispatchRingtone();
                 playPartnerDutyRingtone('logout');
                 setJustRegisteredPartner(null);
+                setShowPendingMyBookingsNote(false);
                 onPartnerLogout();
               }}
               className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
@@ -611,6 +632,52 @@ export function DeliveryPartnerView({
               <LogOut className="w-3.5 h-3.5" />
               <span>{t.partnerDutyOffLogoutBtn}</span>
             </button>
+          </div>
+
+          {/* Partner-Only Compact "My Bookings" Card (strictly visible to logged-in Delivery Boys only) */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (partnerProfile!.status === 'approved') {
+                  setDashboardTab('mine');
+                  setMyBookingsFilter('all');
+                  window.setTimeout(() => {
+                    document
+                      .getElementById('partner-my-bookings-panel')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 50);
+                } else {
+                  setShowPendingMyBookingsNote((prev) => !prev);
+                }
+              }}
+              className="w-full sm:w-auto sm:min-w-[320px] text-left rounded-2xl bg-gradient-to-r from-blue-50 via-white to-emerald-50/70 border border-blue-200/90 hover:border-[#2563EB] p-3.5 sm:p-4 shadow-xs transition-all flex items-center justify-between gap-4 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <ClipboardList className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-slate-900 leading-tight">
+                    My Bookings
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">
+                    {lang === 'te'
+                      ? `అసైన్ అయినవి: ${assignedCount} · పూర్తయినవి: ${completedCount}`
+                      : `Assigned: ${assignedCount} · Completed: ${completedCount}`}
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
+            </button>
+
+            {showPendingMyBookingsNote && partnerProfile!.status !== 'approved' && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-950">
+                {lang === 'te'
+                  ? 'మీ అకౌంట్ అప్రూవల్ పూర్తయిన తర్వాత మీకు అసైన్ అయిన మరియు పూర్తయిన డెలివరీలు ఇక్కడ కనిపిస్తాయి.'
+                  : 'Your assigned and completed deliveries will appear here once your partner account is approved.'}
+              </div>
+            )}
           </div>
 
           {/* Fallback Hyderabad Zone Selector if GPS is denied or slow in desktop/WebView */}
@@ -826,13 +893,58 @@ export function DeliveryPartnerView({
                     ))}
                   </div>
                 )
-              ) : myDispatches.length === 0 ? (
-                <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
-                  {t.partnerNoAcceptedOrders}
-                </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {myDispatches.map((order) => {
+                <div id="partner-my-bookings-panel" className="space-y-4 scroll-mt-20">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      {lang === 'te'
+                        ? 'నా బుకింగ్స్ (అసైన్ అయినవి & పూర్తయినవి)'
+                        : 'My Bookings (Assigned & Completed)'}
+                    </h3>
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setMyBookingsFilter('all')}
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          myBookingsFilter === 'all'
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {lang === 'te' ? 'అన్నీ' : 'All'} ({myDispatches.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMyBookingsFilter('accepted')}
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          myBookingsFilter === 'accepted'
+                            ? 'bg-white text-[#1D6FB8] shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {lang === 'te' ? 'అసైన్ అయినవి' : 'Assigned'} ({assignedCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMyBookingsFilter('completed')}
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          myBookingsFilter === 'completed'
+                            ? 'bg-white text-emerald-700 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {lang === 'te' ? 'పూర్తయినవి' : 'Completed'} ({completedCount})
+                      </button>
+                    </div>
+                  </div>
+
+                  {filteredMyDispatches.length === 0 ? (
+                    <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
+                      {t.partnerNoAcceptedOrders}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {filteredMyDispatches.map((order) => {
                     const fullBooking = acceptedBookings.find(
                       (b) => b.docId === order.bookingId
                     );
@@ -1010,6 +1122,8 @@ export function DeliveryPartnerView({
                       </article>
                     );
                   })}
+                    </div>
+                  )}
                 </div>
               )}
             </>

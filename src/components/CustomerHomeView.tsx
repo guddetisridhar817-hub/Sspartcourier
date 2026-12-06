@@ -13,7 +13,6 @@ import {
 import {
   CourierDeliveryMode,
   Language,
-  ServiceCategory,
   ServiceItem,
 } from '../types';
 import {
@@ -21,7 +20,6 @@ import {
   SERVICES_LIST,
   TRANSLATIONS,
 } from '../data/sspartData';
-import { ServiceIcon } from './ServiceIcon';
 import { SafetyPolicyCard } from './SafetyPolicyCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
 
@@ -39,6 +37,7 @@ interface CustomerHomeViewProps {
     }
   ) => void;
   onOpenCourierFlow: () => void;
+  onOpenTechnicians: () => void;
   onNotify?: (message: string) => void;
   onOpenMyBookings?: () => void;
 }
@@ -47,26 +46,14 @@ export function CustomerHomeView({
   lang,
   onSelectService,
   onOpenCourierFlow,
+  onOpenTechnicians,
   onNotify,
   onOpenMyBookings,
 }: CustomerHomeViewProps) {
   const t = TRANSLATIONS[lang];
-  const [filter, setFilter] = useState<'all' | ServiceCategory>('all');
-  const [highlightTechnicians, setHighlightTechnicians] = useState(false);
   const [imgError, setImgError] = useState(false);
 
-  const filteredServices = SERVICES_LIST.filter((s) =>
-    filter === 'all' ? true : s.type === filter
-  );
-
   const courierService = SERVICES_LIST.find((s) => s.id === 'courier')!;
-
-  const scrollToElement = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   const handleSelectHubOption = (
     option: 'Courier' | 'SpotDelivery' | 'DeliveryBoy' | 'AllTechnicians'
@@ -83,10 +70,8 @@ export function CustomerHomeView({
       return;
     }
 
-    setFilter('service');
-    setHighlightTechnicians(true);
     onNotify?.(`${t.allTechniciansCardTitle} ${t.serviceSelectedToastSuffix}`);
-    window.setTimeout(() => scrollToElement('services-catalog'), 50);
+    onOpenTechnicians();
   };
 
   return (
@@ -365,129 +350,6 @@ export function CustomerHomeView({
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
-          </div>
-
-          {/* Sspart Services & Courier Bento Catalog */}
-          <div
-            id="services-catalog"
-            aria-labelledby="services-heading"
-            className="scroll-mt-20 pt-3"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-              <h2 id="services-heading" className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
-                {t.availableServices}
-              </h2>
-
-              <div
-                className="inline-flex items-center gap-1 p-1.5 bg-slate-200/70 backdrop-blur-md border border-slate-200/80 rounded-2xl self-start sm:self-auto"
-                role="tablist"
-                aria-label={t.availableServices}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter('all');
-                    setHighlightTechnicians(false);
-                  }}
-                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
-                    filter === 'all'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {t.filterAll}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter('courier');
-                    setHighlightTechnicians(false);
-                    onOpenCourierFlow();
-                  }}
-                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
-                    filter === 'courier'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {t.filterCourier}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter('service');
-                    setHighlightTechnicians(false);
-                  }}
-                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
-                    filter === 'service'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {t.filterServices}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {filteredServices.map((service) => {
-                const isCourier = service.type === 'courier';
-                const isHighlighted = highlightTechnicians && !isCourier;
-
-                return (
-                  <button
-                    key={service.id}
-                    type="button"
-                    onClick={() =>
-                      isCourier ? onOpenCourierFlow() : onSelectService(service)
-                    }
-                    className={`group text-left bento-card bento-card-interactive p-5 sm:p-6 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] flex flex-col justify-between ${
-                      isHighlighted
-                        ? 'border-orange-400 ring-2 ring-orange-200/80'
-                        : 'hover:border-blue-300/80'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <div
-                          className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${
-                            isCourier
-                              ? 'bg-blue-50 text-[#2563EB] border border-blue-200/80'
-                              : 'bg-orange-50 text-[#EA580C] border border-orange-200/80'
-                          }`}
-                        >
-                          <ServiceIcon serviceId={service.id} className="w-6 h-6" />
-                        </div>
-                        <span className="text-xs font-medium text-slate-500">
-                          {lang === 'te' ? service.etaTe : service.etaEn}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-4 text-base font-bold text-slate-900 group-hover:text-[#2563EB] transition-colors">
-                        {lang === 'te' ? service.te : service.en}
-                      </h3>
-                      <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        {lang === 'te' ? service.descTe : service.descEn}
-                      </p>
-                    </div>
-
-                    <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <span
-                        className={`text-xs font-bold font-mono tabular-nums ${
-                          isCourier ? 'text-[#2563EB]' : 'text-emerald-700'
-                        }`}
-                      >
-                        {isCourier ? t.courierLabel : t.regChargeLabel}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
-                        {t.bookNow}
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
