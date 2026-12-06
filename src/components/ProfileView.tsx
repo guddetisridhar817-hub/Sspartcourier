@@ -13,6 +13,7 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  User,
 } from 'lucide-react';
 import { Language, SavedAddress, UserProfile } from '../types';
 import { HYDERABAD_LOCALITIES, TRANSLATIONS } from '../data/sspartData';
@@ -85,11 +86,14 @@ export function ProfileView({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left column: Identity card & Admin switch */}
       <div className="lg:col-span-5 space-y-4">
-        <section className="bg-white border border-slate-200 rounded-2xl p-6">
+        <section
+          id="profile-section"
+          className="scroll-mt-20 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-indigo-700 text-white rounded-2xl flex items-center justify-center text-2xl font-extrabold shrink-0">
-                SS
+              <div className="w-14 h-14 bg-blue-50 text-[#1D6FB8] border border-blue-200 rounded-2xl flex items-center justify-center shrink-0">
+                <User className="w-6 h-6" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-indigo-700">{t.profileHeader}</p>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ridegoLogoUrl from './assets/images/ridego_logo_1796478210366.jpg';
+import celebrationBannerUrl from './assets/images/celebration_banner_1796480284669.jpg';
 import {
   addDoc,
   collection,
@@ -35,6 +37,7 @@ import {
   LogIn,
   ShieldCheck,
   User,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -77,6 +80,7 @@ import {
   TRANSLATIONS,
 } from './data/sspartData';
 import { CustomerHomeView } from './components/CustomerHomeView';
+import { TechniciansView } from './components/TechniciansView';
 import { MyBookingsView } from './components/MyBookingsView';
 import { ProfileView } from './components/ProfileView';
 import { AdminDashboardView } from './components/AdminDashboardView';
@@ -403,6 +407,7 @@ export default function App() {
   const [claimingDispatchId, setClaimingDispatchId] = useState<string | null>(null);
   const [lastConfirmedBooking, setLastConfirmedBooking] =
     useState<Booking | null>(null);
+  const [showCelebrationPopup, setShowCelebrationPopup] = useState<boolean>(true);
   const [alertsReady, setAlertsReady] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       return Notification.permission === 'granted';
@@ -415,6 +420,14 @@ export default function App() {
   if (firestoreError) {
     throw firestoreError;
   }
+
+  useEffect(() => {
+    if (!showCelebrationPopup) return;
+    const closeTimer = window.setTimeout(() => {
+      setShowCelebrationPopup(false);
+    }, 2000);
+    return () => window.clearTimeout(closeTimer);
+  }, [showCelebrationPopup]);
 
   useEffect(() => {
     return () => {
@@ -1715,22 +1728,6 @@ export default function App() {
     showToast(t.welcomeAppToast);
   };
 
-  const handleCustomerLocationResolved = useCallback(
-    (info: { address: string; lat: number; lng: number }) => {
-      void upsertCustomerDirectoryRecord({
-        docId: clientOwnerId,
-        name: profile.name,
-        phone: loggedInPhone || profile.phone || '',
-        location: info.address,
-        pickupAddress: info.address,
-        lat: info.lat,
-        lng: info.lng,
-        source: 'gps',
-      });
-    },
-    [clientOwnerId, loggedInPhone, profile.name, profile.phone]
-  );
-
   const handleLogout = () => {
     setLoggedInPhone(null);
     showToast(t.loggedOutToast);
@@ -1739,24 +1736,28 @@ export default function App() {
   const navItems: { id: ViewType; label: string }[] = [
     { id: 'customer', label: t.navHome },
     { id: 'my-bookings', label: t.navBookings },
-    { id: 'profile', label: t.navProfile },
     { id: 'partner', label: t.navPartner },
     { id: 'admin', label: t.navAdmin },
     { id: 'login', label: t.navLogin },
   ];
 
+  const handleOpenTechniciansSection = () => {
+    setView('technicians');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       {/* Top Bar Contract: 3 zones */}
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-13 md:h-16 flex items-center justify-between gap-8">
+          <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             <button
               type="button"
               onClick={() => setView('customer')}
-              className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
+              className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
             >
-              <SspartLogo className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
-              <span className="text-lg md:text-xl font-extrabold tracking-tight text-slate-900">
+              <SspartLogo className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 shrink-0" />
+              <span className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-slate-900">
                 <span className="text-[#1D6FB8]">SSPART</span>{' '}
                 <span className="text-[#EA580C]">COURIER</span>
               </span>
@@ -1764,35 +1765,87 @@ export default function App() {
 
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+              className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs lg:text-sm font-medium text-slate-600"
             >
               {navItems.map((item) => {
                 const active = view === item.id;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setView(item.id)}
-                    className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                      active
-                        ? 'text-indigo-700 border-indigo-700 font-semibold'
-                        : 'border-transparent hover:text-slate-900'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
+                  <span key={item.id} className="inline-flex items-center gap-3.5 lg:gap-6">
+                    <button
+                      type="button"
+                      onClick={() => setView(item.id)}
+                      className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                        active
+                          ? 'text-indigo-700 border-indigo-700 font-semibold'
+                          : 'border-transparent hover:text-slate-900'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                    {item.id === 'my-bookings' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleOpenTechniciansSection}
+                          className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                            view === 'technicians'
+                              ? 'text-indigo-700 border-indigo-700 font-semibold'
+                              : 'border-transparent hover:text-[#1D6FB8] text-slate-600'
+                          }`}
+                        >
+                          {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
+                        </button>
+                        <a
+                          href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="RideGo Mobility on Google Play"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-[#facc15] text-slate-900 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <img
+                            src={ridegoLogoUrl}
+                            alt="RideGo Mobility"
+                            referrerPolicy="no-referrer"
+                            className="w-4 h-4 rounded-full object-contain"
+                          />
+                          <span>RideGo</span>
+                        </a>
+                      </>
+                    )}
+                  </span>
                 );
               })}
             </nav>
 
-            <div className="flex items-center shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
               >
                 <Languages className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t.langToggle}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setView('profile');
+                  window.setTimeout(() => {
+                    const el = document.getElementById('profile-section');
+                    if (el) {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }, 40);
+                }}
+                className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-md transition-all transform active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
+                  view === 'profile' ? 'ring-2 ring-violet-300 ring-offset-1' : ''
+                }`}
+              >
+                <User className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                <span>{t.navProfile}</span>
               </button>
             </div>
           </div>
@@ -1835,7 +1888,15 @@ export default function App() {
               lang={lang}
               onSelectService={handleOpenBooking}
               onNotify={showToast}
-              onCustomerLocationResolved={handleCustomerLocationResolved}
+              onOpenMyBookings={() => setView('my-bookings')}
+            />
+          )}
+
+          {view === 'technicians' && (
+            <TechniciansView
+              lang={lang}
+              onSelectService={(svc) => handleOpenBooking(svc)}
+              onBackToHome={() => setView('customer')}
             />
           )}
 
@@ -1944,13 +2005,13 @@ export default function App() {
         {/* Mobile Fixed Bottom Navigation */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-6 h-14"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.08)] grid grid-cols-7 items-center h-[65px] overflow-visible"
         >
           <button
             type="button"
             onClick={() => setView('customer')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'customer' ? 'text-indigo-700' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'customer' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
             <Home className="w-5 h-5" />
@@ -1960,30 +2021,53 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('my-bookings')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'my-bookings' ? 'text-indigo-700' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'my-bookings' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
             <ClipboardList className="w-5 h-5" />
             <span className="truncate max-w-full px-0.5">{t.navBookings}</span>
           </button>
 
+          {/* RideGo Mobility Logo Button linking to Google Play Store */}
+          <a
+            href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="RideGo Mobility on Google Play"
+            className="flex flex-col items-center justify-center -mt-4 cursor-pointer group"
+          >
+            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 border-[#facc15] shadow-[0_4px_8px_rgba(0,0,0,0.15)] transition-transform group-active:scale-95 overflow-hidden">
+              <img
+                src={ridegoLogoUrl}
+                alt="RideGo Mobility"
+                referrerPolicy="no-referrer"
+                className="w-9 h-9 object-contain rounded-full"
+              />
+            </div>
+            <span className="text-[10px] text-slate-800 mt-0.5 font-semibold leading-none">
+              RideGo
+            </span>
+          </a>
+
           <button
             type="button"
-            onClick={() => setView('profile')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'profile' ? 'text-indigo-700' : 'text-slate-500'
+            onClick={handleOpenTechniciansSection}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'technicians' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
-            <User className="w-5 h-5" />
-            <span className="truncate max-w-full px-0.5">{t.navProfile}</span>
+            <Wrench className="w-5 h-5" />
+            <span className="truncate max-w-full px-0.5">
+              {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('partner')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'partner' ? 'text-indigo-700' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'partner' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
             <Bike className="w-5 h-5" />
@@ -1993,8 +2077,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('admin')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'admin' ? 'text-indigo-700' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'admin' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
             <ShieldCheck className="w-5 h-5" />
@@ -2004,8 +2088,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('login')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
-              view === 'login' ? 'text-indigo-700' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
+              view === 'login' ? 'text-indigo-600' : 'text-slate-600'
             }`}
           >
             <LogIn className="w-5 h-5" />
@@ -2045,6 +2129,38 @@ export default function App() {
           onClose={() => setRatingBooking(null)}
           onSubmitRating={handleSubmitRating}
         />
+
+        {/* Two Smart Apps Celebration Popup (auto-closes after 2 seconds) */}
+        {showCelebrationPopup && (
+          <div
+            id="celebrationPopup"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Two Smart Apps Celebration"
+            onClick={() => setShowCelebrationPopup(false)}
+            className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4 animate-[fadeIn_0.3s_ease-in-out]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-[90%] max-w-[550px] bg-white rounded-2xl overflow-hidden shadow-2xl text-center animate-[scaleUp_0.3s_ease-in-out]"
+            >
+              <button
+                type="button"
+                aria-label="Close celebration popup"
+                onClick={() => setShowCelebrationPopup(false)}
+                className="absolute top-2.5 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white text-base flex items-center justify-center z-10 cursor-pointer transition-colors"
+              >
+                ✕
+              </button>
+              <img
+                src={celebrationBannerUrl}
+                alt="Two Smart Apps Celebration"
+                referrerPolicy="no-referrer"
+                className="w-full h-auto block"
+              />
+            </div>
+          </div>
+        )}
       </div>
   );
 }

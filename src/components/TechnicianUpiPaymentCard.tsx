@@ -67,6 +67,7 @@ export function TechnicianUpiPaymentCard({
           <img
             src={COMPANY_QR_IMAGE_PATH}
             alt="Karty Transportation Union Bank UPI Scan and Pay QR Code for Rs 199"
+            referrerPolicy="no-referrer"
             className="w-full h-auto object-contain rounded-lg"
           />
         </div>

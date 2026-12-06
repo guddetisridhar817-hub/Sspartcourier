@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, X, Info, Check, ShieldCheck, CreditCard } from 'lucide-react';
+import { MapPin, X, Info, Check, ShieldCheck, CreditCard, QrCode } from 'lucide-react';
 import {
   Booking,
   CourierDeliveryMode,
@@ -65,6 +65,7 @@ export function BookingModal({
   const [distanceInput, setDistanceInput] = useState<string>('');
   const [hasManualDistanceEdit, setHasManualDistanceEdit] = useState<boolean>(false);
   const [paymentPreference, setPaymentPreference] = useState<'online_card' | 'cod'>('online_card');
+  const [techPaymentMethod, setTechPaymentMethod] = useState<'cash' | 'online'>('cash');
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0].id);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
@@ -84,6 +85,7 @@ export function BookingModal({
     );
     setCourierMode(initialCourierMode || 'SpotDelivery');
     setPaymentPreference('online_card');
+    setTechPaymentMethod('cash');
     setTimeSlot(TIME_SLOTS[0].id);
     setNotes('');
     setError('');
@@ -185,7 +187,9 @@ export function BookingModal({
       ? paymentPreference === 'online_card'
         ? '[Pay: Instant Online / Card / UPI]'
         : '[Pay: Cash at Pickup / Delivery]'
-      : '';
+      : techPaymentMethod === 'online'
+      ? '[Pay: Online UPI (₹199 Visiting Charge)]'
+      : '[Pay: Cash on Visit (₹199)]';
     const combinedNotes = [paymentTag, notes.trim()]
       .filter(Boolean)
       .join(' · ')
@@ -372,9 +376,6 @@ export function BookingModal({
             </div>
           )}
 
-          {/* Home Technician Section ONLY: ₹199 Visiting Charge, Company QR Scanner & Direct UPI Pay ₹199 Now */}
-          {!isCourier && <TechnicianUpiPaymentCard lang={lang} compact />}
-
           {/* Unified Empty Form Fields for All Sections */}
           <div className="space-y-4">
             <div>
@@ -524,6 +525,62 @@ export function BookingModal({
               })}
             </div>
           </div>
+
+          {!isCourier && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  {t.paymentMethodLabel}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTechPaymentMethod('online')}
+                    className={`min-h-[46px] px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                      techPaymentMethod === 'online'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-500'
+                        : 'border-slate-200 bg-white text-slate-800 hover:bg-orange-50/50 hover:border-orange-300'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <QrCode className="w-4 h-4 shrink-0 text-emerald-700" />
+                      <span>
+                        {lang === 'te'
+                          ? 'Pay Online (₹199 విజిటింగ్ ఛార్జ్)'
+                          : 'Pay Online (₹199 Visiting Charge)'}
+                      </span>
+                    </span>
+                    {techPaymentMethod === 'online' && (
+                      <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTechPaymentMethod('cash')}
+                    className={`min-h-[46px] px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                      techPaymentMethod === 'cash'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>
+                      {lang === 'te'
+                        ? 'విజిట్ సమయంలో నగదు చెల్లింపు (₹199)'
+                        : 'Pay Cash on Visit (₹199)'}
+                    </span>
+                    {techPaymentMethod === 'cash' && (
+                      <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {techPaymentMethod === 'online' && (
+                <TechnicianUpiPaymentCard lang={lang} compact />
+              )}
+            </div>
+          )}
 
           {isCourier && (
             <div>

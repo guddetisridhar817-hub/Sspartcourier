@@ -2,6 +2,7 @@ export type Language = 'te' | 'en';
 
 export type ViewType =
   | 'customer'
+  | 'technicians'
   | 'my-bookings'
   | 'profile'
   | 'partner'
