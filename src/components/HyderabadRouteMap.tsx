@@ -3,9 +3,9 @@ import L from 'leaflet';
 import {
   AlertCircle,
   ArrowRight,
-  Bike,
   LocateFixed,
   MapPin,
+  Package,
   Search,
   X,
 } from 'lucide-react';
@@ -250,7 +250,6 @@ export function HyderabadRouteMap({
   const [isComputing, setIsComputing] = useState<boolean>(false);
   const [isSearchingAddress, setIsSearchingAddress] = useState<boolean>(false);
   const [addressError, setAddressError] = useState<string | null>(null);
-  const [headerImgError, setHeaderImgError] = useState<boolean>(false);
 
   const [isTracking, setIsTracking] = useState<boolean>(false);
   const [riderStepIdx, setRiderStepIdx] = useState<number>(0);
@@ -906,8 +905,7 @@ export function HyderabadRouteMap({
     mapTapTarget,
     resolveCoordsToReadableAddress,
     stopGpsWatch,
-    t.fetchingLocationLabel,
-    t.mapPinLabel,
+    t.loadingAddressLabel,
   ]);
 
   // Initialize free OpenStreetMap Leaflet map centered on Hyderabad (17.3457, 78.5522)
@@ -1574,7 +1572,7 @@ export function HyderabadRouteMap({
   };
 
   const liveLocationBox = (
-    <div className="relative space-y-1.5">
+    <div className="relative focus-within:z-20 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={
@@ -1832,7 +1830,7 @@ export function HyderabadRouteMap({
   );
 
   const addressSearchBox = (
-    <div className="relative">
+    <div className="relative focus-within:z-20">
       <label
         htmlFor={
           directionMode === 'sending'
@@ -2003,50 +2001,33 @@ export function HyderabadRouteMap({
     <section
       id="hyderabad-live-map"
       aria-label={t.spotDeliveryHubTitle}
-      className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+      className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch"
     >
-      {/* Left: Clean Illustrated Instant Spot Delivery Card */}
-      <div className="lg:col-span-5 bento-card overflow-hidden flex flex-col">
-        {/* Top Illustration with Curved White Bottom Edge */}
-        <div className="relative w-full aspect-[16/9] bg-sky-50 overflow-hidden shrink-0">
-          {!headerImgError ? (
-            <img
-              src="/assets/aistudio/1796373661989_e2b78981.png"
-              alt="Sspart Instant Spot Delivery and Courier illustration"
-              referrerPolicy="no-referrer"
-              onError={() => setHeaderImgError(true)}
-              className="w-full h-full object-cover object-center"
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 flex items-center justify-center p-6">
-              <Bike className="w-12 h-12 text-[#1D6FB8]" />
+      {/* Left: Instant Spot Delivery Booking Form Card */}
+      <div className="lg:col-span-5 bento-card overflow-visible flex flex-col">
+        <div className="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] border border-blue-200/80 flex items-center justify-center shrink-0">
+              <Package className="w-4.5 h-4.5" aria-hidden="true" />
             </div>
-          )}
-          <svg
-            viewBox="0 0 1440 110"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="absolute -bottom-px left-0 w-full h-7 sm:h-8 pointer-events-none"
-          >
-            <path
-              d="M0,78 Q720,0 1440,78 L1440,110 L0,110 Z"
-              fill="#ffffff"
-            />
-          </svg>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+                {t.spotDeliveryCardTitle}
+              </h2>
+              <p className="text-[11px] font-medium text-slate-500">
+                ₹30 (≤3 km) · +₹10/km · Hyderabad
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* Clean Card Body */}
         <form
           onSubmit={handleContinue}
           noValidate
-          className="px-5 pb-5 pt-1 sm:px-6 sm:pb-6 flex-1 flex flex-col justify-between gap-4"
+          className="px-5 pb-5 pt-4 sm:px-6 sm:pb-6 flex-1 flex flex-col justify-between gap-4"
         >
           <div className="space-y-4">
-            <div className="text-center">
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                {t.spotDeliveryCardTitle}
-              </h2>
-            </div>
 
             {/* 1. Toggle Tabs: I'm sending / I'm receiving */}
             <div

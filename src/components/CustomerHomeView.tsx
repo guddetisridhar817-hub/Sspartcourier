@@ -24,7 +24,6 @@ import {
 import { ServiceIcon } from './ServiceIcon';
 import { SafetyPolicyCard } from './SafetyPolicyCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
-import { HyderabadRouteMap } from './HyderabadRouteMap';
 
 interface CustomerHomeViewProps {
   lang: Language;
@@ -39,6 +38,7 @@ interface CustomerHomeViewProps {
       courierMode?: CourierDeliveryMode;
     }
   ) => void;
+  onOpenCourierFlow: () => void;
   onNotify?: (message: string) => void;
   onOpenMyBookings?: () => void;
 }
@@ -46,6 +46,7 @@ interface CustomerHomeViewProps {
 export function CustomerHomeView({
   lang,
   onSelectService,
+  onOpenCourierFlow,
   onNotify,
   onOpenMyBookings,
 }: CustomerHomeViewProps) {
@@ -70,15 +71,9 @@ export function CustomerHomeView({
   const handleSelectHubOption = (
     option: 'Courier' | 'SpotDelivery' | 'DeliveryBoy' | 'AllTechnicians'
   ) => {
-    if (option === 'Courier') {
-      onNotify?.(`${t.courierBookingCardTitle} ${t.serviceSelectedToastSuffix}`);
-      onSelectService(courierService, undefined, { courierMode: 'Courier' });
-      return;
-    }
-
-    if (option === 'SpotDelivery') {
+    if (option === 'Courier' || option === 'SpotDelivery') {
       onNotify?.(`${t.spotDeliveryCardTitle} ${t.serviceSelectedToastSuffix}`);
-      onSelectService(courierService, undefined, { courierMode: 'SpotDelivery' });
+      onOpenCourierFlow();
       return;
     }
 
@@ -96,7 +91,7 @@ export function CustomerHomeView({
 
   return (
     <div className="space-y-9 sm:space-y-11">
-      {/* Hero Bento Split: Deep Midnight Navy + Full-Height Photo Showcase */}
+      {/* 1. Top Section: Deep Midnight Navy Hero + Photo Showcase */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#172554] text-white p-6 sm:p-8 flex flex-col justify-center shadow-[0_24px_54px_-18px_rgba(11,17,32,0.55)] border border-slate-800/80">
           <div
@@ -150,7 +145,7 @@ export function CustomerHomeView({
 
                   <button
                     type="button"
-                    onClick={() => scrollToElement('delivery-courier-services')}
+                    onClick={() => handleSelectHubOption('Courier')}
                     className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 text-center sm:flex-1 cursor-pointer shadow-[0_8px_22px_-6px_rgba(244,63,94,0.55)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                   >
                     <Package className="w-3.5 h-3.5 shrink-0" />
@@ -201,6 +196,44 @@ export function CustomerHomeView({
         </div>
       </section>
 
+      {/* 2. Second Section: White Card with Blue & Orange Delivery Scooters Banner */}
+      <section
+        aria-label="S Spot Courier Hero Banner"
+        className="rounded-3xl overflow-hidden bg-white border border-slate-200/80 shadow-[0_20px_50px_-18px_rgba(15,23,42,0.16)]"
+      >
+        <div className="relative w-full bg-gradient-to-b from-[#d9ecff] via-[#ecf6ff] to-white overflow-hidden">
+          <img
+            src="/assets/aistudio/1796373661989_e2b78981.png"
+            alt="S Spot Courier blue and orange delivery scooters with parcel boxes"
+            referrerPolicy="no-referrer"
+            className="w-full h-[185px] sm:h-[250px] md:h-[290px] object-contain object-center mx-auto block"
+          />
+        </div>
+        <div className="px-5 pb-5 pt-1 sm:px-7 sm:pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 bg-white">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+              S Spot Courier · Hyderabad
+            </p>
+            <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+              {lang === 'te'
+                ? 'తక్షణ స్పాట్ కొరియర్ & పార్సల్ డెలివరీ (₹30 నుండి)'
+                : 'Instant Spot Courier & Parcel Delivery (From ₹30)'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSelectHubOption('SpotDelivery')}
+            className="min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+          >
+            <Package className="w-4 h-4 shrink-0" />
+            <span>
+              {lang === 'te' ? 'S Spot Courier బుక్ చేయండి' : 'S Spot Courier'}
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      </section>
+
       {/* Priority Services Bento Hub */}
       <section aria-labelledby="sspart-hub-heading" className="space-y-7">
         <h2
@@ -230,10 +263,10 @@ export function CustomerHomeView({
                 <Package className="w-5 h-5" />
               </div>
               <div className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
-                {lang === 'te' ? 'కొరియర్ & పార్సల్' : 'Courier & Parcel'}
+                {lang === 'te' ? 'S Spot Courier · పార్సల్' : 'S Spot Courier'}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
-                {lang === 'te' ? 'వేగవంతమైన డోర్‌స్టెప్ డెలివరీ' : 'Fast doorstep delivery'}
+                {lang === 'te' ? 'లైవ్ మ్యాప్‌తో తక్షణ డెలివరీ' : 'Instant delivery with live map'}
               </div>
             </button>
 
@@ -335,21 +368,6 @@ export function CustomerHomeView({
             </div>
           </div>
 
-          {/* 2. Instant Spot Delivery with Live GPS & Interactive OpenStreetMap */}
-          <HyderabadRouteMap
-            lang={lang}
-            onNotify={onNotify}
-            onBookCourierRoute={(route) =>
-              onSelectService(courierService, route.distanceKm, {
-                pickupLabel: route.pickupLabel,
-                dropLabel: route.dropLabel,
-                pickupCoord: route.pickupCoord,
-                dropCoord: route.dropCoord,
-                courierMode: route.courierMode,
-              })
-            }
-          />
-
           {/* Sspart Services & Courier Bento Catalog */}
           <div
             id="services-catalog"
@@ -385,6 +403,7 @@ export function CustomerHomeView({
                   onClick={() => {
                     setFilter('courier');
                     setHighlightTechnicians(false);
+                    onOpenCourierFlow();
                   }}
                   className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
                     filter === 'courier'
@@ -420,7 +439,9 @@ export function CustomerHomeView({
                   <button
                     key={service.id}
                     type="button"
-                    onClick={() => onSelectService(service)}
+                    onClick={() =>
+                      isCourier ? onOpenCourierFlow() : onSelectService(service)
+                    }
                     className={`group text-left bento-card bento-card-interactive p-5 sm:p-6 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] flex flex-col justify-between ${
                       isHighlighted
                         ? 'border-orange-400 ring-2 ring-orange-200/80'

@@ -97,6 +97,7 @@ import {
   AllServicesMenuModal,
   type InstantDeliveryMenuItem,
 } from './components/AllServicesMenuModal';
+import { CourierSpotModal } from './components/CourierSpotModal';
 
 const STORAGE_KEYS = {
   lang: 'sspart_lang_v1',
@@ -371,6 +372,7 @@ export default function App() {
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [showAllServicesMenu, setShowAllServicesMenu] = useState<boolean>(false);
+  const [showCourierFlow, setShowCourierFlow] = useState<boolean>(false);
   const [presetDistanceKm, setPresetDistanceKm] = useState<number | undefined>(
     undefined
   );
@@ -1942,6 +1944,7 @@ export default function App() {
             <CustomerHomeView
               lang={lang}
               onSelectService={handleOpenBooking}
+              onOpenCourierFlow={() => setShowCourierFlow(true)}
               onNotify={showToast}
               onOpenMyBookings={() => setView('my-bookings')}
             />
@@ -2168,6 +2171,7 @@ export default function App() {
         {view !== 'admin' &&
           view !== 'partner' &&
           !showAllServicesMenu &&
+          !showCourierFlow &&
           !selectedService && (
             <button
               type="button"
@@ -2189,6 +2193,26 @@ export default function App() {
               </span>
             </button>
           )}
+
+        {/* S Spot Courier · Instant Spot Delivery & Single Map Modal */}
+        <CourierSpotModal
+          isOpen={showCourierFlow}
+          lang={lang}
+          onClose={() => setShowCourierFlow(false)}
+          onNotify={showToast}
+          onBookCourierRoute={(route) => {
+            const courierService =
+              SERVICES_LIST.find((s) => s.id === 'courier') ?? SERVICES_LIST[0];
+            setShowCourierFlow(false);
+            handleOpenBooking(courierService, route.distanceKm, {
+              pickupLabel: route.pickupLabel,
+              dropLabel: route.dropLabel,
+              pickupCoord: route.pickupCoord,
+              dropCoord: route.dropCoord,
+              courierMode: route.courierMode,
+            });
+          }}
+        />
 
         {/* All Services & Shop Delivery Drawer/Modal */}
         <AllServicesMenuModal
