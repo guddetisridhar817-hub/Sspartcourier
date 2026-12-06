@@ -20,8 +20,6 @@ import {
   SERVICES_LIST,
   TRANSLATIONS,
 } from '../data/sspartData';
-import { SafetyPolicyCard } from './SafetyPolicyCard';
-import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
 
 interface CustomerHomeViewProps {
   lang: Language;
@@ -38,6 +36,7 @@ interface CustomerHomeViewProps {
   ) => void;
   onOpenCourierFlow: () => void;
   onOpenTechnicians: () => void;
+  onOpenAppInfoRates: () => void;
   onNotify?: (message: string) => void;
   onOpenMyBookings?: () => void;
 }
@@ -47,6 +46,7 @@ export function CustomerHomeView({
   onSelectService,
   onOpenCourierFlow,
   onOpenTechnicians,
+  onOpenAppInfoRates,
   onNotify,
   onOpenMyBookings,
 }: CustomerHomeViewProps) {
@@ -375,52 +375,33 @@ export function CustomerHomeView({
           </button>
         </div>
 
-        {/* Pricing & Rates Bento Summary */}
-        <div className="bento-card p-5 sm:p-6 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/75">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900">
-                  {t.courierRuleTitle}
-                </span>
-                <span className="font-mono text-sm font-extrabold tabular-nums text-[#2563EB]">
-                  ₹30+
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                {t.courierRuleDesc}
-              </p>
+        {/* Clean App Info & Rates Trigger Button */}
+        <button
+          type="button"
+          onClick={onOpenAppInfoRates}
+          className="group w-full text-left bento-card bento-card-interactive p-4 sm:p-5 flex items-center justify-between gap-4 hover:border-blue-300 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-200/80 flex items-center justify-center shrink-0">
+              <Info className="w-5 h-5" aria-hidden="true" />
             </div>
-
-            <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/75">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900">
-                  {t.homeServiceRuleTitle}
-                </span>
-                <span className="font-mono text-sm font-extrabold tabular-nums text-[#EA580C]">
-                  ₹199
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                {t.homeServiceRuleDesc}
+            <div className="min-w-0">
+              <p className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#2563EB] transition-colors leading-tight">
+                {lang === 'te' ? 'యాప్ సమాచారం & రేట్లు · App Info & Rates' : 'App Info & Rates'}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
+                {lang === 'te'
+                  ? 'కొరియర్ రేట్లు · ₹199 రిజిస్ట్రేషన్ · టెక్నీషియన్ నిబంధనలు & సేఫ్టీ పాలసీ'
+                  : 'Courier Rates · Home Service Registration · Terms & Safety Policy'}
               </p>
             </div>
           </div>
-
-          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-950 leading-relaxed">
-              <strong className="font-semibold">{t.noteBannerPrefix}</strong>{' '}
-              {t.noteBannerBody}
-            </p>
-          </div>
-        </div>
-
-        <TechnicianDisclaimerCard lang={lang} />
+          <span className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-blue-50 group-hover:bg-[#2563EB] text-[#2563EB] group-hover:text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors">
+            <span>{lang === 'te' ? 'చూడండి' : 'View'}</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </span>
+        </button>
       </section>
-
-      {/* Courier Safety Policy & Restricted Items */}
-      <SafetyPolicyCard lang={lang} />
 
       {/* Customer Care Direct Helpline */}
       <section className="bento-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

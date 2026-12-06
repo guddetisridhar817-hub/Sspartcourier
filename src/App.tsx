@@ -97,6 +97,7 @@ import {
   type InstantDeliveryMenuItem,
 } from './components/AllServicesMenuModal';
 import { CourierSpotModal } from './components/CourierSpotModal';
+import { AppInfoRatesModal } from './components/AppInfoRatesModal';
 
 const STORAGE_KEYS = {
   lang: 'sspart_lang_v1',
@@ -372,6 +373,7 @@ export default function App() {
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [showAllServicesMenu, setShowAllServicesMenu] = useState<boolean>(false);
   const [showCourierFlow, setShowCourierFlow] = useState<boolean>(false);
+  const [showAppInfoRates, setShowAppInfoRates] = useState<boolean>(false);
   const [presetDistanceKm, setPresetDistanceKm] = useState<number | undefined>(
     undefined
   );
@@ -1945,6 +1947,7 @@ export default function App() {
               onSelectService={handleOpenBooking}
               onOpenCourierFlow={() => setShowCourierFlow(true)}
               onOpenTechnicians={handleOpenTechniciansSection}
+              onOpenAppInfoRates={() => setShowAppInfoRates(true)}
               onNotify={showToast}
               onOpenMyBookings={() => setView('my-bookings')}
             />
@@ -2159,6 +2162,7 @@ export default function App() {
           view !== 'partner' &&
           !showAllServicesMenu &&
           !showCourierFlow &&
+          !showAppInfoRates &&
           !selectedService && (
             <button
               type="button"
@@ -2208,6 +2212,17 @@ export default function App() {
           onClose={() => setShowAllServicesMenu(false)}
           onSelectDeliveryItem={handleSelectMenuDeliveryItem}
           onSelectTechnicianService={handleSelectMenuTechnician}
+          onOpenAppInfoRates={() => {
+            setShowAllServicesMenu(false);
+            setShowAppInfoRates(true);
+          }}
+        />
+
+        {/* App Info, Rates, Technician Terms & Safety Policy Modal */}
+        <AppInfoRatesModal
+          isOpen={showAppInfoRates}
+          lang={lang}
+          onClose={() => setShowAppInfoRates(false)}
         />
 
         {/* Booking Modal */}

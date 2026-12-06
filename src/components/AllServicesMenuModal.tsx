@@ -10,6 +10,7 @@ import {
   Gift,
   GlassWater,
   IceCreamCone,
+  Info,
   LayoutGrid,
   Pill,
   Pizza,
@@ -358,6 +359,7 @@ interface AllServicesMenuModalProps {
   onClose: () => void;
   onSelectDeliveryItem: (item: InstantDeliveryMenuItem) => void;
   onSelectTechnicianService: (service: ServiceItem) => void;
+  onOpenAppInfoRates: () => void;
 }
 
 export function AllServicesMenuModal({
@@ -366,6 +368,7 @@ export function AllServicesMenuModal({
   onClose,
   onSelectDeliveryItem,
   onSelectTechnicianService,
+  onOpenAppInfoRates,
 }: AllServicesMenuModalProps) {
   const [activeTab, setActiveTab] = useState<MenuTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -683,6 +686,29 @@ export function AllServicesMenuModal({
               )}
             </section>
           )}
+        </div>
+
+        {/* Bottom Bar: App Info & Rates */}
+        <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-t border-slate-200/90 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-900 truncate">
+              {lang === 'te' ? 'రేట్లు, నిబంధనలు & సేఫ్టీ పాలసీ' : 'Rates, Terms & Safety Policy'}
+            </p>
+            <p className="text-[11px] text-slate-500 truncate">
+              {lang === 'te'
+                ? '₹30 కొరియర్ · ₹199 టెక్నీషియన్ విజిట్'
+                : '₹30 Courier · ₹199 Technician Registration'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAppInfoRates}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-xs transition-colors cursor-pointer tap-spring"
+          >
+            <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>App Info &amp; Rates</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
