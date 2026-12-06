@@ -425,7 +425,7 @@ export default function App() {
     if (!showCelebrationPopup) return;
     const closeTimer = window.setTimeout(() => {
       setShowCelebrationPopup(false);
-    }, 2000);
+    }, 5000);
     return () => window.clearTimeout(closeTimer);
   }, [showCelebrationPopup]);
 
@@ -2130,7 +2130,7 @@ export default function App() {
           onSubmitRating={handleSubmitRating}
         />
 
-        {/* Two Smart Apps Celebration Popup (auto-closes after 2 seconds) */}
+        {/* Two Smart Apps Celebration Popup (auto-closes after 5 seconds) */}
         {showCelebrationPopup && (
           <div
             id="celebrationPopup"
@@ -2147,8 +2147,11 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Close celebration popup"
-                onClick={() => setShowCelebrationPopup(false)}
-                className="absolute top-2.5 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white text-base flex items-center justify-center z-10 cursor-pointer transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowCelebrationPopup(false);
+                }}
+                className="absolute top-2.5 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white text-base flex items-center justify-center z-20 cursor-pointer transition-colors"
               >
                 ✕
               </button>
