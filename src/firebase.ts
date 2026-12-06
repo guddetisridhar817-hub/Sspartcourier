@@ -51,6 +51,7 @@ export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
 export const SSPART_PARTNERS_COLLECTION = 'sspart_partners';
 export const SSPART_COURIER_DISPATCH_COLLECTION = 'sspart_courier_dispatch';
 export const CUSTOMERS_COLLECTION = 'customers';
+export const CURRENT_BOOKING_EPOCH = 2;
 
 // Blueprint-synchronized validation boundaries (matches firebase-blueprint.json & firestore.rules verbatim)
 export const BOOKING_SCHEMA_LIMITS = {
@@ -201,6 +202,7 @@ export interface FirestoreBookingWriteDoc {
   createdAtLabel: string;
   createdAt: FieldValue;
   updatedAt: FieldValue;
+  bookingEpoch: number;
 }
 
 function clampString(value: string, max: number): string {
@@ -242,6 +244,7 @@ export function buildValidatedFirestoreBooking(
     ),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
+    bookingEpoch: CURRENT_BOOKING_EPOCH,
   };
 
   if (input.pickupLocality?.trim()) {
@@ -392,6 +395,7 @@ export interface FirestoreCourierDispatchWriteDoc {
   createdAtLabel: string;
   createdAt: FieldValue;
   updatedAt: FieldValue;
+  bookingEpoch: number;
 }
 
 export function buildValidatedCourierDispatchDoc(
@@ -431,6 +435,7 @@ export function buildValidatedCourierDispatchDoc(
     ),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
+    bookingEpoch: CURRENT_BOOKING_EPOCH,
   };
 
   if (

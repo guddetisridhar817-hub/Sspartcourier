@@ -85,19 +85,19 @@ export function ProfileView({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left column: Identity card & Admin switch */}
-      <div className="lg:col-span-5 space-y-4">
+      <div className="lg:col-span-5 space-y-5">
         <section
           id="profile-section"
-          className="scroll-mt-20 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs"
+          className="scroll-mt-24 bento-card p-6 sm:p-7"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-blue-50 text-[#1D6FB8] border border-blue-200 rounded-2xl flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs">
                 <User className="w-6 h-6" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-indigo-700">{t.profileHeader}</p>
-                <h1 className="text-lg font-bold text-slate-900 truncate mt-0.5">
+                <p className="text-xs font-bold text-[#2563EB]">{t.profileHeader}</p>
+                <h1 className="text-lg font-extrabold text-slate-900 truncate mt-0.5">
                   {profile.name || t.guestCustomerLabel}
                 </h1>
                 {profile.phone && (
@@ -115,7 +115,7 @@ export function ProfileView({
                 setPhoneInput(profile.phone);
                 setEditingProfile((v) => !v);
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 shrink-0 tap-spring"
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>{t.editProfile}</span>
@@ -188,14 +188,14 @@ export function ProfileView({
                   <button
                     type="button"
                     onClick={onOpenLogin}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap tap-spring"
                   >
                     {t.changeNumberBtn}
                   </button>
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-medium text-rose-700 inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 whitespace-nowrap tap-spring"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{t.logoutBtn}</span>
@@ -208,7 +208,7 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[42px] px-4 py-1.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_8px_18px_-6px_rgba(37,99,235,0.45)] tap-spring"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>{t.signInWithOtpBtn}</span>
@@ -222,14 +222,14 @@ export function ProfileView({
         <button
           type="button"
           onClick={onSwitchToPartner}
-          className="w-full text-left bg-[#1D6FB8] hover:bg-[#1557b0] text-white rounded-2xl p-5 transition-colors flex items-center justify-between gap-4"
+          className="w-full text-left bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-3xl p-6 shadow-[0_14px_30px_-12px_rgba(37,99,235,0.45)] transition-all flex items-center justify-between gap-4 tap-spring"
         >
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0">
               <Bike className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">{t.partnerPortalTitle}</h2>
+              <h2 className="text-sm sm:text-base font-bold">{t.partnerPortalTitle}</h2>
               <p className="text-xs text-blue-100 mt-1 leading-relaxed">
                 {t.partnerCardDesc}
               </p>
@@ -242,35 +242,35 @@ export function ProfileView({
         <button
           type="button"
           onClick={onSwitchToAdmin}
-          className="w-full text-left bg-indigo-950 hover:bg-indigo-900 text-white rounded-2xl p-5 transition-colors flex items-center justify-between gap-4"
+          className="w-full text-left bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#1E293B] hover:from-[#0F172A] hover:to-[#334155] text-white rounded-3xl p-6 shadow-[0_14px_30px_-12px_rgba(15,23,42,0.45)] transition-all flex items-center justify-between gap-4 tap-spring"
         >
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5 text-indigo-200" />
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 text-blue-300" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">{t.techAdminMode}</h2>
-              <p className="text-xs text-indigo-200 mt-1 leading-relaxed">
+              <h2 className="text-sm sm:text-base font-bold">{t.techAdminMode}</h2>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                 {t.techAdminDesc}
               </p>
             </div>
           </div>
-          <ChevronRight className="w-5 h-5 text-indigo-300 shrink-0" />
+          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
         </button>
       </div>
 
       {/* Right column: Saved Addresses & Customer Support */}
-      <div className="lg:col-span-7 space-y-4">
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+      <div className="lg:col-span-7 space-y-5">
+        <section className="bento-card p-6 sm:p-7">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-indigo-700" />
-              <h2 className="text-base font-bold text-slate-900">{t.savedAddresses}</h2>
+              <MapPin className="w-4 h-4 text-[#2563EB]" />
+              <h2 className="text-base font-extrabold text-slate-900">{t.savedAddresses}</h2>
             </div>
             <button
               type="button"
               onClick={() => setShowAddAddress((v) => !v)}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-800 hover:text-indigo-700 inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-xs font-bold text-slate-800 hover:text-[#2563EB] inline-flex items-center gap-1.5 transition-colors tap-spring"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t.addAddress}</span>
@@ -374,18 +374,18 @@ export function ProfileView({
         </section>
 
         {/* Customer Support & Help */}
-        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <section className="bento-card overflow-hidden">
           <button
             type="button"
             onClick={() => setShowSupport((v) => !v)}
-            className="w-full p-5 sm:p-6 flex items-center justify-between gap-4 text-left hover:bg-slate-50 transition-colors"
+            className="w-full p-6 flex items-center justify-between gap-4 text-left hover:bg-slate-50/80 transition-colors"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
                 <Headphones className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">{t.supportHelp}</h2>
+                <h2 className="text-base font-extrabold text-slate-900">{t.supportHelp}</h2>
                 <p className="text-xs text-slate-500 mt-0.5">{t.supportDesc}</p>
               </div>
             </div>
@@ -397,8 +397,8 @@ export function ProfileView({
           </button>
 
           {showSupport && (
-            <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-1 border-t border-slate-100 space-y-4">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="px-6 pb-6 pt-1 border-t border-slate-100 space-y-4">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <p className="text-xs text-slate-500">{t.helplineLabel}</p>
                   <p className="font-mono text-sm font-bold tabular-nums text-slate-900 mt-0.5">
@@ -407,7 +407,7 @@ export function ProfileView({
                 </div>
                 <a
                   href="tel:9491954341"
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[42px] px-4 py-2 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 tap-spring"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>{t.callBtn}</span>

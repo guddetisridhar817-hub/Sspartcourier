@@ -87,7 +87,8 @@ service cloud.firestore {
         'rating',
         'ratingTags',
         'ratingComment',
-        'ratedAt'
+        'ratedAt',
+        'bookingEpoch'
       ])
       && data.orderNumber is number
       && data.orderNumber >= 1000
@@ -148,7 +149,8 @@ service cloud.firestore {
       && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
       && (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 5 && (data.ratingTags.size() == 0 || (data.ratingTags[0] is string && data.ratingTags[0].size() <= 60))))
       && (!('ratingComment' in data) || (data.ratingComment is string && data.ratingComment.size() <= 400))
-      && (!('ratedAt' in data) || data.ratedAt is timestamp);
+      && (!('ratedAt' in data) || data.ratedAt is timestamp)
+      && (!('bookingEpoch' in data) || (data.bookingEpoch is number && data.bookingEpoch >= 2 && data.bookingEpoch <= 1000));
     }
 
     // Validation blueprint for DeliveryPartner documents (salted PBKDF2 password hash + live GPS & online state)
@@ -255,7 +257,8 @@ service cloud.firestore {
         'acceptedByPhone',
         'acceptedByBikeNumber',
         'createdAt',
-        'updatedAt'
+        'updatedAt',
+        'bookingEpoch'
       ])
       && data.orderNumber is number
       && data.orderNumber >= 1000
@@ -297,7 +300,8 @@ service cloud.firestore {
       && (!('acceptedByPhone' in data) || (data.acceptedByPhone is string && data.acceptedByPhone.size() >= 10 && data.acceptedByPhone.size() <= 15 && data.acceptedByPhone.matches('^[0-9]{10,15}$')))
       && (!('acceptedByBikeNumber' in data) || (data.acceptedByBikeNumber is string && data.acceptedByBikeNumber.size() >= 2 && data.acceptedByBikeNumber.size() <= 30))
       && data.createdAt is timestamp
-      && data.updatedAt is timestamp;
+      && data.updatedAt is timestamp
+      && (!('bookingEpoch' in data) || (data.bookingEpoch is number && data.bookingEpoch >= 2 && data.bookingEpoch <= 1000));
     }
 
     function isOperationalStatusUpdateAction() {
@@ -374,6 +378,7 @@ service cloud.firestore {
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt
         && incoming().orderNumber == existing().orderNumber
+        && (!('bookingEpoch' in existing()) || ('bookingEpoch' in incoming() && incoming().bookingEpoch == existing().bookingEpoch))
         && incoming().updatedAt == request.time
         && (
           isOperationalStatusUpdateAction()
@@ -457,6 +462,7 @@ service cloud.firestore {
         && incoming().ownerUid == existing().ownerUid
         && incoming().orderNumber == existing().orderNumber
         && incoming().createdAt == existing().createdAt
+        && (!('bookingEpoch' in existing()) || ('bookingEpoch' in incoming() && incoming().bookingEpoch == existing().bookingEpoch))
         && incoming().updatedAt == request.time
         && (
           isOperationalStatusUpdateAction()

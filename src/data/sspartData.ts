@@ -204,41 +204,7 @@ export const SERVICES_LIST: ServiceItem[] = [
   },
 ];
 
-export const INITIAL_BOOKINGS: Booking[] = [
-  {
-    id: 1001,
-    serviceId: 'elec',
-    serviceTe: 'ఎలక్ట్రీషియన్',
-    serviceEn: 'Electrician',
-    customer: 'రమేష్ / Ramesh',
-    phone: '9876543210',
-    address: 'Plot 14, Phase 2, Vanasthalipuram, Hyderabad',
-    estimatedAmount: 199,
-    timeSlot: 'now',
-    notes: 'Main MCB tripping intermittently',
-    type: 'service',
-    status: 'pending',
-    createdAt: 'Today, 09:15 AM',
-  },
-  {
-    id: 1002,
-    serviceId: 'courier',
-    serviceTe: 'కొరియర్ & పార్సల్ డెలివరీ',
-    serviceEn: 'Courier & Parcel Delivery',
-    customer: 'కిరణ్ / Kiran',
-    phone: '9123456789',
-    address: 'LB Nagar to Ameerpet (5 km)',
-    pickupLocality: 'LB Nagar',
-    dropLocality: 'Ameerpet',
-    distanceKm: 5,
-    estimatedAmount: 50,
-    timeSlot: 'now',
-    notes: 'Document envelope — handle dry',
-    type: 'courier',
-    status: 'accepted',
-    createdAt: 'Today, 08:40 AM',
-  },
-];
+export const INITIAL_BOOKINGS: Booking[] = [];
 
 export const INITIAL_ADDRESSES: SavedAddress[] = [];
 

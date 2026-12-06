@@ -28,6 +28,7 @@ interface BookingModalProps {
   initialPickupCoord?: { lat: number; lng: number };
   initialDropCoord?: { lat: number; lng: number };
   initialCourierMode?: CourierDeliveryMode;
+  initialNotes?: string;
   lang: Language;
   userProfile: UserProfile;
   savedAddresses: SavedAddress[];
@@ -46,6 +47,7 @@ export function BookingModal({
   initialPickupCoord,
   initialDropCoord,
   initialCourierMode = 'SpotDelivery',
+  initialNotes = '',
   lang,
   savedAddresses,
   isSubmitting = false,
@@ -87,7 +89,7 @@ export function BookingModal({
     setPaymentPreference('online_card');
     setTechPaymentMethod('cash');
     setTimeSlot(TIME_SLOTS[0].id);
-    setNotes('');
+    setNotes(initialNotes || '');
     setError('');
   }, [
     service,
@@ -95,6 +97,7 @@ export function BookingModal({
     initialPickupLabel,
     initialDropLabel,
     initialCourierMode,
+    initialNotes,
   ]);
 
   // Auto-calculate estimated road distance when pickup & drop resolve to distinct Hyderabad zones
@@ -223,14 +226,14 @@ export function BookingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-md p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)] border border-slate-200/90 max-h-[92vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3" />
@@ -238,10 +241,10 @@ export function BookingModal({
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                 isCourier
-                  ? 'bg-blue-50 text-[#1D6FB8] border border-blue-200'
-                  : 'bg-orange-50 text-[#EA580C] border border-orange-200'
+                  ? 'bg-blue-50 text-[#2563EB] border border-blue-200/80'
+                  : 'bg-orange-50 text-[#EA580C] border border-orange-200/80'
               }`}
             >
               <ServiceIcon serviceId={service.id} className="w-5 h-5" />
@@ -249,7 +252,7 @@ export function BookingModal({
             <div className="min-w-0">
               <h2
                 id="booking-modal-title"
-                className="text-base font-bold text-slate-900 truncate"
+                className="text-base font-extrabold text-slate-900 truncate"
               >
                 {lang === 'te' ? service.te : service.en}
               </h2>
@@ -673,19 +676,19 @@ export function BookingModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="min-h-[46px] px-4 py-2 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 tap-spring"
             >
               {t.cancelBtn}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
+              className={`min-h-[46px] px-5 py-2 rounded-2xl text-sm font-bold text-white shadow-sm transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 tap-spring ${
                 isCourier
                   ? courierMode === 'SameDayDelivery'
-                    ? 'bg-[#1D6FB8] hover:bg-[#1557b0]'
-                    : 'bg-orange-600 hover:bg-orange-700'
-                  : 'bg-indigo-700 hover:bg-indigo-800'
+                    ? 'bg-[#2563EB] hover:bg-[#1D4ED8]'
+                    : 'bg-[#EA580C] hover:bg-orange-700'
+                  : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
               }`}
             >
               {isSubmitting

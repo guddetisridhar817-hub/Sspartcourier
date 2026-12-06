@@ -59,30 +59,6 @@ export function CustomerHomeView({
   );
 
   const courierService = SERVICES_LIST.find((s) => s.id === 'courier')!;
-  const technicianDisplayOrder = [
-    'physio',
-    'beauty',
-    'elec',
-    'plumb',
-    'ac',
-    'carp',
-    'wash',
-    'dryclean',
-    'tuition',
-    'carwash',
-    'earthmoving',
-    'welding',
-    'carmech',
-    'cctv',
-    'driver',
-  ];
-  const professionalServices = SERVICES_LIST.filter(
-    (s) => s.type === 'service'
-  ).sort((a, b) => {
-    const idxA = technicianDisplayOrder.indexOf(a.id);
-    const idxB = technicianDisplayOrder.indexOf(b.id);
-    return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
-  });
 
   const scrollToElement = (id: string) => {
     const el = document.getElementById(id);
@@ -119,35 +95,44 @@ export function CustomerHomeView({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Hero Section: Desktop 2-column split with stretched image height */}
+    <div className="space-y-9 sm:space-y-11">
+      {/* Hero Bento Split: Deep Midnight Navy + Full-Height Photo Showcase */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-center">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-indigo-700 mb-3">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
+        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#172554] text-white p-6 sm:p-8 flex flex-col justify-center shadow-[0_24px_54px_-18px_rgba(11,17,32,0.55)] border border-slate-800/80">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-blue-500/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-20 w-64 h-64 rounded-full bg-emerald-500/15 blur-3xl"
+          />
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-300 mb-3">
+              <MapPin className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
               <span>{t.cityTag}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 text-balance leading-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold tracking-tight text-white text-balance leading-[1.14]">
               {t.heroTitle}
             </h1>
 
-            <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+            <p className="mt-3.5 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
               {t.heroDesc}
             </p>
 
-            {/* Customer Care direct call banner directly under main hero headline */}
-            <div className="mt-5 p-3 sm:p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-col gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-white border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
-                  <Headphones className="w-4 h-4" />
+            {/* Glassmorphic Customer Care & Direct Action Hub */}
+            <div className="mt-6 p-4 sm:p-4.5 bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl flex flex-col gap-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 text-sky-300 flex items-center justify-center shrink-0">
+                  <Headphones className="w-4.5 h-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-600 font-semibold leading-snug">
+                  <p className="text-xs text-slate-300 font-medium leading-snug">
                     {t.heroCareSub}
                   </p>
-                  <p className="text-sm font-bold text-blue-950 leading-snug">
+                  <p className="text-sm font-bold text-white leading-snug">
                     {t.heroCareTitle}
                   </p>
                 </div>
@@ -157,7 +142,7 @@ export function CustomerHomeView({
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
                   <a
                     href={`tel:${CUSTOMER_CARE_PHONE}`}
-                    className="min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.6)] tap-spring"
                   >
                     <Phone className="w-3.5 h-3.5 shrink-0" />
                     <span>{CUSTOMER_CARE_PHONE}</span>
@@ -166,7 +151,7 @@ export function CustomerHomeView({
                   <button
                     type="button"
                     onClick={() => scrollToElement('delivery-courier-services')}
-                    className="min-h-[42px] px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors text-center sm:flex-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 text-center sm:flex-1 cursor-pointer shadow-[0_8px_22px_-6px_rgba(244,63,94,0.55)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                   >
                     <Package className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.heroCourierBookBtn}</span>
@@ -175,8 +160,8 @@ export function CustomerHomeView({
 
                 <button
                   type="button"
-                  onClick={() => scrollToElement('technicians-section')}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#c2410c] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                  onClick={() => handleSelectHubOption('AllTechnicians')}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#EA580C] hover:bg-[#f97316] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 text-center cursor-pointer shadow-[0_8px_22px_-6px_rgba(234,88,12,0.55)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
                 >
                   <Wrench className="w-3.5 h-3.5 shrink-0" />
                   <span>{t.heroTechnicianBookBtn}</span>
@@ -186,7 +171,7 @@ export function CustomerHomeView({
           </div>
         </div>
 
-        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 min-h-[220px] sm:min-h-[280px] lg:min-h-[300px]">
+        <div className="lg:col-span-5 relative rounded-3xl overflow-hidden border border-slate-200/80 bg-slate-900 min-h-[240px] sm:min-h-[300px] lg:min-h-[320px] shadow-[0_24px_54px_-18px_rgba(15,23,42,0.3)]">
           {!imgError ? (
             <img
               src="/assets/aistudio/file_0000000005288211afd95a4848ce352a_4e5e606f.png"
@@ -196,18 +181,18 @@ export function CustomerHomeView({
               className="w-full h-full object-cover object-[55%_center] lg:absolute lg:inset-0"
             />
           ) : (
-            <div className="w-full h-full min-h-[240px] bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 flex items-center justify-center p-6">
+            <div className="w-full h-full min-h-[260px] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-6">
               <div className="text-center text-white">
                 <Wrench className="w-10 h-10 mx-auto mb-2 opacity-80" />
                 <p className="text-sm font-semibold">{t.brand}</p>
-                <p className="text-xs text-indigo-200 mt-1">{t.cityTag}</p>
+                <p className="text-xs text-sky-200 mt-1">{t.cityTag}</p>
               </div>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent pointer-events-none" />
-          <div className="absolute bottom-4 left-4 right-4 text-white">
-            <p className="text-xs font-medium text-indigo-200">{t.cityTag}</p>
-            <p className="text-sm font-semibold mt-0.5">
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent pointer-events-none" />
+          <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-slate-950/60 backdrop-blur-md border border-white/15 px-4 py-3 text-white">
+            <p className="text-[11px] font-semibold text-sky-300">{t.cityTag}</p>
+            <p className="text-sm font-bold mt-0.5">
               {lang === 'te'
                 ? 'సేమ్-డే పార్సల్ డెలివరీ · వెరిఫైడ్ టెక్నీషియన్లు'
                 : 'Same-Day Parcel Delivery · Verified Technicians'}
@@ -216,36 +201,38 @@ export function CustomerHomeView({
         </div>
       </section>
 
-      {/* Priority Services Hub: 1. Delivery & Courier (Top 3), 2. All Technician Services (Unified Below) */}
-      <section aria-labelledby="sspart-hub-heading" className="space-y-6">
+      {/* Priority Services Bento Hub */}
+      <section aria-labelledby="sspart-hub-heading" className="space-y-7">
         <h2
           id="sspart-hub-heading"
-          className="text-xl sm:text-2xl font-bold text-[#1D6FB8]"
+          className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900"
         >
           {t.sspartCourierServicesTitle}
         </h2>
 
-        {/* 1. Delivery & Courier Services (Top) */}
-        <div id="delivery-courier-services" className="space-y-3 scroll-mt-20">
-          <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Package className="w-5 h-5 text-[#1D6FB8] shrink-0" />
+        {/* 1. Delivery & Courier Services */}
+        <div id="delivery-courier-services" className="space-y-5 scroll-mt-20">
+          <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-slate-900">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+              <Package className="w-4.5 h-4.5" />
+            </div>
             <h3>{t.deliveryCourierSectionTitle}</h3>
           </div>
 
-          {/* Side-by-side Quick Service Cards: Courier & Parcel + RideGo Mobility */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Side-by-side Bento Quick Service Cards */}
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
             <button
               type="button"
               onClick={() => handleSelectHubOption('Courier')}
-              className="text-left bg-white hover:border-blue-300 border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8]"
+              className="text-left bento-card bento-card-interactive p-4 sm:p-5 hover:border-blue-300 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
-              <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-[#2563eb] mb-2.5">
+              <div className="w-11 h-11 bg-gradient-to-br from-[#2563EB] to-indigo-600 rounded-2xl flex items-center justify-center text-white mb-3 shadow-[0_8px_18px_-6px_rgba(37,99,235,0.5)]">
                 <Package className="w-5 h-5" />
               </div>
-              <div className="font-bold text-sm text-slate-900 leading-snug">
+              <div className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
                 {lang === 'te' ? 'కొరియర్ & పార్సల్' : 'Courier & Parcel'}
               </div>
-              <div className="text-[11px] sm:text-xs text-slate-600 mt-1">
+              <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
                 {lang === 'te' ? 'వేగవంతమైన డోర్‌స్టెప్ డెలివరీ' : 'Fast doorstep delivery'}
               </div>
             </button>
@@ -255,29 +242,29 @@ export function CustomerHomeView({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onNotify?.('Instant Spot Delivery & RideGo Mobility')}
-              className="block text-left bg-[#fffdf5] hover:bg-amber-50/90 border-2 border-[#facc15] rounded-2xl p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+              className="block text-left rounded-3xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF9C3]/40 to-white border-2 border-[#facc15] p-4 sm:p-5 shadow-[0_8px_26px_-8px_rgba(234,179,8,0.24)] hover:shadow-[0_18px_36px_-12px_rgba(234,179,8,0.34)] hover:-translate-y-0.5 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
             >
-              <div className="w-10 h-10 bg-white border-2 border-[#facc15] rounded-xl flex items-center justify-center mb-2.5">
+              <div className="w-11 h-11 bg-white border-2 border-[#facc15] rounded-2xl flex items-center justify-center mb-3 shadow-2xs">
                 <span className="font-black text-[10px] text-slate-900 leading-none">
-                  Ride<span className="text-[#facc15]">Go</span>
+                  Ride<span className="text-[#eab308]">Go</span>
                 </span>
               </div>
-              <div className="font-extrabold text-[13px] sm:text-sm text-slate-800 leading-tight">
+              <div className="font-extrabold text-[13px] sm:text-base text-slate-900 leading-tight">
                 Instant Spot Delivery
                 <br />
                 &amp; RideGo Mobility
               </div>
-              <div className="text-[11px] sm:text-xs text-slate-600 mt-1">
+              <div className="text-[11px] sm:text-xs text-amber-900/80 font-medium mt-1">
                 {lang === 'te' ? 'యాప్ ఓపెన్ చేయండి ↗' : 'Tap to open app ↗'}
               </div>
             </a>
           </div>
 
-          {/* 1. Courier & Parcel Booking (With Same Day Delivery Sub-option & Rate Card) */}
-          <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all space-y-4">
+          {/* Courier & Parcel Booking Bento Card */}
+          <div className="bento-card p-5 sm:p-7 space-y-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="p-3 bg-blue-50 text-[#1D6FB8] border border-blue-200 rounded-xl shrink-0">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-12 h-12 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-2xl flex items-center justify-center shrink-0">
                   <Package className="h-6 w-6" />
                 </div>
                 <div className="min-w-0">
@@ -289,17 +276,17 @@ export function CustomerHomeView({
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold px-2.5 py-1 bg-blue-50 border border-blue-200 text-[#1D6FB8] rounded-lg whitespace-nowrap shrink-0">
+              <span className="text-xs font-semibold text-[#2563EB] whitespace-nowrap shrink-0">
                 {lang === 'te' ? 'బుకింగ్' : 'Booking'}
               </span>
             </div>
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+            <div className="p-4 sm:p-5 bg-slate-50/90 rounded-2xl border border-slate-200/70">
               <div className="flex justify-between items-center gap-2 mb-1.5">
                 <span className="font-bold text-slate-900 text-sm sm:text-base">
                   {t.sameDayCardTitle}
                 </span>
-                <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg shrink-0">
+                <span className="text-sm font-mono font-extrabold tabular-nums text-emerald-700 shrink-0">
                   ₹30+
                 </span>
               </div>
@@ -307,7 +294,7 @@ export function CustomerHomeView({
                 {t.sameDayCardDesc}
               </p>
 
-              <div className="space-y-1.5 text-xs text-slate-700 border-t border-slate-200 pt-2.5">
+              <div className="space-y-2 text-xs text-slate-700 border-t border-slate-200/80 pt-3">
                 <div className="flex justify-between items-center gap-2">
                   <span>{t.sameDayMinChargeLabel}</span>
                   <span className="font-mono font-bold tabular-nums text-slate-900">
@@ -325,7 +312,7 @@ export function CustomerHomeView({
 
             <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-indigo-600 shrink-0" />
+                <CreditCard className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span>{t.sameDayPaymentSupported}</span>
               </div>
               <button
@@ -338,7 +325,7 @@ export function CustomerHomeView({
                     courierMode: 'SameDayDelivery',
                   });
                 }}
-                className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 bg-[#1D6FB8] hover:bg-[#1557b0] text-white font-semibold text-xs sm:text-sm rounded-xl transition-colors shadow-xs inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8]"
+                className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 <span>
                   {lang === 'te' ? 'సేమ్ డే డెలివరీ బుక్ చేయండి' : 'Book Same Day Delivery'}
@@ -363,19 +350,19 @@ export function CustomerHomeView({
             }
           />
 
-          {/* Sspart Services & Courier Catalog */}
+          {/* Sspart Services & Courier Bento Catalog */}
           <div
             id="services-catalog"
             aria-labelledby="services-heading"
-            className="scroll-mt-20 pt-2"
+            className="scroll-mt-20 pt-3"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <h2 id="services-heading" className="text-lg sm:text-xl font-bold text-slate-900">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+              <h2 id="services-heading" className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
                 {t.availableServices}
               </h2>
 
               <div
-                className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl self-start sm:self-auto"
+                className="inline-flex items-center gap-1 p-1.5 bg-slate-200/70 backdrop-blur-md border border-slate-200/80 rounded-2xl self-start sm:self-auto"
                 role="tablist"
                 aria-label={t.availableServices}
               >
@@ -385,9 +372,9 @@ export function CustomerHomeView({
                     setFilter('all');
                     setHighlightTechnicians(false);
                   }}
-                  className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
                     filter === 'all'
-                      ? 'bg-white text-slate-900 shadow-xs'
+                      ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -399,9 +386,9 @@ export function CustomerHomeView({
                     setFilter('courier');
                     setHighlightTechnicians(false);
                   }}
-                  className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
                     filter === 'courier'
-                      ? 'bg-white text-slate-900 shadow-xs'
+                      ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -413,9 +400,9 @@ export function CustomerHomeView({
                     setFilter('service');
                     setHighlightTechnicians(false);
                   }}
-                  className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
                     filter === 'service'
-                      ? 'bg-white text-slate-900 shadow-xs'
+                      ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -424,7 +411,7 @@ export function CustomerHomeView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {filteredServices.map((service) => {
                 const isCourier = service.type === 'courier';
                 const isHighlighted = highlightTechnicians && !isCourier;
@@ -434,19 +421,19 @@ export function CustomerHomeView({
                     key={service.id}
                     type="button"
                     onClick={() => onSelectService(service)}
-                    className={`group text-left bg-white rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 flex flex-col justify-between ${
+                    className={`group text-left bento-card bento-card-interactive p-5 sm:p-6 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] flex flex-col justify-between ${
                       isHighlighted
-                        ? 'border border-orange-400 ring-2 ring-orange-200'
-                        : 'border border-slate-200 hover:border-indigo-300'
+                        ? 'border-orange-400 ring-2 ring-orange-200/80'
+                        : 'hover:border-blue-300/80'
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div
-                          className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${
                             isCourier
-                              ? 'bg-blue-50 text-[#1D6FB8] border border-blue-200'
-                              : 'bg-orange-50 text-[#EA580C] border border-orange-200'
+                              ? 'bg-blue-50 text-[#2563EB] border border-blue-200/80'
+                              : 'bg-orange-50 text-[#EA580C] border border-orange-200/80'
                           }`}
                         >
                           <ServiceIcon serviceId={service.id} className="w-6 h-6" />
@@ -456,23 +443,23 @@ export function CustomerHomeView({
                         </span>
                       </div>
 
-                      <h3 className="mt-4 text-base font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                      <h3 className="mt-4 text-base font-bold text-slate-900 group-hover:text-[#2563EB] transition-colors">
                         {lang === 'te' ? service.te : service.en}
                       </h3>
-                      <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
                         {lang === 'te' ? service.descTe : service.descEn}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
                       <span
-                        className={`text-xs font-semibold font-mono tabular-nums ${
-                          isCourier ? 'text-[#1D6FB8]' : 'text-emerald-700'
+                        className={`text-xs font-bold font-mono tabular-nums ${
+                          isCourier ? 'text-[#2563EB]' : 'text-emerald-700'
                         }`}
                       >
                         {isCourier ? t.courierLabel : t.regChargeLabel}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
                         {t.bookNow}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -486,58 +473,58 @@ export function CustomerHomeView({
           <button
             type="button"
             onClick={() => handleSelectHubOption('DeliveryBoy')}
-            className="group w-full text-left bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FB8] flex items-center justify-between gap-3"
+            className="group w-full text-left rounded-3xl bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white p-5 sm:p-6 shadow-[0_16px_38px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 flex items-center justify-between gap-4"
           >
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-sky-300 flex items-center justify-center shrink-0">
                 <Navigation className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h4 className="text-base font-bold text-[#1D6FB8] group-hover:text-[#1557b0] transition-colors">
+                <h4 className="text-base font-bold text-white group-hover:text-sky-300 transition-colors">
                   {t.deliveryTrackingCardTitle}
                 </h4>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
                   {t.deliveryTrackingCardDesc}
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-[#1D6FB8] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-5 h-5 text-sky-300 shrink-0 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
 
-        {/* Pricing & Rates Section (Directly below Delivery & Courier Services) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        {/* Pricing & Rates Bento Summary */}
+        <div className="bento-card p-5 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/75">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-bold text-slate-900">
                   {t.courierRuleTitle}
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#1D6FB8]">
+                <span className="font-mono text-sm font-extrabold tabular-nums text-[#2563EB]">
                   ₹30+
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
                 {t.courierRuleDesc}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/75">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-bold text-slate-900">
                   {t.homeServiceRuleTitle}
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#EA580C]">
+                <span className="font-mono text-sm font-extrabold tabular-nums text-[#EA580C]">
                   ₹199
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
                 {t.homeServiceRuleDesc}
               </p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start gap-2.5">
+          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-950 leading-relaxed">
               <strong className="font-semibold">{t.noteBannerPrefix}</strong>{' '}
@@ -546,107 +533,21 @@ export function CustomerHomeView({
           </div>
         </div>
 
-        {/* 2. Technicians Section (QR shown inside booking flow after selecting Pay Online) */}
-        <section
-          id="technicians-section"
-          className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4 scroll-mt-20"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-orange-50 border border-orange-200 text-[#EA580C] flex items-center justify-center shrink-0">
-                <Wrench className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                  {lang === 'te' ? 'టెక్నీషియన్లు (Technicians)' : 'Technicians'}
-                </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  {lang === 'te'
-                    ? 'ప్రొఫెషనల్ హోమ్ సర్వీస్ టెక్నీషియన్లు · విజిటింగ్ ఛార్జ్ ₹199'
-                    : 'Book professional home service technicians · Visiting Charge ₹199'}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleSelectHubOption('AllTechnicians')}
-              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-xs font-semibold text-[#EA580C] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>{t.allTechniciansCardTitle}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {professionalServices.map((svc) => {
-              const title = lang === 'te' ? svc.te : svc.en;
-              return (
-                <div
-                  key={svc.id}
-                  onClick={() => {
-                    onNotify?.(`${title} ${t.serviceSelectedToastSuffix}`);
-                    onSelectService(svc);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onNotify?.(`${title} ${t.serviceSelectedToastSuffix}`);
-                      onSelectService(svc);
-                    }
-                  }}
-                  className="p-3.5 sm:p-4 bg-white hover:bg-orange-50/40 rounded-xl border border-slate-200 hover:border-orange-300 flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-[#EA580C] flex items-center justify-center shrink-0">
-                      <ServiceIcon serviceId={svc.id} className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-slate-900 text-xs sm:text-sm leading-snug">
-                        {title}
-                      </h4>
-                      <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">
-                        {lang === 'te' ? svc.descTe : svc.descEn}
-                      </p>
-                      <p className="text-[11px] font-semibold font-mono tabular-nums text-emerald-700 mt-1">
-                        {lang === 'te' ? 'విజిటింగ్ ఛార్జ్: ₹199' : 'Visiting Charge: ₹199'}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNotify?.(`${title} ${t.serviceSelectedToastSuffix}`);
-                      onSelectService(svc);
-                    }}
-                    className="min-h-[36px] px-3.5 py-1.5 bg-[#1D6FB8] hover:bg-[#1557b0] text-white font-semibold text-xs rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-2xs cursor-pointer"
-                  >
-                    {lang === 'te' ? 'బుక్' : 'Book'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <TechnicianDisclaimerCard lang={lang} />
-        </section>
+        <TechnicianDisclaimerCard lang={lang} />
       </section>
 
       {/* Courier Safety Policy & Restricted Items */}
       <SafetyPolicyCard lang={lang} />
 
       {/* Customer Care Direct Helpline */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="bento-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-500">
             {t.careDirectHelpLabel}
           </p>
-          <p className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+          <p className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
             {t.careCallLabel}:{' '}
-            <span className="font-mono tabular-nums text-[#1D6FB8]">
+            <span className="font-mono tabular-nums text-[#2563EB]">
               {CUSTOMER_CARE_PHONE}
             </span>
           </p>
@@ -654,7 +555,7 @@ export function CustomerHomeView({
 
         <a
           href={`tel:${CUSTOMER_CARE_PHONE}`}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[46px] px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_22px_-8px_rgba(5,150,105,0.5)] whitespace-nowrap shrink-0 tap-spring"
         >
           <Phone className="w-4 h-4" />
           <span>

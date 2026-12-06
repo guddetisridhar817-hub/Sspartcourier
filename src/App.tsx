@@ -34,6 +34,7 @@ import {
   ClipboardList,
   Home,
   Languages,
+  LayoutGrid,
   LogIn,
   ShieldCheck,
   User,
@@ -44,6 +45,7 @@ import {
   buildValidatedCourierDispatchDoc,
   buildValidatedFirestoreBooking,
   buildValidatedPartnerDoc,
+  CURRENT_BOOKING_EPOCH,
   CUSTOMERS_COLLECTION,
   db,
   handleFirestoreError,
@@ -77,6 +79,7 @@ import {
   HYDERABAD_LOCALITY_COORDS,
   INITIAL_ADDRESSES,
   INITIAL_PROFILE,
+  SERVICES_LIST,
   TRANSLATIONS,
 } from './data/sspartData';
 import { CustomerHomeView } from './components/CustomerHomeView';
@@ -90,6 +93,10 @@ import { RatingModal } from './components/RatingModal';
 import { CustomerTrackingModal } from './components/CustomerTrackingModal';
 import { LoginView } from './components/LoginView';
 import { SspartLogo } from './components/SspartLogo';
+import {
+  AllServicesMenuModal,
+  type InstantDeliveryMenuItem,
+} from './components/AllServicesMenuModal';
 
 const STORAGE_KEYS = {
   lang: 'sspart_lang_v1',
@@ -101,6 +108,7 @@ const STORAGE_KEYS = {
   partnerSession: 'sspart_partner_session_v1',
   partnerDocId: 'sspart_partner_doc_id_v1',
   clientId: 'sspart_client_id_v1',
+  bookingsResetMarker: 'sspart_bookings_reset_epoch_v2',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -115,6 +123,11 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 function getOrCreateClientOwnerId(): string {
   try {
+    window.localStorage.removeItem(STORAGE_KEYS.bookings);
+    if (window.localStorage.getItem(STORAGE_KEYS.bookingsResetMarker) !== 'done') {
+      window.localStorage.removeItem(STORAGE_KEYS.clientId);
+      window.localStorage.setItem(STORAGE_KEYS.bookingsResetMarker, 'done');
+    }
     const existing = window.localStorage.getItem(STORAGE_KEYS.clientId);
     if (existing && /^cust_[a-zA-Z0-9_\-]+$/.test(existing)) {
       return existing;
@@ -207,6 +220,8 @@ function mapDocToBooking(snapshot: DocumentSnapshot): Booking {
     ratingComment:
       typeof data.ratingComment === 'string' ? data.ratingComment : undefined,
     ratedAtMs: ratedTs ? ratedTs.toMillis() : undefined,
+    bookingEpoch:
+      typeof data.bookingEpoch === 'number' ? data.bookingEpoch : undefined,
   };
 }
 
@@ -324,6 +339,8 @@ function mapDocToDispatch(snapshot: QueryDocumentSnapshot): CourierDispatchOrder
         ? data.acceptedByBikeNumber
         : undefined,
     createdAtMs: ts ? ts.toMillis() : Date.now(),
+    bookingEpoch:
+      typeof data.bookingEpoch === 'number' ? data.bookingEpoch : undefined,
   };
 }
 
@@ -353,6 +370,7 @@ export default function App() {
   );
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
+  const [showAllServicesMenu, setShowAllServicesMenu] = useState<boolean>(false);
   const [presetDistanceKm, setPresetDistanceKm] = useState<number | undefined>(
     undefined
   );
@@ -362,6 +380,7 @@ export default function App() {
     pickupCoord?: { lat: number; lng: number };
     dropCoord?: { lat: number; lng: number };
     courierMode?: CourierDeliveryMode;
+    notes?: string;
   }>({});
   const [toastState, setToastState] = useState<{
     message: string;
@@ -480,7 +499,9 @@ export default function App() {
     const unsubscribe = onSnapshot(
       bookingsQuery,
       (snapshot) => {
-        const mapped = snapshot.docs.map(mapDocToBooking);
+        const mapped = snapshot.docs
+          .map(mapDocToBooking)
+          .filter((bk) => bk.bookingEpoch === CURRENT_BOOKING_EPOCH);
         if (!isCareLiveStream) {
           mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         }
@@ -496,7 +517,11 @@ export default function App() {
             .docChanges()
             .filter((change) => change.type === 'added')
             .map((change) => mapDocToBooking(change.doc))
-            .find((bk) => bk.status === 'pending');
+            .find(
+              (bk) =>
+                bk.bookingEpoch === CURRENT_BOOKING_EPOCH &&
+                bk.status === 'pending'
+            );
 
           if (addedPending) {
             const svcName =
@@ -522,6 +547,7 @@ export default function App() {
             .map((change) => mapDocToBooking(change.doc))
             .find(
               (bk) =>
+                bk.bookingEpoch === CURRENT_BOOKING_EPOCH &&
                 bk.type === 'courier' &&
                 bk.status === 'accepted' &&
                 bk.acceptedByUid &&
@@ -541,6 +567,7 @@ export default function App() {
             .map((change) => mapDocToBooking(change.doc))
             .find(
               (bk) =>
+                bk.bookingEpoch === CURRENT_BOOKING_EPOCH &&
                 bk.status === 'completed' &&
                 !bk.rating &&
                 bk.docId &&
@@ -784,7 +811,9 @@ export default function App() {
     const unsubPending = onSnapshot(
       pendingDispatchQuery,
       (snapshot) => {
-        const mapped = snapshot.docs.map(mapDocToDispatch);
+        const mapped = snapshot.docs
+          .map(mapDocToDispatch)
+          .filter((d) => d.bookingEpoch === CURRENT_BOOKING_EPOCH);
         mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setAvailableDispatches(mapped);
       },
@@ -801,7 +830,9 @@ export default function App() {
     const unsubMine = onSnapshot(
       myDispatchQuery,
       (snapshot) => {
-        const mapped = snapshot.docs.map(mapDocToDispatch);
+        const mapped = snapshot.docs
+          .map(mapDocToDispatch)
+          .filter((d) => d.bookingEpoch === CURRENT_BOOKING_EPOCH);
         mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setMyDispatches(mapped);
       },
@@ -818,7 +849,11 @@ export default function App() {
     const unsubAcceptedBookings = onSnapshot(
       acceptedBookingsQuery,
       (snapshot) => {
-        setPartnerAcceptedBookings(snapshot.docs.map(mapDocToBooking));
+        setPartnerAcceptedBookings(
+          snapshot.docs
+            .map(mapDocToBooking)
+            .filter((bk) => bk.bookingEpoch === CURRENT_BOOKING_EPOCH)
+        );
       },
       (error) => {
         console.error(
@@ -998,6 +1033,7 @@ export default function App() {
       pickupCoord?: { lat: number; lng: number };
       dropCoord?: { lat: number; lng: number };
       courierMode?: CourierDeliveryMode;
+      notes?: string;
     }
   ) => {
     setPresetDistanceKm(
@@ -1005,6 +1041,25 @@ export default function App() {
     );
     setPresetRoute(routeInfo ?? {});
     setSelectedService(service);
+  };
+
+  const handleSelectMenuDeliveryItem = (item: InstantDeliveryMenuItem) => {
+    setShowAllServicesMenu(false);
+    const courierService =
+      SERVICES_LIST.find((s) => s.id === 'courier') ?? SERVICES_LIST[0];
+    showToast(`${lang === 'te' ? item.te : item.en} ${t.serviceSelectedToastSuffix}`);
+    handleOpenBooking(courierService, undefined, {
+      courierMode: 'SpotDelivery',
+      notes: `Shop Delivery: ${item.en} (${item.te})`,
+    });
+  };
+
+  const handleSelectMenuTechnician = (service: ServiceItem) => {
+    setShowAllServicesMenu(false);
+    showToast(
+      `${lang === 'te' ? service.te : service.en} ${t.serviceSelectedToastSuffix}`
+    );
+    handleOpenBooking(service);
   };
 
   const handleConfirmBooking = async (
@@ -1747,14 +1802,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Top Bar Contract: 3 zones */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div className="min-h-screen bg-[#f7f9fc] text-slate-900 flex flex-col">
+      {/* Top Bar Contract: Frosted Glass Bar */}
+        <header className="sticky top-0 z-30 bg-white/82 backdrop-blur-xl border-b border-slate-200/75 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             <button
               type="button"
               onClick={() => setView('customer')}
-              className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
+              className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl tap-spring"
             >
               <SspartLogo className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 shrink-0" />
               <span className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-slate-900">
@@ -1774,9 +1829,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setView(item.id)}
-                      className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                      className={`py-1.5 transition-all whitespace-nowrap shrink-0 border-b-2 cursor-pointer tap-spring ${
                         active
-                          ? 'text-indigo-700 border-indigo-700 font-semibold'
+                          ? 'text-[#2563EB] border-[#2563EB] font-semibold'
                           : 'border-transparent hover:text-slate-900'
                       }`}
                     >
@@ -1787,10 +1842,10 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleOpenTechniciansSection}
-                          className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                          className={`py-1.5 transition-all whitespace-nowrap shrink-0 border-b-2 cursor-pointer tap-spring ${
                             view === 'technicians'
-                              ? 'text-indigo-700 border-indigo-700 font-semibold'
-                              : 'border-transparent hover:text-[#1D6FB8] text-slate-600'
+                              ? 'text-[#2563EB] border-[#2563EB] font-semibold'
+                              : 'border-transparent hover:text-[#2563EB] text-slate-600'
                           }`}
                         >
                           {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
@@ -1800,7 +1855,7 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           title="RideGo Mobility on Google Play"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-[#facc15] text-slate-900 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50/90 hover:bg-amber-100 border border-[#facc15] text-slate-900 text-xs font-semibold shadow-2xs transition-all whitespace-nowrap shrink-0 tap-spring"
                         >
                           <img
                             src={ridegoLogoUrl}
@@ -1817,13 +1872,13 @@ export default function App() {
               })}
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
+                className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full bg-[#0F172A] hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_4px_12px_-4px_rgba(15,23,42,0.4)] cursor-pointer tap-spring"
               >
-                <Languages className="w-3.5 h-3.5" aria-hidden="true" />
+                <Languages className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
                 <span>{t.langToggle}</span>
               </button>
 
@@ -1840,8 +1895,8 @@ export default function App() {
                     }
                   }, 40);
                 }}
-                className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-md transition-all transform active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
-                  view === 'profile' ? 'ring-2 ring-violet-300 ring-offset-1' : ''
+                className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_8px_18px_-6px_rgba(99,102,241,0.55)] whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
+                  view === 'profile' ? 'ring-2 ring-violet-300 ring-offset-2' : ''
                 }`}
               >
                 <User className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
@@ -1852,7 +1907,7 @@ export default function App() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 pb-28 md:pb-14">
         {/* Non-blocking Floating Toast Notification */}
         {toastState && (
           <div
@@ -2002,30 +2057,34 @@ export default function App() {
           </div>
         </footer>
 
-        {/* Mobile Fixed Bottom Navigation */}
+        {/* Mobile Floating Modern Pill-Style Dock */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.08)] grid grid-cols-7 items-center h-[65px] overflow-visible"
+          className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full bg-white/90 backdrop-blur-2xl border border-slate-200/90 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.22),0_4px_14px_-2px_rgba(15,23,42,0.08)] grid grid-cols-7 items-center h-[62px] px-1.5 overflow-visible"
         >
           <button
             type="button"
             onClick={() => setView('customer')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'customer' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'customer'
+                ? 'bg-blue-50 text-[#2563EB]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Home className="w-5 h-5" />
+            <Home className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navHome}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('my-bookings')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'my-bookings' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'my-bookings'
+                ? 'bg-blue-50 text-[#2563EB]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <ClipboardList className="w-5 h-5" />
+            <ClipboardList className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navBookings}</span>
           </button>
 
@@ -2035,9 +2094,9 @@ export default function App() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="RideGo Mobility on Google Play"
-            className="flex flex-col items-center justify-center -mt-4 cursor-pointer group"
+            className="flex flex-col items-center justify-center -mt-5 cursor-pointer group"
           >
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 border-[#facc15] shadow-[0_4px_8px_rgba(0,0,0,0.15)] transition-transform group-active:scale-95 overflow-hidden">
+            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 border-[#facc15] shadow-[0_10px_24px_-6px_rgba(234,179,8,0.48)] transition-transform duration-150 group-active:scale-90 overflow-hidden">
               <img
                 src={ridegoLogoUrl}
                 alt="RideGo Mobility"
@@ -2045,7 +2104,7 @@ export default function App() {
                 className="w-9 h-9 object-contain rounded-full"
               />
             </div>
-            <span className="text-[10px] text-slate-800 mt-0.5 font-semibold leading-none">
+            <span className="text-[10px] text-slate-900 mt-0.5 font-bold leading-none">
               RideGo
             </span>
           </a>
@@ -2053,11 +2112,13 @@ export default function App() {
           <button
             type="button"
             onClick={handleOpenTechniciansSection}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'technicians' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'technicians'
+                ? 'bg-orange-50 text-[#EA580C]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Wrench className="w-5 h-5" />
+            <Wrench className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">
               {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
             </span>
@@ -2066,36 +2127,77 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('partner')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'partner' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'partner'
+                ? 'bg-blue-50 text-[#2563EB]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Bike className="w-5 h-5" />
+            <Bike className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navPartner}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('admin')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'admin' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'admin'
+                ? 'bg-blue-50 text-[#2563EB]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <ShieldCheck className="w-5 h-5" />
+            <ShieldCheck className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navAdmin}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setView('login')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium h-full ${
-              view === 'login' ? 'text-indigo-600' : 'text-slate-600'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold h-[50px] rounded-full transition-all duration-150 active:scale-90 ${
+              view === 'login'
+                ? 'bg-blue-50 text-[#2563EB]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <LogIn className="w-5 h-5" />
+            <LogIn className="w-[19px] h-[19px]" />
             <span className="truncate max-w-full px-0.5">{t.navLogin}</span>
           </button>
         </nav>
+
+        {/* Eye-Catching Floating Menu / All Services Button */}
+        {view !== 'admin' &&
+          view !== 'partner' &&
+          !showAllServicesMenu &&
+          !selectedService && (
+            <button
+              type="button"
+              onClick={() => setShowAllServicesMenu(true)}
+              aria-label={
+                lang === 'te'
+                  ? 'మెనూ / అన్ని సేవలు చూడండి'
+                  : 'Open Menu / All Services'
+              }
+              className="menu-fab-pulse fixed bottom-[84px] right-3.5 md:bottom-6 md:right-6 z-35 min-h-[48px] px-4 sm:px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0B1120] via-[#1E3A8A] to-[#2563EB] hover:from-[#0F172A] hover:to-[#1D4ED8] text-white border border-sky-300/35 flex items-center gap-2.5 cursor-pointer tap-spring"
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+              </span>
+              <LayoutGrid className="w-4 h-4 text-sky-200 shrink-0" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-bold tracking-tight whitespace-nowrap">
+                {lang === 'te' ? 'మెనూ · All Services' : 'Menu / All Services'}
+              </span>
+            </button>
+          )}
+
+        {/* All Services & Shop Delivery Drawer/Modal */}
+        <AllServicesMenuModal
+          isOpen={showAllServicesMenu}
+          lang={lang}
+          onClose={() => setShowAllServicesMenu(false)}
+          onSelectDeliveryItem={handleSelectMenuDeliveryItem}
+          onSelectTechnicianService={handleSelectMenuTechnician}
+        />
 
         {/* Booking Modal */}
         <BookingModal
@@ -2106,6 +2208,7 @@ export default function App() {
           initialPickupCoord={presetRoute.pickupCoord}
           initialDropCoord={presetRoute.dropCoord}
           initialCourierMode={presetRoute.courierMode}
+          initialNotes={presetRoute.notes}
           lang={lang}
           userProfile={profile}
           savedAddresses={savedAddresses}

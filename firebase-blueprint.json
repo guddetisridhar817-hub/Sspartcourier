@@ -190,6 +190,10 @@
           "type": "string",
           "format": "date-time",
           "description": "Server-generated rating submission timestamp."
+        },
+        "bookingEpoch": {
+          "type": "number",
+          "description": "Production booking stream epoch separating fresh live bookings from cleared legacy test bookings."
         }
       },
       "required": [
@@ -432,6 +436,10 @@
           "type": "string",
           "format": "date-time",
           "description": "Server-generated last update timestamp."
+        },
+        "bookingEpoch": {
+          "type": "number",
+          "description": "Production booking stream epoch separating fresh live dispatches from cleared legacy test dispatches."
         }
       },
       "required": [

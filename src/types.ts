@@ -61,6 +61,7 @@ export interface Booking {
   ratingTags?: string[];
   ratingComment?: string;
   ratedAtMs?: number;
+  bookingEpoch?: number;
 }
 
 export interface DeliveryPartner {
@@ -101,6 +102,7 @@ export interface CourierDispatchOrder {
   acceptedByPhone?: string;
   acceptedByBikeNumber?: string;
   createdAtMs?: number;
+  bookingEpoch?: number;
 }
 
 export interface SavedAddress {

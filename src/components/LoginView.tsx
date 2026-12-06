@@ -88,12 +88,12 @@ export function LoginView({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       {/* Left Column: Sspart Courier Brand & Benefits */}
-      <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+      <section className="lg:col-span-6 bento-card p-6 sm:p-8 flex flex-col justify-between gap-6">
         <div>
           <button
             type="button"
             onClick={onBackToHome}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 transition-colors mb-5"
+            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition-colors mb-5 tap-spring"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.backToCustomer}</span>
@@ -103,14 +103,14 @@ export function LoginView({
             <SspartLogo className="w-11 h-11 shrink-0" />
             <div>
               <p className="text-base font-extrabold tracking-tight text-slate-900">
-                <span className="text-[#1D6FB8]">SSPART</span>{' '}
+                <span className="text-[#2563EB]">SSPART</span>{' '}
                 <span className="text-[#EA580C]">COURIER</span>
               </p>
               <p className="text-xs text-slate-500">{t.cityTag}</p>
             </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 text-balance leading-tight">
             {t.loginTitle}
           </h1>
           <p className="mt-2.5 text-sm text-slate-600 leading-relaxed max-w-lg">
@@ -119,7 +119,7 @@ export function LoginView({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-          <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[180px]">
+          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[180px]">
             {!imgError ? (
               <img
                 src="/src/assets/images/sspart_courier_mockup_1796148794369.jpg"
@@ -130,7 +130,7 @@ export function LoginView({
               />
             ) : (
               <div className="w-full h-full min-h-[180px] bg-gradient-to-br from-blue-50 to-orange-50 flex flex-col items-center justify-center p-4 text-center">
-                <ShieldCheck className="w-8 h-8 text-[#1D6FB8] mb-2" />
+                <ShieldCheck className="w-8 h-8 text-[#2563EB] mb-2" />
                 <p className="text-xs font-semibold text-slate-800">
                   {t.subtitle}
                 </p>
@@ -138,10 +138,10 @@ export function LoginView({
             )}
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3 text-xs text-slate-600">
+          <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 flex flex-col justify-between gap-3 text-xs text-slate-600">
             <div className="space-y-2.5">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#1D6FB8] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                 <span>
                   {lang === 'te'
                     ? '10 అంకెల మొబైల్ నెంబర్‌తో వేగవంతమైన OTP వెరిఫికేషన్'
@@ -149,7 +149,7 @@ export function LoginView({
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                 <span>
                   {lang === 'te'
                     ? 'ప్రతి బుకింగ్‌లో మీ నంబర్ మరియు చిరునామా ఆటోమేటిక్‌గా నింపబడతాయి'
@@ -165,7 +165,7 @@ export function LoginView({
       </section>
 
       {/* Right Column: Interactive Phone -> OTP -> Success Card */}
-      <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-center">
+      <section className="lg:col-span-6 bento-card p-6 sm:p-8 flex flex-col justify-center">
         <div className="max-w-md w-full mx-auto">
           {showSignedInSummary ? (
             <div className="space-y-5">
@@ -191,7 +191,7 @@ export function LoginView({
                     setPhoneNumber('');
                     setErrorMsg('');
                   }}
-                  className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                  className="min-h-[46px] flex-1 px-4 py-2.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-[0_10px_22px_-8px_rgba(37,99,235,0.45)] transition-colors whitespace-nowrap tap-spring"
                 >
                   {t.changeNumberBtn}
                 </button>
@@ -202,7 +202,7 @@ export function LoginView({
                     setSwitchAccountMode(false);
                     setStep('phone');
                   }}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[46px] px-4 py-2.5 rounded-2xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap tap-spring"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>{t.logoutBtn}</span>
@@ -214,12 +214,12 @@ export function LoginView({
               {/* Step 1: Mobile Number */}
               {step === 'phone' && (
                 <form onSubmit={handleSendOtp} className="space-y-4">
-                  <div className="flex items-center gap-2.5 mb-2">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-[#1D6FB8] flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200/80 text-[#2563EB] flex items-center justify-center shrink-0">
                       <Phone className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-bold text-slate-900">
+                      <h2 className="text-lg font-extrabold text-slate-900">
                         {t.loginTitle}
                       </h2>
                       <p className="text-xs text-slate-500">
@@ -231,7 +231,7 @@ export function LoginView({
                   {errorMsg && (
                     <div
                       role="alert"
-                      className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800"
+                      className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800"
                     >
                       {errorMsg}
                     </div>
@@ -245,7 +245,7 @@ export function LoginView({
                       {t.loginPhoneLabel}
                     </label>
                     <div className="flex items-center gap-2">
-                      <span className="h-12 px-3.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-mono font-semibold text-slate-700 flex items-center shrink-0">
+                      <span className="h-12 px-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-mono font-semibold text-slate-700 flex items-center shrink-0">
                         +91
                       </span>
                       <input
@@ -259,14 +259,14 @@ export function LoginView({
                           if (errorMsg) setErrorMsg('');
                         }}
                         placeholder={t.loginPhonePlaceholder}
-                        className="w-full h-12 px-3.5 rounded-xl bg-white border border-slate-300 text-base font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                        className="w-full h-12 px-3.5 rounded-2xl bg-slate-50/80 border border-slate-200 text-base font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                       />
                     </div>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-sm font-bold transition-colors"
+                    className="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-[0_12px_24px_-8px_rgba(37,99,235,0.45)] transition-colors tap-spring"
                   >
                     {t.sendOtpBtn}
                   </button>
@@ -339,13 +339,13 @@ export function LoginView({
                         if (errorMsg) setErrorMsg('');
                       }}
                       placeholder={t.otpPlaceholder}
-                      className="w-full h-12 px-3.5 rounded-xl bg-white border border-slate-300 text-base font-mono tracking-[0.25em] tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+                      className="w-full h-12 px-3.5 rounded-2xl bg-slate-50/80 border border-slate-200 text-base font-mono tracking-[0.25em] tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-sm font-bold transition-colors"
+                    className="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-[0_12px_24px_-8px_rgba(37,99,235,0.45)] transition-colors tap-spring"
                   >
                     {t.verifyOtpBtn}
                   </button>

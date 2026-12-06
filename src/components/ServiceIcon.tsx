@@ -1,4 +1,5 @@
 import {
+  Armchair,
   Bike,
   Camera,
   Car,
@@ -6,6 +7,9 @@ import {
   Flame,
   GraduationCap,
   Hammer,
+  Megaphone,
+  Package,
+  Refrigerator,
   Scissors,
   Shirt,
   Snowflake,
@@ -39,6 +43,7 @@ export function ServiceIcon({ serviceId, className = 'w-5 h-5' }: ServiceIconPro
     case 'physio':
       return <Stethoscope className={className} aria-hidden="true" />;
     case 'beauty':
+    case 'hairsalon':
       return <Scissors className={className} aria-hidden="true" />;
     case 'dryclean':
       return <Shirt className={className} aria-hidden="true" />;
@@ -52,10 +57,20 @@ export function ServiceIcon({ serviceId, className = 'w-5 h-5' }: ServiceIconPro
       return <Flame className={className} aria-hidden="true" />;
     case 'carmech':
       return <Wrench className={className} aria-hidden="true" />;
+    case 'bikemech':
+      return <Bike className={className} aria-hidden="true" />;
     case 'cctv':
       return <Camera className={className} aria-hidden="true" />;
     case 'driver':
       return <UserCheck className={className} aria-hidden="true" />;
+    case 'packers':
+      return <Package className={className} aria-hidden="true" />;
+    case 'sofa':
+      return <Armchair className={className} aria-hidden="true" />;
+    case 'fridgepurifier':
+      return <Refrigerator className={className} aria-hidden="true" />;
+    case 'autoads':
+      return <Megaphone className={className} aria-hidden="true" />;
     default:
       return <Wrench className={className} aria-hidden="true" />;
   }
