@@ -32,11 +32,15 @@ service cloud.firestore {
 
     function matchesApprovedPartnerRecord(data) {
       let partner = get(/databases/$(database)/documents/sspart_partners/$(data.acceptedByUid)).data;
-      return partner.status in ['approved', 'active']
+      return 'status' in partner
+        && partner.status in ['approved', 'active']
+        && 'partnerId' in partner
         && partner.partnerId == data.acceptedByPartnerId
+        && 'name' in partner
         && partner.name == data.acceptedByName
+        && 'phone' in partner
         && partner.phone == data.acceptedByPhone
-        && (!('acceptedByBikeNumber' in data) || data.acceptedByBikeNumber == partner.bikeNumber);
+        && (!('acceptedByBikeNumber' in data) || ('bikeNumber' in partner && data.acceptedByBikeNumber == partner.bikeNumber));
     }
 
     function isApprovedPartnerClaim(data) {
@@ -362,7 +366,9 @@ service cloud.firestore {
 
     function matchesAcceptedBookingAfter(bookingId, riderUid) {
       let bookingAfter = getAfter(/databases/$(database)/documents/sspart_bookings/$(bookingId)).data;
-      return bookingAfter.status == 'accepted'
+      return existsAfter(/databases/$(database)/documents/sspart_bookings/$(bookingId))
+        && bookingAfter.status == 'accepted'
+        && 'acceptedByUid' in bookingAfter
         && bookingAfter.acceptedByUid == riderUid;
     }
 
@@ -503,6 +509,7 @@ service cloud.firestore {
             && incoming().status == 'completed'
             && incoming().acceptedByUid == existing().acceptedByUid
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId))
             && getAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId)).data.status == 'completed'
           )
         );

@@ -1659,7 +1659,7 @@ export default function App() {
         const resolvedBike =
           typeof partnerData.bikeNumber === 'string'
             ? partnerData.bikeNumber
-            : partnerProfile.bikeNumber;
+            : '';
 
         const buildClaimPayload = (): Record<string, unknown> => {
           const payload: Record<string, unknown> = {
@@ -1676,8 +1676,8 @@ export default function App() {
           return payload;
         };
 
-        tx.update(dispatchRef, buildClaimPayload());
         tx.update(bookingRef, buildClaimPayload());
+        tx.update(dispatchRef, buildClaimPayload());
 
         const mappedBooking = mapDocToBooking(bookingSnap);
         const updatedBooking: Booking = {
@@ -1730,6 +1730,7 @@ export default function App() {
       console.error('Partner accept booking error:', {
         path: targetPath,
         bookingId: dispatch.bookingId,
+        dispatchDocId,
         partnerDocId,
         code: errCode,
         message: msg,
@@ -1773,11 +1774,11 @@ export default function App() {
         updatedAt: serverTimestamp(),
       };
       batch.update(
-        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatchDocId),
+        doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId),
         completePayload
       );
       batch.update(
-        doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId),
+        doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatchDocId),
         completePayload
       );
       await batch.commit();
