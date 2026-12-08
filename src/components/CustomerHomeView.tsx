@@ -8,6 +8,8 @@ import {
   Navigation,
   Package,
   Phone,
+  ShieldCheck,
+  Truck,
   Wrench,
 } from 'lucide-react';
 import {
@@ -20,6 +22,7 @@ import {
   SERVICES_LIST,
   TRANSLATIONS,
 } from '../data/sspartData';
+import { SspartLogo } from './SspartLogo';
 
 interface CustomerHomeViewProps {
   lang: Language;
@@ -75,10 +78,10 @@ export function CustomerHomeView({
   };
 
   return (
-    <div className="space-y-9 sm:space-y-11">
-      {/* 1. Top Section: Deep Midnight Navy Hero + Photo Showcase */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#172554] text-white p-6 sm:p-8 flex flex-col justify-center shadow-[0_24px_54px_-18px_rgba(11,17,32,0.55)] border border-slate-800/80">
+    <div className="space-y-8 sm:space-y-10">
+      {/* 1. Top Section: Deep Midnight Navy Hero + Visual Showcase */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#172554] text-white p-6 sm:p-8 flex flex-col justify-between shadow-[0_24px_54px_-18px_rgba(11,17,32,0.55)] border border-slate-800/80">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-blue-500/20 blur-3xl"
@@ -89,24 +92,38 @@ export function CustomerHomeView({
           />
 
           <div className="relative z-10">
-            <div className="flex items-center gap-2 text-xs font-semibold text-sky-300 mb-3">
-              <MapPin className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-              <span>{t.cityTag}</span>
+            <div className="flex items-center gap-3.5 mb-5">
+              <SspartLogo className="w-12 h-12 sm:w-14 sm:h-14 ring-2 ring-white/85 shadow-lg" />
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+                  S Spot Courier{' '}
+                  <span className="text-slate-400 font-semibold" aria-hidden="true">
+                    ·
+                  </span>{' '}
+                  <span className="text-sky-300">sspartcourier.online</span>
+                </p>
+                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-300 mt-0.5">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-emerald-400" strokeWidth={2.2} />
+                  <span className="truncate">{t.cityTag}</span>
+                </div>
+              </div>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold tracking-tight text-white text-balance leading-[1.14]">
+            <h1 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold tracking-tight text-white text-balance leading-[1.15]">
               {t.heroTitle}
             </h1>
 
-            <p className="mt-3.5 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
               {t.heroDesc}
             </p>
+          </div>
 
-            {/* Glassmorphic Customer Care & Direct Action Hub */}
-            <div className="mt-6 p-4 sm:p-4.5 bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl flex flex-col gap-3.5">
+          {/* Frosted Customer Care & Booking Action Hub */}
+          <div className="relative z-10 mt-6 p-4 sm:p-5 bg-white/[0.08] backdrop-blur-xl border border-white/15 rounded-2xl flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 text-sky-300 flex items-center justify-center shrink-0">
-                  <Headphones className="w-4.5 h-4.5" />
+                  <Headphones className="w-5 h-5" strokeWidth={2.1} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-slate-300 font-medium leading-snug">
@@ -117,45 +134,49 @@ export function CustomerHomeView({
                   </p>
                 </div>
               </div>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300 whitespace-nowrap shrink-0">
+                <ShieldCheck className="w-4 h-4" strokeWidth={2.1} />
+                <span>{lang === 'te' ? 'వెరిఫైడ్' : 'Verified'}</span>
+              </span>
+            </div>
 
-              <div className="flex flex-col gap-2.5 w-full">
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
-                  <a
-                    href={`tel:${CUSTOMER_CARE_PHONE}`}
-                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.6)] tap-spring"
-                  >
-                    <Phone className="w-3.5 h-3.5 shrink-0" />
-                    <span>{CUSTOMER_CARE_PHONE}</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectHubOption('Courier')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 text-center sm:flex-1 cursor-pointer shadow-[0_8px_22px_-6px_rgba(244,63,94,0.55)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-                  >
-                    <Package className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t.heroCourierBookBtn}</span>
-                  </button>
-                </div>
+            <div className="flex flex-col gap-2.5 w-full">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
+                <a
+                  href={`tel:${CUSTOMER_CARE_PHONE}`}
+                  className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold font-mono tabular-nums text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.55)] tap-spring"
+                >
+                  <Phone className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+                  <span>{CUSTOMER_CARE_PHONE}</span>
+                </a>
 
                 <button
                   type="button"
-                  onClick={() => handleSelectHubOption('AllTechnicians')}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#EA580C] hover:bg-[#f97316] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 text-center cursor-pointer shadow-[0_8px_22px_-6px_rgba(234,88,12,0.55)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                  onClick={() => handleSelectHubOption('Courier')}
+                  className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 text-center sm:flex-1 cursor-pointer shadow-[0_8px_22px_-6px_rgba(244,63,94,0.5)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                 >
-                  <Wrench className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.heroTechnicianBookBtn}</span>
+                  <Package className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+                  <span>{t.heroCourierBookBtn}</span>
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleSelectHubOption('AllTechnicians')}
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#EA580C] hover:bg-[#f97316] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 text-center cursor-pointer shadow-[0_8px_22px_-6px_rgba(234,88,12,0.5)] tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+              >
+                <Wrench className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+                <span>{t.heroTechnicianBookBtn}</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 relative rounded-3xl overflow-hidden border border-slate-200/80 bg-slate-900 min-h-[240px] sm:min-h-[300px] lg:min-h-[320px] shadow-[0_24px_54px_-18px_rgba(15,23,42,0.3)]">
+        <div className="lg:col-span-5 relative rounded-3xl overflow-hidden border border-slate-200/80 bg-slate-900 min-h-[250px] sm:min-h-[300px] lg:min-h-full shadow-[0_24px_54px_-18px_rgba(15,23,42,0.28)]">
           {!imgError ? (
             <img
               src="/assets/aistudio/file_0000000005288211afd95a4848ce352a_4e5e606f.png"
-              alt="Sspot Courier delivery partner and home service technician in red uniform with scooter in Hyderabad"
+              alt="S Spot Courier delivery partner and home service technician with scooter in Hyderabad"
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
               className="w-full h-full object-cover object-[55%_center] lg:absolute lg:inset-0"
@@ -163,14 +184,14 @@ export function CustomerHomeView({
           ) : (
             <div className="w-full h-full min-h-[260px] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-6">
               <div className="text-center text-white">
-                <Wrench className="w-10 h-10 mx-auto mb-2 opacity-80" />
-                <p className="text-sm font-semibold">{t.brand}</p>
+                <SspartLogo className="w-20 h-20 mx-auto mb-3 ring-2 ring-white/80 shadow-lg" />
+                <p className="text-sm font-bold">S Spot Courier - sspartcourier.online</p>
                 <p className="text-xs text-sky-200 mt-1">{t.cityTag}</p>
               </div>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent pointer-events-none" />
-          <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-slate-950/60 backdrop-blur-md border border-white/15 px-4 py-3 text-white">
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent pointer-events-none" />
+          <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-white/15 px-4 py-3 text-white">
             <p className="text-[11px] font-semibold text-sky-300">{t.cityTag}</p>
             <p className="text-sm font-bold mt-0.5">
               {lang === 'te'
@@ -184,55 +205,67 @@ export function CustomerHomeView({
       {/* 2. Second Section: White Card with Blue & Orange Delivery Scooters Banner */}
       <section
         aria-label="S Spot Courier Hero Banner"
-        className="rounded-3xl overflow-hidden bg-white border border-slate-200/80 shadow-[0_20px_50px_-18px_rgba(15,23,42,0.16)]"
+        className="bento-card overflow-hidden"
       >
         <div className="relative w-full bg-gradient-to-b from-[#d9ecff] via-[#ecf6ff] to-white overflow-hidden">
           <img
             src="/assets/aistudio/1796373661989_e2b78981.png"
             alt="S Spot Courier blue and orange delivery scooters with parcel boxes"
             referrerPolicy="no-referrer"
-            className="w-full h-[185px] sm:h-[250px] md:h-[290px] object-contain object-center mx-auto block"
+            className="w-full h-[185px] sm:h-[245px] md:h-[285px] object-contain object-center mx-auto block"
           />
         </div>
-        <div className="px-5 pb-5 pt-1 sm:px-7 sm:pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 bg-white">
-          <div className="min-w-0">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB]">
-              S Spot Courier · Hyderabad
-            </p>
-            <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 mt-0.5">
-              {lang === 'te'
-                ? 'తక్షణ స్పాట్ కొరియర్ & పార్సల్ డెలివరీ (₹30 నుండి)'
-                : 'Instant Spot Courier & Parcel Delivery (From ₹30)'}
-            </h2>
+        <div className="px-5 pb-5 pt-2 sm:px-7 sm:pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border-t border-slate-100">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <SspartLogo className="w-12 h-12 sm:w-13 sm:h-13 ring-1 ring-slate-200 shadow-xs" />
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-bold tracking-tight text-[#2563EB] truncate">
+                S Spot Courier · sspartcourier.online
+              </p>
+              <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+                {lang === 'te'
+                  ? 'తక్షణ స్పాట్ కొరియర్ & పార్సల్ డెలివరీ (₹30 నుండి)'
+                  : 'Instant Spot Courier & Parcel Delivery (From ₹30)'}
+              </h2>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => handleSelectHubOption('SpotDelivery')}
-            className="min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="group min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
-            <Package className="w-4 h-4 shrink-0" />
+            <Package className="w-4 h-4 shrink-0" strokeWidth={2.2} />
             <span>
               {lang === 'te' ? 'S Spot Courier బుక్ చేయండి' : 'S Spot Courier'}
             </span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
+            <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
           </button>
         </div>
       </section>
 
       {/* Priority Services Bento Hub */}
-      <section aria-labelledby="sspart-hub-heading" className="space-y-7">
-        <h2
-          id="sspart-hub-heading"
-          className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900"
-        >
-          {t.sspartCourierServicesTitle}
-        </h2>
+      <section aria-labelledby="sspart-hub-heading" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2
+              id="sspart-hub-heading"
+              className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900"
+            >
+              {t.sspartCourierServicesTitle}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              {lang === 'te'
+                ? 'హైదరాబాద్ అంతటా తక్షణ పికప్ · స్పష్టమైన ధరలు'
+                : 'Rapid point-to-point pickup across Hyderabad · Transparent pricing'}
+            </p>
+          </div>
+        </div>
 
-        {/* 1. Delivery & Courier Services */}
+        {/* Delivery & Courier Services */}
         <div id="delivery-courier-services" className="space-y-5 scroll-mt-20">
           <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-slate-900">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <Package className="w-4.5 h-4.5" />
+            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/70 text-[#2563EB] flex items-center justify-center shrink-0">
+              <Truck className="w-4.5 h-4.5" strokeWidth={2.2} />
             </div>
             <h3>{t.deliveryCourierSectionTitle}</h3>
           </div>
@@ -242,10 +275,10 @@ export function CustomerHomeView({
             <button
               type="button"
               onClick={() => handleSelectHubOption('Courier')}
-              className="text-left bento-card bento-card-interactive p-4 sm:p-5 hover:border-blue-300 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="group text-left bento-card bento-card-interactive p-4 sm:p-5 hover:border-blue-300 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
-              <div className="w-11 h-11 bg-gradient-to-br from-[#2563EB] to-indigo-600 rounded-2xl flex items-center justify-center text-white mb-3 shadow-[0_8px_18px_-6px_rgba(37,99,235,0.5)]">
-                <Package className="w-5 h-5" />
+              <div className="w-11 h-11 bg-gradient-to-br from-[#2563EB] to-indigo-600 rounded-2xl flex items-center justify-center text-white mb-3.5 shadow-[0_8px_18px_-6px_rgba(37,99,235,0.5)] transition-transform duration-150 group-hover:scale-105">
+                <Package className="w-5 h-5" strokeWidth={2.2} />
               </div>
               <div className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
                 {lang === 'te' ? 'S Spot Courier · పార్సల్' : 'S Spot Courier'}
@@ -260,9 +293,9 @@ export function CustomerHomeView({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onNotify?.('Instant Spot Delivery & RideGo Mobility')}
-              className="block text-left rounded-3xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF9C3]/40 to-white border-2 border-[#facc15] p-4 sm:p-5 shadow-[0_8px_26px_-8px_rgba(234,179,8,0.24)] hover:shadow-[0_18px_36px_-12px_rgba(234,179,8,0.34)] hover:-translate-y-0.5 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+              className="group block text-left rounded-3xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF9C3]/40 to-white border-2 border-[#facc15] p-4 sm:p-5 shadow-[0_8px_26px_-8px_rgba(234,179,8,0.22)] hover:shadow-[0_18px_36px_-12px_rgba(234,179,8,0.34)] hover:-translate-y-0.5 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
             >
-              <div className="w-11 h-11 bg-white border-2 border-[#facc15] rounded-2xl flex items-center justify-center mb-3 shadow-2xs">
+              <div className="w-11 h-11 bg-white border-2 border-[#facc15] rounded-2xl flex items-center justify-center mb-3.5 shadow-2xs transition-transform duration-150 group-hover:scale-105">
                 <span className="font-black text-[10px] text-slate-900 leading-none">
                   Ride<span className="text-[#eab308]">Go</span>
                 </span>
@@ -283,7 +316,7 @@ export function CustomerHomeView({
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3.5 min-w-0">
                 <div className="w-12 h-12 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-2xl flex items-center justify-center shrink-0">
-                  <Package className="h-6 w-6" />
+                  <Package className="h-6 w-6" strokeWidth={2.1} />
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-base sm:text-lg font-bold text-slate-900">
@@ -295,11 +328,11 @@ export function CustomerHomeView({
                 </div>
               </div>
               <span className="text-xs font-semibold text-[#2563EB] whitespace-nowrap shrink-0">
-                {lang === 'te' ? 'బుకింగ్' : 'Booking'}
+                {lang === 'te' ? 'బుకింగ్' : 'Same Day'}
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 bg-slate-50/90 rounded-2xl border border-slate-200/70">
+            <div className="p-4 sm:p-5 bg-slate-50/90 rounded-2xl border border-slate-200/75">
               <div className="flex justify-between items-center gap-2 mb-1.5">
                 <span className="font-bold text-slate-900 text-sm sm:text-base">
                   {t.sameDayCardTitle}
@@ -330,7 +363,7 @@ export function CustomerHomeView({
 
             <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-emerald-600 shrink-0" />
+                <CreditCard className="h-4 w-4 text-emerald-600 shrink-0" strokeWidth={2.1} />
                 <span>{t.sameDayPaymentSupported}</span>
               </div>
               <button
@@ -343,12 +376,12 @@ export function CustomerHomeView({
                     courierMode: 'SameDayDelivery',
                   });
                 }}
-                className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                className="group w-full sm:w-auto min-h-[46px] px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-[0_10px_24px_-8px_rgba(37,99,235,0.55)] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 <span>
                   {lang === 'te' ? 'సేమ్ డే డెలివరీ బుక్ చేయండి' : 'Book Same Day Delivery'}
                 </span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>
@@ -356,11 +389,11 @@ export function CustomerHomeView({
           <button
             type="button"
             onClick={() => handleSelectHubOption('DeliveryBoy')}
-            className="group w-full text-left rounded-3xl bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white p-5 sm:p-6 shadow-[0_16px_38px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 flex items-center justify-between gap-4"
+            className="group w-full text-left rounded-3xl bg-gradient-to-r from-[#0B1120] via-[#0F172A] to-[#1E293B] text-white p-5 sm:p-6 shadow-[0_16px_38px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer tap-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 flex items-center justify-between gap-4"
           >
             <div className="flex items-start gap-4 min-w-0">
               <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-sky-300 flex items-center justify-center shrink-0">
-                <Navigation className="w-5 h-5" />
+                <Navigation className="w-5 h-5" strokeWidth={2.2} />
               </div>
               <div className="min-w-0">
                 <h4 className="text-base font-bold text-white group-hover:text-sky-300 transition-colors">
@@ -383,7 +416,7 @@ export function CustomerHomeView({
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-200/80 flex items-center justify-center shrink-0">
-              <Info className="w-5 h-5" aria-hidden="true" />
+              <Info className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <p className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#2563EB] transition-colors leading-tight">
@@ -405,23 +438,26 @@ export function CustomerHomeView({
 
       {/* Customer Care Direct Helpline */}
       <section className="bento-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-slate-500">
-            {t.careDirectHelpLabel}
-          </p>
-          <p className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
-            {t.careCallLabel}:{' '}
-            <span className="font-mono tabular-nums text-[#2563EB]">
-              {CUSTOMER_CARE_PHONE}
-            </span>
-          </p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <SspartLogo className="w-11 h-11 ring-1 ring-slate-200 hidden sm:block" />
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500">
+              {t.careDirectHelpLabel}
+            </p>
+            <p className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
+              {t.careCallLabel}:{' '}
+              <span className="font-mono tabular-nums text-[#2563EB]">
+                {CUSTOMER_CARE_PHONE}
+              </span>
+            </p>
+          </div>
         </div>
 
         <a
           href={`tel:${CUSTOMER_CARE_PHONE}`}
           className="min-h-[46px] px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_22px_-8px_rgba(5,150,105,0.5)] whitespace-nowrap shrink-0 tap-spring"
         >
-          <Phone className="w-4 h-4" />
+          <Phone className="w-4 h-4" strokeWidth={2.2} />
           <span>
             {t.careCallLabel}: {CUSTOMER_CARE_PHONE}
           </span>

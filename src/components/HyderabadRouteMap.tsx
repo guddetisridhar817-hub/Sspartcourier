@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
-  AlertCircle,
   ArrowRight,
   LocateFixed,
   MapPin,
@@ -230,8 +229,8 @@ export function HyderabadRouteMap({
     null
   );
   const [isRefiningGps, setIsRefiningGps] = useState<boolean>(false);
-  const [gpsNotice, setGpsNotice] = useState<string | null>(null);
   const liveInputRef = useRef<HTMLInputElement | null>(null);
+  const lastSelectedLiveLabelRef = useRef<string>('');
 
   const [counterpartCoord, setCounterpartCoord] =
     useState<LatLngLiteral | null>(null);
@@ -415,13 +414,10 @@ export function HyderabadRouteMap({
       hasUserEditedLiveRef.current = false;
 
       setLocating(true);
-      if (userTriggered) {
-        setGpsNotice(null);
-      }
       setGeoFallback(false);
       setGpsAccuracyMeters(null);
 
-      const finishWithFallback = (message: string, notifyUser: boolean) => {
+      const finishWithFallback = (focusManualInput: boolean) => {
         if (reqId !== gpsRequestIdRef.current || hasUserEditedLiveRef.current) {
           return;
         }
@@ -438,8 +434,11 @@ export function HyderabadRouteMap({
             { animate: true }
           );
         }
-        if (notifyUser) {
-          setGpsNotice(message);
+        if (focusManualInput) {
+          hasUserEditedLiveRef.current = true;
+          window.setTimeout(() => {
+            liveInputRef.current?.focus();
+          }, 40);
         }
       };
 
@@ -453,12 +452,7 @@ export function HyderabadRouteMap({
         window.isSecureContext === false &&
         !isLocalhost
       ) {
-        finishWithFallback(
-          lang === 'te'
-            ? 'సురక్షిత HTTPS కనెక్షన్ లేనందున GPS పనిచేయదు. దయచేసి మీ అడ్రస్ టైప్ చేయండి లేదా మ్యాప్‌పై పిన్ నొక్కండి.'
-            : 'Live GPS requires a secure HTTPS connection. Please type your address or tap the map to drop a pin.',
-          userTriggered
-        );
+        finishWithFallback(userTriggered);
         return;
       }
 
@@ -467,7 +461,7 @@ export function HyderabadRouteMap({
         !('geolocation' in navigator) ||
         typeof navigator.geolocation.getCurrentPosition !== 'function'
       ) {
-        finishWithFallback(t.gpsUnsupportedError, userTriggered);
+        finishWithFallback(userTriggered);
         return;
       }
 
@@ -537,7 +531,6 @@ export function HyderabadRouteMap({
         setLiveCoord(pos);
         setGpsActive(true);
         setGeoFallback(false);
-        setGpsNotice(null);
         setGpsAccuracyMeters(
           Number.isFinite(accuracy) ? Math.round(accuracy) : null
         );
@@ -588,6 +581,7 @@ export function HyderabadRouteMap({
             ) {
               return;
             }
+            lastSelectedLiveLabelRef.current = readableAddress;
             setLiveLocationText(readableAddress);
             setHasCustomLiveText(true);
             setLocating(false);
@@ -607,16 +601,10 @@ export function HyderabadRouteMap({
         }
       };
 
-      const getErrorMessage = (err: GeolocationPositionError) => {
-        if (err.code === 1) return t.locationDeniedError;
-        if (err.code === 3) return t.gpsTimeoutError;
-        return t.gpsUnavailableError;
-      };
-
       // Safety timer ensures the button never remains frozen in a locating state
       gpsSafetyTimerRef.current = window.setTimeout(() => {
         if (reqId === gpsRequestIdRef.current && bestAccuracyRef.current === Infinity) {
-          finishWithFallback(t.gpsTimeoutError, userTriggered);
+          finishWithFallback(userTriggered);
         }
       }, 15500);
 
@@ -626,13 +614,13 @@ export function HyderabadRouteMap({
         (err) => {
           if (reqId !== gpsRequestIdRef.current) return;
           if (err.code === 1) {
-            finishWithFallback(t.locationDeniedError, userTriggered);
+            finishWithFallback(userTriggered);
             return;
           }
           navigator.geolocation.getCurrentPosition(
             (fallbackPos) => handlePositionFix(fallbackPos, false),
-            (fallbackErr) => {
-              finishWithFallback(getErrorMessage(fallbackErr), userTriggered);
+            () => {
+              finishWithFallback(userTriggered);
             },
             {
               enableHighAccuracy: false,
@@ -648,16 +636,7 @@ export function HyderabadRouteMap({
         }
       );
     },
-    [
-      lang,
-      resolveCoordsToReadableAddress,
-      stopGpsWatch,
-      t.gpsTimeoutError,
-      t.gpsUnavailableError,
-      t.gpsUnsupportedError,
-      t.loadingAddressLabel,
-      t.locationDeniedError,
-    ]
+    [resolveCoordsToReadableAddress, stopGpsWatch, t.loadingAddressLabel]
   );
 
   // Automatically trigger GPS geolocation on page open and populate pickup address directly
@@ -790,7 +769,6 @@ export function HyderabadRouteMap({
         setLiveCoord(coord);
         setGpsActive(true);
         setGeoFallback(false);
-        setGpsNotice(null);
         setShowLiveSuggestions(false);
         setGpsAccuracyMeters(null);
         setLocating(true);
@@ -805,6 +783,7 @@ export function HyderabadRouteMap({
           });
         }
         void resolveCoordsToReadableAddress(coord).then((readable) => {
+          lastSelectedLiveLabelRef.current = readable;
           setLiveLocationText(readable);
           setHasCustomLiveText(true);
           setLocating(false);
@@ -860,7 +839,6 @@ export function HyderabadRouteMap({
         setLiveCoord(coord);
         setGpsActive(true);
         setGeoFallback(false);
-        setGpsNotice(null);
         setShowLiveSuggestions(false);
         setLocating(true);
         setLiveLocationText(t.loadingAddressLabel);
@@ -874,6 +852,7 @@ export function HyderabadRouteMap({
           });
         }
         void resolveCoordsToReadableAddress(coord).then((readable) => {
+          lastSelectedLiveLabelRef.current = readable;
           setLiveLocationText(readable);
           setHasCustomLiveText(true);
           setLocating(false);
@@ -1273,7 +1252,7 @@ export function HyderabadRouteMap({
           setSuggestions(localMatches);
         }
       }
-    }, 280);
+    }, 220);
 
     return () => {
       cancelled = true;
@@ -1353,7 +1332,7 @@ export function HyderabadRouteMap({
           setLiveSuggestions(localMatches);
         }
       }
-    }, 280);
+    }, 220);
 
     return () => {
       cancelled = true;
@@ -1368,13 +1347,13 @@ export function HyderabadRouteMap({
 
   const handleSelectLiveSuggestion = (sug: AddressSuggestionItem) => {
     hasUserEditedLiveRef.current = true;
+    lastSelectedLiveLabelRef.current = sug.label;
     stopGpsWatch();
     setShowLiveSuggestions(false);
     setLiveSuggestions([]);
     setLocating(false);
     setGpsActive(false);
     setGeoFallback(false);
-    setGpsNotice(null);
     setLiveCoord(sug.coord);
     setLiveLocationText(sug.label);
     setHasCustomLiveText(true);
@@ -1604,8 +1583,8 @@ export function HyderabadRouteMap({
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <div className="relative flex-1 flex items-center">
+      <div className="space-y-2">
+        <div className="relative flex items-center">
           <input
             ref={liveInputRef}
             id={
@@ -1617,12 +1596,16 @@ export function HyderabadRouteMap({
             value={liveLocationText}
             onFocus={() => {
               setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
-              if (hasUserEditedLiveRef.current) {
-                setShowLiveSuggestions(true);
+              if (hasUserEditedLiveRef.current || (!gpsActive && !locating)) {
+                hasUserEditedLiveRef.current = true;
+                if (liveLocationText.trim().length >= 2) {
+                  setShowLiveSuggestions(true);
+                }
               }
             }}
             onChange={(e) => {
               hasUserEditedLiveRef.current = true;
+              lastSelectedLiveLabelRef.current = '';
               stopGpsWatch();
               setLocating(false);
               setLiveLocationText(e.target.value);
@@ -1631,7 +1614,6 @@ export function HyderabadRouteMap({
               setGpsActive(false);
               setGpsAccuracyMeters(null);
               if (geoFallback) setGeoFallback(false);
-              if (gpsNotice) setGpsNotice(null);
             }}
             onBlur={() => {
               window.setTimeout(() => setShowLiveSuggestions(false), 120);
@@ -1641,6 +1623,7 @@ export function HyderabadRouteMap({
                 !locating &&
                 hasCustomLiveText &&
                 trimmed.length >= 3 &&
+                trimmed !== lastSelectedLiveLabelRef.current &&
                 trimmed !== t.pickupYourLocationValue &&
                 trimmed !== t.dropYourLocationValue &&
                 trimmed !== t.loadingAddressLabel &&
@@ -1648,6 +1631,7 @@ export function HyderabadRouteMap({
               ) {
                 void resolveTypedAddress(trimmed).then((res) => {
                   if (res) {
+                    lastSelectedLiveLabelRef.current = res.label;
                     setLiveCoord(res.coord);
                     setLiveLocationText(res.label);
                     focusMapOnCoord(res.coord, 16);
@@ -1670,6 +1654,7 @@ export function HyderabadRouteMap({
                   setShowLiveSuggestions(false);
                   void resolveTypedAddress(trimmed).then((res) => {
                     if (res) {
+                      lastSelectedLiveLabelRef.current = res.label;
                       setLiveCoord(res.coord);
                       setLiveLocationText(res.label);
                       setHasCustomLiveText(true);
@@ -1752,200 +1737,221 @@ export function HyderabadRouteMap({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
-            setShowLiveSuggestions(false);
-            detectLiveLocation(true);
-          }}
-          disabled={locating}
-          className="min-h-[44px] sm:min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-blue-50 hover:bg-blue-100 border border-blue-200/80 text-[#2563EB] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer tap-spring"
-        >
-          <LocateFixed className={`w-4 h-4 shrink-0 ${locating ? 'animate-spin' : ''}`} />
-          <span>{locating ? t.locatingLabel : t.useLiveLocation}</span>
-        </button>
-      </div>
-
-      {gpsNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-2 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-xs text-amber-950 space-y-2"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <p className="leading-relaxed font-medium">{gpsNotice}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setGpsNotice(null)}
-              aria-label={t.cancelBtn}
-              className="w-6 h-6 rounded-lg text-amber-800 hover:bg-amber-100 flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pl-6">
-            <button
-              type="button"
-              onClick={() => {
-                hasUserEditedLiveRef.current = true;
-                setGeoFallback(true);
-                setGpsNotice(null);
-                liveInputRef.current?.focus();
-              }}
-              className="min-h-[30px] px-2.5 py-1 rounded-xl bg-white border border-amber-200 hover:bg-amber-100/70 text-[11px] font-bold text-amber-900 transition-colors cursor-pointer tap-spring"
-            >
-              {lang === 'te' ? 'అడ్రస్ టైప్ చేయండి' : 'Type Address'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const targetPin =
-                  directionMode === 'sending' ? 'pickup' : 'drop';
-                setGpsNotice(null);
-                setMapTapTarget(targetPin);
-                focusMapOnCoord(liveCoord, 14);
-                if (targetPin === 'pickup') {
-                  pickupMarkerRef.current?.openPopup();
-                } else {
-                  dropMarkerRef.current?.openPopup();
-                }
-                mapContainerRef.current?.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'center',
-                });
-              }}
-              className="min-h-[30px] px-2.5 py-1 rounded-xl bg-amber-900 hover:bg-amber-950 text-[11px] font-bold text-white inline-flex items-center gap-1 transition-colors cursor-pointer tap-spring"
-            >
-              <MapPin className="w-3 h-3" />
-              <span>{lang === 'te' ? 'మ్యాప్‌పై పిన్ పెట్టండి' : 'Drop Pin on Map'}</span>
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
+              setShowLiveSuggestions(false);
+              detectLiveLocation(true);
+            }}
+            disabled={locating}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200/80 text-[#2563EB] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-60 cursor-pointer tap-spring"
+          >
+            <LocateFixed className={`w-3.5 h-3.5 shrink-0 ${locating ? 'animate-spin' : ''}`} />
+            <span>{locating ? t.locatingLabel : t.useLiveLocation}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const targetPin = directionMode === 'sending' ? 'pickup' : 'drop';
+              setShowLiveSuggestions(false);
+              setMapTapTarget(targetPin);
+              focusMapOnCoord(liveCoord, Math.max(mapRef.current?.getZoom() ?? 15, 15));
+              if (targetPin === 'pickup') {
+                pickupMarkerRef.current?.openPopup();
+              } else {
+                dropMarkerRef.current?.openPopup();
+              }
+              mapContainerRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              });
+            }}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer tap-spring"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+            <span>{t.dropPinOnMapBtn}</span>
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 
   const addressSearchBox = (
-    <div className="relative focus-within:z-20">
-      <label
-        htmlFor={
-          directionMode === 'sending'
-            ? 'drop-location-input'
-            : 'pickup-sender-input'
-        }
-        className="block text-sm font-semibold text-slate-700 mb-1.5"
-      >
-        {directionMode === 'sending'
-          ? t.dropRecipientLabel
-          : t.pickupSenderLabel}
-      </label>
-      <div className="relative flex items-center">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-        <input
-          ref={addressInputRef}
-          id={
+    <div className="relative focus-within:z-20 space-y-2">
+      <div>
+        <label
+          htmlFor={
             directionMode === 'sending'
               ? 'drop-location-input'
               : 'pickup-sender-input'
           }
-          type="text"
-          value={addressInput}
-          onChange={(e) => {
-            setAddressInput(e.target.value);
-            setCounterpartCoord(null);
-            setShowSuggestions(true);
-            if (addressError) setAddressError(null);
-          }}
-          onFocus={() => {
-            setShowSuggestions(true);
-            setMapTapTarget(directionMode === 'sending' ? 'drop' : 'pickup');
-          }}
-          onBlur={() => {
-            window.setTimeout(() => setShowSuggestions(false), 120);
-            const trimmed = addressInput.trim();
-            if (
-              !counterpartCoord &&
-              trimmed.length >= 3 &&
-              trimmed !== t.loadingAddressLabel &&
-              trimmed !== t.fetchingLocationLabel
-            ) {
-              void resolveTypedAddress(trimmed).then((res) => {
-                if (res) {
-                  setCounterpartCoord(res.coord);
-                  setCounterpartLabel(res.label);
-                  setAddressInput(res.label);
-                  setIsTracking(true);
-                  focusMapOnCoord(res.coord, 16);
-                }
-              });
+          className="block text-sm font-semibold text-slate-700 mb-1.5"
+        >
+          {directionMode === 'sending'
+            ? t.dropRecipientLabel
+            : t.pickupSenderLabel}
+        </label>
+        <div className="relative flex items-center">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+          <input
+            ref={addressInputRef}
+            id={
+              directionMode === 'sending'
+                ? 'drop-location-input'
+                : 'pickup-sender-input'
             }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            type="text"
+            value={addressInput}
+            onChange={(e) => {
+              setAddressInput(e.target.value);
+              setCounterpartCoord(null);
+              setShowSuggestions(true);
+              if (addressError) setAddressError(null);
+            }}
+            onFocus={() => {
+              setShowSuggestions(true);
+              setMapTapTarget(directionMode === 'sending' ? 'drop' : 'pickup');
+            }}
+            onBlur={() => {
+              window.setTimeout(() => setShowSuggestions(false), 120);
               const trimmed = addressInput.trim();
-              if (trimmed.length >= 3) {
-                e.preventDefault();
-                setShowSuggestions(false);
+              if (
+                !counterpartCoord &&
+                trimmed.length >= 3 &&
+                trimmed !== t.loadingAddressLabel &&
+                trimmed !== t.fetchingLocationLabel
+              ) {
                 void resolveTypedAddress(trimmed).then((res) => {
                   if (res) {
                     setCounterpartCoord(res.coord);
                     setCounterpartLabel(res.label);
                     setAddressInput(res.label);
-                    setRiderStepIdx(0);
                     setIsTracking(true);
                     focusMapOnCoord(res.coord, 16);
-                    if (directionMode === 'sending') {
-                      dropMarkerRef.current?.openPopup();
-                    } else {
-                      pickupMarkerRef.current?.openPopup();
-                    }
                   }
                 });
               }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const trimmed = addressInput.trim();
+                if (trimmed.length >= 3) {
+                  e.preventDefault();
+                  setShowSuggestions(false);
+                  void resolveTypedAddress(trimmed).then((res) => {
+                    if (res) {
+                      setCounterpartCoord(res.coord);
+                      setCounterpartLabel(res.label);
+                      setAddressInput(res.label);
+                      setRiderStepIdx(0);
+                      setIsTracking(true);
+                      focusMapOnCoord(res.coord, 16);
+                      if (directionMode === 'sending') {
+                        dropMarkerRef.current?.openPopup();
+                      } else {
+                        pickupMarkerRef.current?.openPopup();
+                      }
+                    }
+                  });
+                }
+              }
+            }}
+            placeholder={
+              directionMode === 'sending'
+                ? t.searchDropOrMapPlaceholder
+                : t.searchSenderOrMapPlaceholder
             }
-          }}
-          placeholder={
-            directionMode === 'sending'
-              ? t.searchDropOrMapPlaceholder
-              : t.searchSenderOrMapPlaceholder
-          }
-          aria-label={
-            directionMode === 'sending'
-              ? t.dropRecipientLabel
-              : t.pickupSenderLabel
-          }
-          className={`w-full min-h-[48px] pl-10 py-3 rounded-2xl bg-slate-50/90 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-[#ea580c] transition-colors ${
-            addressInput ? 'pr-20' : 'pr-12'
-          }`}
-        />
-        {addressInput && (
+            aria-label={
+              directionMode === 'sending'
+                ? t.dropRecipientLabel
+                : t.pickupSenderLabel
+            }
+            className={`w-full min-h-[48px] pl-10 py-3 rounded-2xl bg-slate-50/90 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-[#ea580c] transition-colors ${
+              addressInput ? 'pr-20' : 'pr-12'
+            }`}
+          />
+          {addressInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setAddressInput('');
+                setCounterpartCoord(null);
+                setCounterpartLabel('');
+                setDistanceKm(0);
+                setDurationMins(null);
+                setSuggestions([]);
+                setIsTracking(false);
+                focusMapOnCoord(liveCoord, gpsActive ? 16 : 15);
+                addressInputRef.current?.focus();
+              }}
+              aria-label="Clear address"
+              className="absolute right-11 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
-              setAddressInput('');
-              setCounterpartCoord(null);
-              setCounterpartLabel('');
-              setDistanceKm(0);
-              setDurationMins(null);
-              setSuggestions([]);
-              setIsTracking(false);
-              focusMapOnCoord(liveCoord, gpsActive ? 16 : 15);
-              addressInputRef.current?.focus();
+              const targetPin = directionMode === 'sending' ? 'drop' : 'pickup';
+              setMapTapTarget(targetPin);
+              focusMapOnCoord(counterpartCoord || liveCoord, 15);
+              if (counterpartCoord) {
+                if (targetPin === 'drop') {
+                  dropMarkerRef.current?.openPopup();
+                } else {
+                  pickupMarkerRef.current?.openPopup();
+                }
+              }
+              mapContainerRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              });
             }}
-            aria-label="Clear address"
-            className="absolute right-11 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center cursor-pointer"
+            title={t.selectOnMapTitle}
+            aria-label={t.selectOnMapTitle}
+            className={`absolute right-2 min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer tap-spring ${
+              mapTapTarget === (directionMode === 'sending' ? 'drop' : 'pickup')
+                ? 'bg-orange-100 text-[#ea580c]'
+                : 'text-[#ea580c] hover:bg-orange-50'
+            }`}
           >
-            <X className="w-4 h-4" />
+            <MapPin className="w-5 h-5" />
           </button>
-        )}
+
+          {showSuggestions && suggestions.length > 0 && (
+            <ul
+              role="listbox"
+              className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100"
+            >
+              {suggestions.map((sug, idx) => (
+                <li key={`${sug.label}-${idx}`}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectSuggestion(sug);
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2"
+                  >
+                    <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                    <span>{sug.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center">
         <button
           type="button"
           onClick={() => {
             const targetPin = directionMode === 'sending' ? 'drop' : 'pickup';
+            setShowSuggestions(false);
             setMapTapTarget(targetPin);
             focusMapOnCoord(counterpartCoord || liveCoord, 15);
             if (counterpartCoord) {
@@ -1960,40 +1966,12 @@ export function HyderabadRouteMap({
               block: 'center',
             });
           }}
-          title={t.selectOnMapTitle}
-          aria-label={t.selectOnMapTitle}
-          className={`absolute right-2 min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer tap-spring ${
-            mapTapTarget === (directionMode === 'sending' ? 'drop' : 'pickup')
-              ? 'bg-orange-100 text-[#ea580c]'
-              : 'text-[#ea580c] hover:bg-orange-50'
-          }`}
+          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-orange-50/80 hover:bg-orange-100/80 border border-orange-200/80 text-[#ea580c] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer tap-spring"
         >
-          <MapPin className="w-5 h-5" />
+          <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <span>{t.dropPinOnMapBtn}</span>
         </button>
       </div>
-
-      {showSuggestions && suggestions.length > 0 && (
-        <ul
-          role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100"
-        >
-          {suggestions.map((sug, idx) => (
-            <li key={`${sug.label}-${idx}`}>
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  handleSelectSuggestion(sug);
-                }}
-                className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2"
-              >
-                <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-                <span>{sug.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 
@@ -2015,7 +1993,7 @@ export function HyderabadRouteMap({
                 {t.spotDeliveryCardTitle}
               </h2>
               <p className="text-[11px] font-medium text-slate-500">
-                ₹30 (≤3 km) · +₹10/km · Hyderabad
+                ₹30 (≤3 km) + ₹8/extra km · Hyderabad
               </p>
             </div>
           </div>

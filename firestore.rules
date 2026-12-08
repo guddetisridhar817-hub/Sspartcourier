@@ -30,8 +30,23 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/sspart_partners/$(partnerDocId)).data.status in ['approved', 'active'];
     }
 
-    function partnerRecordById(partnerDocId) {
-      return get(/databases/$(database)/documents/sspart_partners/$(partnerDocId)).data;
+    function matchesApprovedPartnerRecord(data) {
+      let partner = get(/databases/$(database)/documents/sspart_partners/$(data.acceptedByUid)).data;
+      return partner.status in ['approved', 'active']
+        && partner.partnerId == data.acceptedByPartnerId
+        && partner.name == data.acceptedByName
+        && partner.phone == data.acceptedByPhone
+        && (!('acceptedByBikeNumber' in data) || data.acceptedByBikeNumber == partner.bikeNumber);
+    }
+
+    function isApprovedPartnerClaim(data) {
+      return 'acceptedByUid' in data
+        && isValidId(data.acceptedByUid)
+        && 'acceptedByPartnerId' in data
+        && 'acceptedByName' in data
+        && 'acceptedByPhone' in data
+        && exists(/databases/$(database)/documents/sspart_partners/$(data.acceptedByUid))
+        && matchesApprovedPartnerRecord(data);
     }
 
     // Validation blueprint for Booking documents
@@ -319,15 +334,10 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingTags', 'ratingComment', 'ratedAt', 'updatedAt']);
     }
 
-    function isPartnerAcceptBookingAction(bookingId) {
+    function isPartnerAcceptBookingAction() {
       return existing().type == 'courier'
         && existing().status == 'pending'
         && incoming().status == 'accepted'
-        && isApprovedPartnerById(incoming().acceptedByUid)
-        && incoming().acceptedByPartnerId == partnerRecordById(incoming().acceptedByUid).partnerId
-        && incoming().acceptedByName == partnerRecordById(incoming().acceptedByUid).name
-        && incoming().acceptedByPhone == partnerRecordById(incoming().acceptedByUid).phone
-        && (!('acceptedByBikeNumber' in incoming()) || incoming().acceptedByBikeNumber == partnerRecordById(incoming().acceptedByUid).bikeNumber)
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status',
           'acceptedByUid',
@@ -337,18 +347,23 @@ service cloud.firestore {
           'acceptedByBikeNumber',
           'updatedAt'
         ])
-        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'accepted'
-        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.acceptedByUid == incoming().acceptedByUid;
+        && isApprovedPartnerClaim(incoming());
     }
 
-    function isPartnerCompleteBookingAction(bookingId) {
+    function isPartnerCompleteBookingAction() {
       return existing().type == 'courier'
         && existing().status == 'accepted'
+        && 'acceptedByUid' in existing()
         && isApprovedPartnerById(existing().acceptedByUid)
         && incoming().status == 'completed'
         && incoming().acceptedByUid == existing().acceptedByUid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
-        && getAfter(/databases/$(database)/documents/sspart_courier_dispatch/$(bookingId)).data.status == 'completed';
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function matchesAcceptedBookingAfter(bookingId, riderUid) {
+      let bookingAfter = getAfter(/databases/$(database)/documents/sspart_bookings/$(bookingId)).data;
+      return bookingAfter.status == 'accepted'
+        && bookingAfter.acceptedByUid == riderUid;
     }
 
     // Real-time courier & home service bookings collection (direct WebView/APK booking without OAuth)
@@ -383,8 +398,8 @@ service cloud.firestore {
         && (
           isOperationalStatusUpdateAction()
           || isRateBookingAction()
-          || isPartnerAcceptBookingAction(bookingId)
-          || isPartnerCompleteBookingAction(bookingId)
+          || isPartnerAcceptBookingAction()
+          || isPartnerCompleteBookingAction()
         );
 
       allow delete: if false;
@@ -469,11 +484,6 @@ service cloud.firestore {
           || (
             existing().status == 'pending'
             && incoming().status == 'accepted'
-            && isApprovedPartnerById(incoming().acceptedByUid)
-            && incoming().acceptedByPartnerId == partnerRecordById(incoming().acceptedByUid).partnerId
-            && incoming().acceptedByName == partnerRecordById(incoming().acceptedByUid).name
-            && incoming().acceptedByPhone == partnerRecordById(incoming().acceptedByUid).phone
-            && (!('acceptedByBikeNumber' in incoming()) || incoming().acceptedByBikeNumber == partnerRecordById(incoming().acceptedByUid).bikeNumber)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status',
               'acceptedByUid',
@@ -483,16 +493,17 @@ service cloud.firestore {
               'acceptedByBikeNumber',
               'updatedAt'
             ])
-            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'accepted'
-            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.acceptedByUid == incoming().acceptedByUid
+            && isApprovedPartnerClaim(incoming())
+            && matchesAcceptedBookingAfter(incoming().bookingId, incoming().acceptedByUid)
           )
           || (
             existing().status == 'accepted'
+            && 'acceptedByUid' in existing()
             && isApprovedPartnerById(existing().acceptedByUid)
             && incoming().status == 'completed'
             && incoming().acceptedByUid == existing().acceptedByUid
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
-            && getAfter(/databases/$(database)/documents/sspart_bookings/$(dispatchId)).data.status == 'completed'
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId)).data.status == 'completed'
           )
         );
 
@@ -515,6 +526,7 @@ service cloud.firestore {
         'uid',
         'name',
         'phone',
+        'email',
         'location',
         'pickupAddress',
         'lat',
@@ -531,6 +543,7 @@ service cloud.firestore {
       && data.phone is string
       && data.phone.size() <= 15
       && data.phone.matches('^([0-9]{10,15})?$')
+      && (!('email' in data) || (data.email is string && data.email.size() <= 160))
       && data.location is string
       && data.location.size() <= 400
       && data.pickupAddress is string
@@ -566,6 +579,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'name',
           'phone',
+          'email',
           'location',
           'pickupAddress',
           'lat',

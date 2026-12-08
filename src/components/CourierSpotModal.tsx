@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Package, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Language } from '../types';
 import { HyderabadRouteMap, type RouteSelection } from './HyderabadRouteMap';
+import { SspartLogo } from './SspartLogo';
 
 interface CourierSpotModalProps {
   isOpen: boolean;
@@ -56,19 +57,17 @@ export function CourierSpotModal({
         {/* Modal Header */}
         <div className="bg-gradient-to-br from-[#0B1120] via-[#0F172A] to-[#172554] text-white px-4 sm:px-6 pt-3 pb-4 sm:py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_-4px_rgba(37,99,235,0.65)]">
-              <Package className="w-5 h-5" aria-hidden="true" />
-            </div>
+            <SspartLogo className="w-11 h-11 p-0.5 shadow-[0_8px_18px_-4px_rgba(37,99,235,0.65)]" />
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">
                 {lang === 'te'
                   ? 'S Spot Courier · ఇన్‌స్టంట్ స్పాట్ డెలివరీ'
-                  : 'S Spot Courier · Instant Spot Delivery'}
+                  : 'S Spot Courier - sspartcourier.online'}
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate">
                 {lang === 'te'
-                  ? 'పికప్ & డ్రాప్ అడ్రస్ ఎంచుకోండి · కేవలం ₹30 (≤3 కి.మీ) + ₹10/కి.మీ'
-                  : 'Select pickup & drop on the map · ₹30 (≤3 km) + ₹10/extra km'}
+                  ? 'sspartcourier.online · ₹30 (≤3 కి.మీ) + ₹8/అదనపు కి.మీ'
+                  : 'Instant Spot Delivery · ₹30 up to 3 km + ₹8/extra km'}
               </p>
             </div>
           </div>

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Info, ShieldCheck, X } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 import { Language } from '../types';
 import { TRANSLATIONS } from '../data/sspartData';
 import { SafetyPolicyCard } from './SafetyPolicyCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
+import { SspartLogo } from './SspartLogo';
 
 interface AppInfoRatesModalProps {
   isOpen: boolean;
@@ -58,19 +59,17 @@ export function AppInfoRatesModal({
 
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2563EB] to-emerald-500 text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.6)]">
-                <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-              </div>
+              <SspartLogo className="w-11 h-11 p-0.5 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.6)]" />
               <div className="min-w-0">
-                <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+                <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
                   {lang === 'te'
-                    ? 'యాప్ సమాచారం & రేట్లు · App Info & Rates'
-                    : 'App Info & Rates'}
+                    ? 'S Spot Courier · యాప్ సమాచారం & రేట్లు'
+                    : 'S Spot Courier - sspartcourier.online'}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate">
                   {lang === 'te'
-                    ? 'కొరియర్ రేట్లు · రిజిస్ట్రేషన్ ₹199 · టెక్నీషియన్ నిబంధనలు & సేఫ్టీ పాలసీ'
-                    : 'Courier Rates · Home Service Registration · Terms & Safety Policy'}
+                    ? 'sspartcourier.online · కొరియర్ రేట్లు, నిబంధనలు & సేఫ్టీ పాలసీ'
+                    : 'App Info & Rates · Registration, Terms & Safety Policy'}
                 </p>
               </div>
             </div>

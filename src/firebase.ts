@@ -61,6 +61,7 @@ export const BOOKING_SCHEMA_LIMITS = {
   serviceIdMax: 40,
   serviceTitleMax: 120,
   customerMax: 100,
+  emailMax: 160,
   phonePattern: /^[0-9]{10,15}$/,
   phoneMax: 15,
   addressMax: 400,
@@ -492,6 +493,7 @@ export interface UpsertCustomerInput {
   docId: string;
   name?: string;
   phone?: string;
+  email?: string;
   location?: string;
   pickupAddress?: string;
   lat?: number;
@@ -516,6 +518,11 @@ export async function upsertCustomerDirectoryRecord(
   return nextTask;
 }
 
+function isGenericCityFallback(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return normalized === '' || normalized === 'hyderabad';
+}
+
 async function performCustomerDirectoryUpsert(
   cleanDocId: string,
   input: UpsertCustomerInput
@@ -524,6 +531,10 @@ async function performCustomerDirectoryUpsert(
   const rawDigits = (input.phone ?? '').replace(/\D/g, '');
   const cleanPhone =
     rawDigits.length >= 10 ? rawDigits.slice(-10) : '';
+  const cleanEmail = clampString(
+    input.email ?? '',
+    BOOKING_SCHEMA_LIMITS.emailMax
+  );
   const cleanLocation = clampString(
     input.location ?? input.pickupAddress ?? '',
     BOOKING_SCHEMA_LIMITS.addressMax
@@ -532,14 +543,15 @@ async function performCustomerDirectoryUpsert(
     input.pickupAddress ?? input.location ?? '',
     BOOKING_SCHEMA_LIMITS.addressMax
   );
+  const formattedNowLabel = new Date().toLocaleString([], {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const cleanLabel = clampString(
-    input.createdAtLabel ||
-      new Date().toLocaleString([], {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+    input.createdAtLabel || formattedNowLabel,
     BOOKING_SCHEMA_LIMITS.createdAtLabelMax
   );
 
@@ -563,8 +575,9 @@ async function performCustomerDirectoryUpsert(
         uid: cleanDocId,
         name: cleanName,
         phone: cleanPhone,
-        location: cleanLocation,
-        pickupAddress: cleanPickupAddress,
+        email: cleanEmail,
+        location: cleanLocation || 'Hyderabad',
+        pickupAddress: cleanPickupAddress || 'Hyderabad',
         source: input.source ?? 'app_open',
         createdAtLabel: cleanLabel,
         lastActive: serverTimestamp(),
@@ -588,6 +601,10 @@ async function performCustomerDirectoryUpsert(
         rawExistingPhone.length >= 10 && rawExistingPhone.length <= 15
           ? rawExistingPhone
           : '';
+      const existingEmail =
+        typeof existingData.email === 'string'
+          ? clampString(existingData.email, BOOKING_SCHEMA_LIMITS.emailMax)
+          : '';
       const existingLocation =
         typeof existingData.location === 'string'
           ? clampString(existingData.location, BOOKING_SCHEMA_LIMITS.addressMax)
@@ -596,14 +613,44 @@ async function performCustomerDirectoryUpsert(
         typeof existingData.pickupAddress === 'string'
           ? clampString(existingData.pickupAddress, BOOKING_SCHEMA_LIMITS.addressMax)
           : '';
+      const existingCreatedAtLabel =
+        typeof existingData.createdAtLabel === 'string'
+          ? clampString(
+              existingData.createdAtLabel,
+              BOOKING_SCHEMA_LIMITS.createdAtLabelMax
+            )
+          : '';
+
+      const resolvedLocation =
+        cleanLocation &&
+        (!isGenericCityFallback(cleanLocation) || isGenericCityFallback(existingLocation))
+          ? cleanLocation
+          : existingLocation || 'Hyderabad';
+      const resolvedPickup =
+        cleanPickupAddress &&
+        (!isGenericCityFallback(cleanPickupAddress) ||
+          isGenericCityFallback(existingPickup))
+          ? cleanPickupAddress
+          : existingPickup || 'Hyderabad';
+
+      const isFirstRegistrationTransition =
+        !existingPhone &&
+        Boolean(cleanPhone || cleanName || cleanEmail) &&
+        (input.source === 'login' ||
+          input.source === 'profile' ||
+          input.source === 'booking');
 
       const updateDocPayload: Record<string, unknown> = {
         name: cleanName || existingName,
         phone: cleanPhone || existingPhone,
-        location: cleanLocation || existingLocation,
-        pickupAddress: cleanPickupAddress || existingPickup,
+        email: cleanEmail || existingEmail,
+        location: resolvedLocation,
+        pickupAddress: resolvedPickup,
         source: input.source ?? 'app_open',
-        createdAtLabel: cleanLabel,
+        createdAtLabel:
+          isFirstRegistrationTransition || !existingCreatedAtLabel
+            ? cleanLabel
+            : existingCreatedAtLabel,
         lastActive: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };

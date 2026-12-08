@@ -11,7 +11,6 @@ import {
   GlassWater,
   IceCreamCone,
   Info,
-  LayoutGrid,
   Pill,
   Pizza,
   Search,
@@ -30,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Language, ServiceItem } from '../types';
 import { ServiceIcon } from './ServiceIcon';
+import { SspartLogo } from './SspartLogo';
 
 export interface InstantDeliveryMenuItem {
   id: string;
@@ -440,19 +440,17 @@ export function AllServicesMenuModal({
 
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2563EB] to-emerald-500 text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.6)]">
-                <LayoutGrid className="w-5 h-5" aria-hidden="true" />
-              </div>
+              <SspartLogo className="w-11 h-11 p-0.5 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.6)]" />
               <div className="min-w-0">
-                <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+                <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
                   {lang === 'te'
-                    ? 'మెనూ · అన్ని సేవలు & డెలివరీలు'
-                    : 'All Services & Instant Shop Delivery'}
+                    ? 'S Spot Courier · అన్ని సేవలు & డెలివరీలు'
+                    : 'S Spot Courier - sspartcourier.online'}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate">
                   {lang === 'te'
-                    ? 'మీకు కావాల్సిన ప్రతీ వస్తువు & టెక్నీషియన్ సేవ ఒకే చోట'
-                    : 'Every daily essential & verified technician under one roof in Hyderabad'}
+                    ? 'sspartcourier.online · ప్రతీ వస్తువు & టెక్నీషియన్ సేవ ఒకే చోట'
+                    : 'All Services & Instant Shop Delivery across Hyderabad'}
                 </p>
               </div>
             </div>

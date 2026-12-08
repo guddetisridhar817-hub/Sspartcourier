@@ -90,7 +90,7 @@ import { DeliveryPartnerView } from './components/DeliveryPartnerView';
 import { BookingModal } from './components/BookingModal';
 import { RatingModal } from './components/RatingModal';
 import { CustomerTrackingModal } from './components/CustomerTrackingModal';
-import { LoginView } from './components/LoginView';
+import { LoginView, type CustomerLoginPayload } from './components/LoginView';
 import { SspartLogo } from './components/SspartLogo';
 import {
   AllServicesMenuModal,
@@ -269,6 +269,7 @@ function mapDocToCustomer(snapshot: DocumentSnapshot): CustomerRecord | null {
     uid: typeof data.uid === 'string' ? data.uid : snapshot.id,
     name: typeof data.name === 'string' ? data.name : '',
     phone: typeof data.phone === 'string' ? data.phone : '',
+    email: typeof data.email === 'string' ? data.email : '',
     location: typeof data.location === 'string' ? data.location : '',
     pickupAddress:
       typeof data.pickupAddress === 'string' ? data.pickupAddress : '',
@@ -284,6 +285,7 @@ function mapDocToCustomer(snapshot: DocumentSnapshot): CustomerRecord | null {
         : undefined,
     createdAtLabel:
       typeof data.createdAtLabel === 'string' ? data.createdAtLabel : '',
+    registeredAtMs: createdTs ? createdTs.toMillis() : resolvedMs,
     lastActiveMs: resolvedMs,
   };
 }
@@ -429,6 +431,7 @@ export default function App() {
   const [claimingDispatchId, setClaimingDispatchId] = useState<string | null>(null);
   const [lastConfirmedBooking, setLastConfirmedBooking] =
     useState<Booking | null>(null);
+  const [showSplashScreen, setShowSplashScreen] = useState<boolean>(true);
   const [showCelebrationPopup, setShowCelebrationPopup] = useState<boolean>(true);
   const [alertsReady, setAlertsReady] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -444,10 +447,18 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!showSplashScreen) return;
+    const splashTimer = window.setTimeout(() => {
+      setShowSplashScreen(false);
+    }, 1400);
+    return () => window.clearTimeout(splashTimer);
+  }, [showSplashScreen]);
+
+  useEffect(() => {
     if (!showCelebrationPopup) return;
     const closeTimer = window.setTimeout(() => {
       setShowCelebrationPopup(false);
-    }, 5000);
+    }, 6000);
     return () => window.clearTimeout(closeTimer);
   }, [showCelebrationPopup]);
 
@@ -457,20 +468,23 @@ export default function App() {
     };
   }, []);
 
-  // Record customer presence whenever the customer opens the app
+  // Sync registered customer presence to Firestore when identity details exist
   useEffect(() => {
     if (hasRecordedAppOpenRef.current) return;
     hasRecordedAppOpenRef.current = true;
-    const activePhone = loggedInPhone || profile.phone || '';
+    const rawPhone = (loggedInPhone || profile.phone || '').replace(/\D/g, '').slice(-10);
+    if (!rawPhone && !profile.name.trim()) return;
+    const customerDocId = rawPhone.length === 10 ? `phone_${rawPhone}` : clientOwnerId;
     void upsertCustomerDirectoryRecord({
-      docId: clientOwnerId,
+      docId: customerDocId,
       name: profile.name,
-      phone: activePhone,
-      location: profile.defaultLocality || 'Hyderabad',
-      pickupAddress: profile.defaultLocality || 'Hyderabad',
+      phone: rawPhone,
+      email: profile.email || '',
+      location: profile.defaultLocality || '',
+      pickupAddress: profile.defaultLocality || '',
       source: 'app_open',
     });
-  }, [clientOwnerId, loggedInPhone, profile.defaultLocality, profile.name, profile.phone]);
+  }, [clientOwnerId, loggedInPhone, profile.defaultLocality, profile.email, profile.name, profile.phone]);
 
   // Ensure ringtone never plays outside the authenticated Customer Care panel
   useEffect(() => {
@@ -745,7 +759,7 @@ export default function App() {
     return () => unsubscribe();
   }, [view, isCareAuthenticated]);
 
-  // Customer Care real-time listener on registered & active customers directory
+  // Customer Care real-time listener on registered customers directory
   useEffect(() => {
     if (view !== 'admin' || !isCareAuthenticated) {
       setCustomersList([]);
@@ -767,11 +781,15 @@ export default function App() {
         setCustomersList(mapped);
       },
       (error) => {
-        console.error(
-          'Firestore customers directory sync warning:',
-          CUSTOMERS_COLLECTION,
-          error
-        );
+        try {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            CUSTOMERS_COLLECTION
+          );
+        } catch (wrapped) {
+          setFirestoreError(wrapped as Error);
+        }
       }
     );
 
@@ -835,7 +853,11 @@ export default function App() {
       (snapshot) => {
         const mapped = snapshot.docs
           .map(mapDocToDispatch)
-          .filter((d) => d.bookingEpoch === CURRENT_BOOKING_EPOCH);
+          .filter(
+            (d) =>
+              d.bookingEpoch === undefined ||
+              d.bookingEpoch === CURRENT_BOOKING_EPOCH
+          );
         mapped.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setMyDispatches(mapped);
       },
@@ -852,11 +874,29 @@ export default function App() {
     const unsubAcceptedBookings = onSnapshot(
       acceptedBookingsQuery,
       (snapshot) => {
-        setPartnerAcceptedBookings(
-          snapshot.docs
-            .map(mapDocToBooking)
-            .filter((bk) => bk.bookingEpoch === CURRENT_BOOKING_EPOCH)
-        );
+        const syncedBookings = snapshot.docs
+          .map(mapDocToBooking)
+          .filter(
+            (bk) =>
+              bk.bookingEpoch === undefined ||
+              bk.bookingEpoch === CURRENT_BOOKING_EPOCH
+          );
+        setPartnerAcceptedBookings((prev) => {
+          const byId = new Map<string, Booking>();
+          for (const item of syncedBookings) {
+            if (item.docId) byId.set(item.docId, item);
+          }
+          for (const item of prev) {
+            if (
+              item.docId &&
+              !byId.has(item.docId) &&
+              item.acceptedByUid === partnerUid
+            ) {
+              byId.set(item.docId, item);
+            }
+          }
+          return Array.from(byId.values());
+        });
       },
       (error) => {
         console.error(
@@ -1066,7 +1106,8 @@ export default function App() {
   };
 
   const handleConfirmBooking = async (
-    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>
+    payload: Omit<Booking, 'id' | 'status' | 'createdAt'>,
+    customerMeta?: { email?: string }
   ) => {
     setIsSubmittingBooking(true);
     try {
@@ -1160,16 +1201,21 @@ export default function App() {
         createdAt: `Today, ${timeLabel}`,
         createdAtMs: Date.now(),
       });
+      const bookingPhoneDigits = payload.phone.replace(/\D/g, '').slice(-10);
+      const customerDocId =
+        bookingPhoneDigits.length === 10
+          ? `phone_${bookingPhoneDigits}`
+          : clientOwnerId;
       void upsertCustomerDirectoryRecord({
-        docId: clientOwnerId,
+        docId: customerDocId,
         name: payload.customer,
-        phone: payload.phone,
+        phone: bookingPhoneDigits || payload.phone,
+        email: customerMeta?.email || profile.email || '',
         location: payload.pickupLocality || payload.address,
         pickupAddress: payload.pickupLocality || payload.address,
         lat: pickupLat,
         lng: pickupLng,
         source: 'booking',
-        createdAtLabel: `Today, ${timeLabel}`,
       });
       setSelectedService(null);
       setView('my-bookings');
@@ -1485,7 +1531,7 @@ export default function App() {
     dispatch: CourierDispatchOrder
   ): Promise<boolean> => {
     if (!partnerProfile || partnerProfile.status !== 'approved') {
-      showToast(t.partnerAcceptPermissionErrorToast, 'error');
+      showToast(t.partnerPendingApprovalTitle, 'error');
       return false;
     }
     stopRiderDispatchRingtone();
@@ -1526,8 +1572,11 @@ export default function App() {
           throw new Error('ORDER_ALREADY_CLAIMED');
         }
 
-        const resolvedUid =
-          typeof partnerData.uid === 'string' ? partnerData.uid : partnerDocId;
+        const resolvedUid = /^rider_[0-9]{10}$/.test(partnerSnap.id)
+          ? partnerSnap.id
+          : typeof partnerData.uid === 'string'
+            ? partnerData.uid
+            : partnerDocId;
         const resolvedPartnerId =
           typeof partnerData.partnerId === 'string'
             ? partnerData.partnerId
@@ -1545,20 +1594,23 @@ export default function App() {
             ? partnerData.bikeNumber
             : partnerProfile.bikeNumber;
 
-        const claimPayload: Record<string, unknown> = {
-          status: 'accepted',
-          acceptedByUid: resolvedUid,
-          acceptedByPartnerId: resolvedPartnerId,
-          acceptedByName: resolvedName,
-          acceptedByPhone: resolvedPhone,
-          updatedAt: serverTimestamp(),
+        const buildClaimPayload = (): Record<string, unknown> => {
+          const payload: Record<string, unknown> = {
+            status: 'accepted',
+            acceptedByUid: resolvedUid,
+            acceptedByPartnerId: resolvedPartnerId,
+            acceptedByName: resolvedName,
+            acceptedByPhone: resolvedPhone,
+            updatedAt: serverTimestamp(),
+          };
+          if (resolvedBike.length >= 2 && resolvedBike.length <= 30) {
+            payload.acceptedByBikeNumber = resolvedBike;
+          }
+          return payload;
         };
-        if (resolvedBike.length >= 2 && resolvedBike.length <= 30) {
-          claimPayload.acceptedByBikeNumber = resolvedBike;
-        }
 
-        tx.update(dispatchRef, claimPayload);
-        tx.update(bookingRef, claimPayload);
+        tx.update(dispatchRef, buildClaimPayload());
+        tx.update(bookingRef, buildClaimPayload());
 
         const mappedBooking = mapDocToBooking(bookingSnap);
         const updatedBooking: Booking = {
@@ -1610,14 +1662,17 @@ export default function App() {
       const msg = error instanceof Error ? error.message : String(error);
       console.error('Partner accept booking error:', {
         path: targetPath,
+        bookingId: dispatch.bookingId,
+        partnerDocId,
         code: errCode,
         message: msg,
       });
 
       if (msg.includes('ORDER_ALREADY_CLAIMED') || errCode === 'failed-precondition') {
         showToast(t.partnerOrderAlreadyClaimedToast, 'error');
+      } else if (msg.includes('PARTNER_NOT_APPROVED')) {
+        showToast(t.partnerPendingApprovalTitle, 'error');
       } else if (
-        msg.includes('PARTNER_NOT_APPROVED') ||
         errCode === 'permission-denied' ||
         msg.toLowerCase().includes('permission')
       ) {
@@ -1747,12 +1802,16 @@ export default function App() {
 
   const handleSaveProfile = (updated: UserProfile) => {
     setProfile(updated);
+    const activePhone = (updated.phone || loggedInPhone || '').replace(/\D/g, '').slice(-10);
+    const customerDocId =
+      activePhone.length === 10 ? `phone_${activePhone}` : clientOwnerId;
     void upsertCustomerDirectoryRecord({
-      docId: clientOwnerId,
+      docId: customerDocId,
       name: updated.name,
-      phone: updated.phone || loggedInPhone || '',
-      location: updated.defaultLocality || 'Hyderabad',
-      pickupAddress: updated.defaultLocality || 'Hyderabad',
+      phone: activePhone,
+      email: updated.email ?? '',
+      location: updated.defaultLocality || '',
+      pickupAddress: updated.defaultLocality || '',
       source: 'profile',
     });
     showToast(t.profileSavedToast);
@@ -1764,6 +1823,21 @@ export default function App() {
       id: `addr-${Date.now()}`,
     };
     setSavedAddresses((prev) => [...prev, newAddr]);
+    const formattedAddress = `${addr.locality} · ${addr.details}`;
+    const activePhone = (loggedInPhone || profile.phone || '').replace(/\D/g, '').slice(-10);
+    if (activePhone || profile.name.trim()) {
+      const customerDocId =
+        activePhone.length === 10 ? `phone_${activePhone}` : clientOwnerId;
+      void upsertCustomerDirectoryRecord({
+        docId: customerDocId,
+        name: profile.name,
+        phone: activePhone,
+        email: profile.email || '',
+        location: formattedAddress,
+        pickupAddress: formattedAddress,
+        source: 'profile',
+      });
+    }
     showToast(t.addressSavedToast);
   };
 
@@ -1771,15 +1845,29 @@ export default function App() {
     setSavedAddresses((prev) => prev.filter((a) => a.id !== id));
   };
 
-  const handleLoginSuccess = (phone: string) => {
-    setLoggedInPhone(phone);
-    setProfile((prev) => ({ ...prev, phone }));
+  const handleLoginSuccess = (details: CustomerLoginPayload) => {
+    const cleanPhone = details.phone.replace(/\D/g, '').slice(-10);
+    const nextName = details.name || profile.name;
+    const nextEmail = details.email ?? profile.email ?? '';
+    const nextAddress = details.address || profile.defaultLocality || '';
+    const customerDocId =
+      cleanPhone.length === 10 ? `phone_${cleanPhone}` : clientOwnerId;
+
+    setLoggedInPhone(cleanPhone);
+    setProfile((prev) => ({
+      ...prev,
+      phone: cleanPhone,
+      name: details.name || prev.name,
+      email: details.email ?? prev.email,
+      defaultLocality: details.address || prev.defaultLocality,
+    }));
     void upsertCustomerDirectoryRecord({
-      docId: clientOwnerId,
-      name: profile.name,
-      phone,
-      location: profile.defaultLocality || 'Hyderabad',
-      pickupAddress: profile.defaultLocality || 'Hyderabad',
+      docId: customerDocId,
+      name: nextName,
+      phone: cleanPhone,
+      email: nextEmail,
+      location: nextAddress,
+      pickupAddress: nextAddress,
       source: 'login',
     });
     setView('customer');
@@ -1812,12 +1900,18 @@ export default function App() {
             <button
               type="button"
               onClick={() => setView('customer')}
-              className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl tap-spring"
+              aria-label="S Spot Courier - sspartcourier.online"
+              className="flex items-center gap-2 sm:gap-2.5 text-left min-w-0 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl tap-spring cursor-pointer"
             >
-              <SspartLogo className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 shrink-0" />
-              <span className="text-sm sm:text-lg md:text-xl font-extrabold tracking-tight text-slate-900">
-                <span className="text-[#1D6FB8]">SSPART</span>{' '}
-                <span className="text-[#EA580C]">COURIER</span>
+              <SspartLogo className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 shrink-0 shadow-xs ring-1 ring-slate-200/80" />
+              <span className="flex flex-col leading-tight min-w-0">
+                <span className="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
+                  <span className="text-[#1D6FB8]">S Spot</span>{' '}
+                  <span className="text-[#EA580C]">Courier</span>
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-bold tracking-tight text-slate-500 whitespace-nowrap">
+                  sspartcourier.online
+                </span>
               </span>
             </button>
 
@@ -1941,25 +2035,26 @@ export default function App() {
           </div>
         )}
 
-          {view === 'customer' && (
-            <CustomerHomeView
-              lang={lang}
-              onSelectService={handleOpenBooking}
-              onOpenCourierFlow={() => setShowCourierFlow(true)}
-              onOpenTechnicians={handleOpenTechniciansSection}
-              onOpenAppInfoRates={() => setShowAppInfoRates(true)}
-              onNotify={showToast}
-              onOpenMyBookings={() => setView('my-bookings')}
-            />
-          )}
+          <div key={view} className="animate-[viewEnter_0.22s_cubic-bezier(0.16,1,0.3,1)]">
+            {view === 'customer' && (
+              <CustomerHomeView
+                lang={lang}
+                onSelectService={handleOpenBooking}
+                onOpenCourierFlow={() => setShowCourierFlow(true)}
+                onOpenTechnicians={handleOpenTechniciansSection}
+                onOpenAppInfoRates={() => setShowAppInfoRates(true)}
+                onNotify={showToast}
+                onOpenMyBookings={() => setView('my-bookings')}
+              />
+            )}
 
-          {view === 'technicians' && (
-            <TechniciansView
-              lang={lang}
-              onSelectService={(svc) => handleOpenBooking(svc)}
-              onBackToHome={() => setView('customer')}
-            />
-          )}
+            {view === 'technicians' && (
+              <TechniciansView
+                lang={lang}
+                onSelectService={(svc) => handleOpenBooking(svc)}
+                onBackToHome={() => setView('customer')}
+              />
+            )}
 
           {view === 'my-bookings' && (
             <MyBookingsView
@@ -2041,25 +2136,28 @@ export default function App() {
             />
           )}
 
-          {view === 'login' && (
-            <LoginView
-              lang={lang}
-              initialPhone={loggedInPhone || profile.phone}
-              loggedInPhone={loggedInPhone}
-              onLoginSuccess={handleLoginSuccess}
-              onLogout={handleLogout}
-              onBackToHome={() => setView('customer')}
-            />
-          )}
+            {view === 'login' && (
+              <LoginView
+                lang={lang}
+                initialPhone={loggedInPhone || profile.phone}
+                profile={profile}
+                loggedInPhone={loggedInPhone}
+                onLoginSuccess={handleLoginSuccess}
+                onLogout={handleLogout}
+                onBackToHome={() => setView('customer')}
+              />
+            )}
+          </div>
         </main>
 
         {/* Desktop Footer */}
         <footer className="hidden md:block border-t border-slate-200 bg-white">
           <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              {t.brand} · {t.subtitle} · Hyderabad
+            <span className="inline-flex items-center gap-2.5 font-semibold text-slate-700">
+              <SspartLogo className="w-6 h-6 shrink-0 ring-1 ring-slate-200" />
+              <span>S Spot Courier - sspartcourier.online · Hyderabad</span>
             </span>
-            <span>₹199 Home Service Visiting Charge · ₹30 (≤3 km) + ₹10/extra km Courier</span>
+            <span>₹199 Home Service Visiting Charge · ₹30 (≤3 km) + ₹8/extra km Courier</span>
           </div>
         </footer>
 
@@ -2259,37 +2357,74 @@ export default function App() {
           onSubmitRating={handleSubmitRating}
         />
 
-        {/* Two Smart Apps Celebration Popup (auto-closes after 5 seconds) */}
-        {showCelebrationPopup && (
+        {/* Two Smart Apps Celebration Popup (auto-closes after 6 seconds) */}
+        {showCelebrationPopup && !showSplashScreen && (
           <div
             id="celebrationPopup"
             role="dialog"
             aria-modal="true"
-            aria-label="Two Smart Apps Celebration"
+            aria-label="S Spot Courier - sspartcourier.online Celebration"
             onClick={() => setShowCelebrationPopup(false)}
             className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4 animate-[fadeIn_0.3s_ease-in-out]"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-[90%] max-w-[550px] bg-white rounded-2xl overflow-hidden shadow-2xl text-center animate-[scaleUp_0.3s_ease-in-out]"
+              className="relative w-[92%] max-w-[550px] bg-white rounded-2xl overflow-hidden shadow-2xl text-center animate-[scaleUp_0.3s_ease-in-out]"
             >
-              <button
-                type="button"
-                aria-label="Close celebration popup"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowCelebrationPopup(false);
-                }}
-                className="absolute top-2.5 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white text-base flex items-center justify-center z-20 cursor-pointer transition-colors"
-              >
-                ✕
-              </button>
+              <div className="bg-gradient-to-r from-[#0B1120] via-[#1E3A8A] to-[#0F172A] px-4 py-2.5 flex items-center justify-between gap-3 border-b border-white/10">
+                <div className="flex items-center gap-2.5 min-w-0 text-left">
+                  <SspartLogo className="w-8 h-8 shrink-0 ring-2 ring-white/40" />
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-extrabold text-white tracking-tight truncate">
+                      S Spot Courier - sspartcourier.online
+                    </p>
+                    <p className="text-[10px] text-sky-200 truncate">
+                      Hyderabad Instant Courier & Home Services
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close celebration popup"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowCelebrationPopup(false);
+                  }}
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-base flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
               <img
                 src={celebrationBannerUrl}
-                alt="Two Smart Apps Celebration"
+                alt="S Spot Courier - sspartcourier.online Celebration"
                 referrerPolicy="no-referrer"
                 className="w-full h-auto block"
               />
+            </div>
+          </div>
+        )}
+
+        {/* Branded Startup Splash Screen */}
+        {showSplashScreen && (
+          <div
+            role="status"
+            aria-label="Loading S Spot Courier"
+            onClick={() => setShowSplashScreen(false)}
+            className="fixed inset-0 z-[10000] bg-gradient-to-br from-[#0B1120] via-[#1E3A8A] to-[#0F172A] flex flex-col items-center justify-center p-6 text-center cursor-pointer animate-[fadeIn_0.2s_ease-out]"
+          >
+            <div className="relative flex flex-col items-center animate-[scaleUp_0.35s_cubic-bezier(0.16,1,0.3,1)]">
+              <div className="absolute -inset-6 rounded-full bg-sky-400/20 blur-2xl pointer-events-none" />
+              <SspartLogo className="relative w-28 h-28 sm:w-32 sm:h-32 shadow-[0_20px_50px_-10px_rgba(37,99,235,0.65)] ring-4 ring-white/90" />
+              <h1 className="mt-5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                S Spot Courier
+              </h1>
+              <p className="mt-1 text-sm sm:text-base font-bold text-amber-300 tracking-wide">
+                sspartcourier.online
+              </p>
+              <p className="mt-3 text-xs text-sky-200/90 font-medium">
+                Hyderabad Instant Spot Delivery & Trusted Technicians
+              </p>
             </div>
           </div>
         )}

@@ -17,6 +17,7 @@ import {
 import { BOOKING_SCHEMA_LIMITS } from '../firebase';
 import { calculateDistanceKm, resolveHyderabadCoords } from '../utils/geo';
 import { ServiceIcon } from './ServiceIcon';
+import { SspartLogo } from './SspartLogo';
 import { TechnicianUpiPaymentCard } from './TechnicianUpiPaymentCard';
 import { TechnicianDisclaimerCard } from './TechnicianDisclaimerCard';
 
@@ -35,7 +36,8 @@ interface BookingModalProps {
   isSubmitting?: boolean;
   onClose: () => void;
   onConfirm: (
-    booking: Omit<Booking, 'id' | 'status' | 'createdAt'>
+    booking: Omit<Booking, 'id' | 'status' | 'createdAt'>,
+    customerMeta?: { email?: string }
   ) => Promise<void> | void;
 }
 
@@ -59,6 +61,7 @@ export function BookingModal({
   // Empty default customer input states across all sections
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [pickupAddress, setPickupAddress] = useState('');
   const [dropAddress, setDropAddress] = useState('');
 
@@ -75,6 +78,7 @@ export function BookingModal({
   useEffect(() => {
     setCustomerName('');
     setCustomerPhone('');
+    setCustomerEmail('');
     setPickupAddress(initialPickupLabel || '');
     setDropAddress(initialDropLabel || '');
     setDistanceInput(
@@ -148,7 +152,7 @@ export function BookingModal({
       : 1;
   const extraKmUnits =
     effectiveDistanceKm > 3 ? Math.ceil(effectiveDistanceKm - 3) : 0;
-  const perExtraKmRate = courierMode === 'SameDayDelivery' ? 8 : 10;
+  const perExtraKmRate = 8;
   const estimatedAmount = isCourier
     ? calculateCourierFare(effectiveDistanceKm, courierMode)
     : 199;
@@ -221,6 +225,8 @@ export function BookingModal({
       timeSlot: timeSlot.slice(0, BOOKING_SCHEMA_LIMITS.timeSlotMax),
       notes: combinedNotes || undefined,
       type: service.type,
+    }, {
+      email: customerEmail.trim() || undefined,
     });
   };
 
@@ -233,21 +239,24 @@ export function BookingModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)] border border-slate-200/90 max-h-[92vh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)] border border-slate-200/90 max-h-[92vh] flex flex-col overflow-hidden animate-[slideUpModal_0.22s_cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3" />
 
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100 bg-slate-50/60">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                isCourier
-                  ? 'bg-blue-50 text-[#2563EB] border border-blue-200/80'
-                  : 'bg-orange-50 text-[#EA580C] border border-orange-200/80'
-              }`}
-            >
-              <ServiceIcon serviceId={service.id} className="w-5 h-5" />
+            <div className="relative shrink-0">
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
+                  isCourier
+                    ? 'bg-blue-50 text-[#2563EB] border border-blue-200/80'
+                    : 'bg-orange-50 text-[#EA580C] border border-orange-200/80'
+                }`}
+              >
+                <ServiceIcon serviceId={service.id} className="w-5 h-5" />
+              </div>
+              <SspartLogo className="w-5 h-5 ring-2 ring-white absolute -bottom-1 -right-1 shadow-xs" />
             </div>
             <div className="min-w-0">
               <h2
@@ -284,7 +293,7 @@ export function BookingModal({
             </div>
           )}
 
-          {/* Courier & Instant Spot Delivery: ₹30 up to 3 km + ₹10/extra km ONLY — no QR/₹199 */}
+          {/* Courier & Instant Spot Delivery: ₹30 up to 3 km + ₹8/extra km ONLY — no QR/₹199 */}
           {isCourier && (
             <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3">
               <div>
@@ -411,6 +420,20 @@ export function BookingModal({
                 }
                 placeholder="10 అంకెల మొబైల్ నంబర్ (Enter Mobile Number)"
                 className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm font-mono tabular-nums bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700">
+                {t.emailLabel}
+              </label>
+              <input
+                type="email"
+                maxLength={BOOKING_SCHEMA_LIMITS.emailMax}
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder={t.emailPlaceholder}
+                className="w-full p-3 border border-slate-200 rounded-xl mt-1 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D6FB8]"
               />
             </div>
 

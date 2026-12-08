@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Language, SavedAddress, UserProfile } from '../types';
 import { HYDERABAD_LOCALITIES, TRANSLATIONS } from '../data/sspartData';
+import { SspartLogo } from './SspartLogo';
 
 interface ProfileViewProps {
   lang: Language;
@@ -49,6 +50,8 @@ export function ProfileView({
   const [editingProfile, setEditingProfile] = useState(false);
   const [nameInput, setNameInput] = useState(profile.name);
   const [phoneInput, setPhoneInput] = useState(profile.phone);
+  const [emailInput, setEmailInput] = useState(profile.email ?? '');
+  const [addressInput, setAddressInput] = useState(profile.defaultLocality ?? '');
 
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [addrLabel, setAddrLabel] = useState('');
@@ -64,6 +67,8 @@ export function ProfileView({
       ...profile,
       name: nameInput.trim(),
       phone: phoneInput.replace(/\D/g, '').slice(-10),
+      email: emailInput.trim(),
+      defaultLocality: addressInput.trim(),
     });
     setEditingProfile(false);
   };
@@ -91,18 +96,21 @@ export function ProfileView({
           className="scroll-mt-24 bento-card p-6 sm:p-7"
         >
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs">
-                <User className="w-6 h-6" />
-              </div>
+            <div className="flex items-center gap-4 min-w-0">
+              <SspartLogo className="w-14 h-14 ring-2 ring-blue-100 shadow-xs" />
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#2563EB]">{t.profileHeader}</p>
+                <p className="text-xs font-bold text-[#2563EB] truncate">{t.profileHeader}</p>
                 <h1 className="text-lg font-extrabold text-slate-900 truncate mt-0.5">
                   {profile.name || t.guestCustomerLabel}
                 </h1>
                 {profile.phone && (
                   <p className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
                     +91 {profile.phone}
+                  </p>
+                )}
+                {(profile.email || profile.defaultLocality) && (
+                  <p className="text-xs text-slate-600 mt-0.5 truncate">
+                    {[profile.email, profile.defaultLocality].filter(Boolean).join(' · ')}
                   </p>
                 )}
               </div>
@@ -113,6 +121,8 @@ export function ProfileView({
               onClick={() => {
                 setNameInput(profile.name);
                 setPhoneInput(profile.phone);
+                setEmailInput(profile.email ?? '');
+                setAddressInput(profile.defaultLocality ?? '');
                 setEditingProfile((v) => !v);
               }}
               className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 shrink-0 tap-spring"
@@ -154,6 +164,32 @@ export function ProfileView({
                   }
                   placeholder="10 అంకెల మొబైల్ నంబర్ (Enter Mobile Number)"
                   className="w-full h-11 px-3 rounded-lg border border-slate-200 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  {t.emailLabel}
+                </label>
+                <input
+                  type="email"
+                  maxLength={160}
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder={t.emailPlaceholder}
+                  className="w-full h-11 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  {t.addressInputLabel}
+                </label>
+                <input
+                  type="text"
+                  maxLength={400}
+                  value={addressInput}
+                  onChange={(e) => setAddressInput(e.target.value)}
+                  placeholder={t.addressInputPlaceholder}
+                  className="w-full h-11 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
               <div className="flex justify-end gap-2">

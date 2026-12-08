@@ -480,6 +480,11 @@
           "maxLength": 15,
           "pattern": "^([0-9]{10,15})?$"
         },
+        "email": {
+          "type": "string",
+          "description": "Optional customer email address (empty until provided).",
+          "maxLength": 160
+        },
         "location": {
           "type": "string",
           "description": "Latest live GPS or typed location string.",

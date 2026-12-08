@@ -4,19 +4,26 @@ import {
   CheckCircle2,
   KeyRound,
   LogOut,
-  Phone,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
-import { Language } from '../types';
+import { Language, UserProfile } from '../types';
 import { TRANSLATIONS } from '../data/sspartData';
 import { SspartLogo } from './SspartLogo';
+
+export interface CustomerLoginPayload {
+  phone: string;
+  name?: string;
+  email?: string;
+  address?: string;
+}
 
 interface LoginViewProps {
   lang: Language;
   initialPhone?: string;
+  profile?: UserProfile;
   loggedInPhone: string | null;
-  onLoginSuccess: (phone: string) => void;
+  onLoginSuccess: (payload: CustomerLoginPayload) => void;
   onLogout: () => void;
   onBackToHome: () => void;
 }
@@ -25,7 +32,7 @@ type LoginStep = 'phone' | 'otp' | 'success';
 
 export function LoginView({
   lang,
-  initialPhone = '',
+  profile,
   loggedInPhone,
   onLoginSuccess,
   onLogout,
@@ -33,9 +40,12 @@ export function LoginView({
 }: LoginViewProps) {
   const t = TRANSLATIONS[lang];
   const [step, setStep] = useState<LoginStep>('phone');
+  const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState(
     loggedInPhone ? loggedInPhone.replace(/\D/g, '').slice(-10) : ''
   );
+  const [emailInput, setEmailInput] = useState('');
+  const [addressInput, setAddressInput] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -46,10 +56,15 @@ export function LoginView({
     if (step !== 'success') return;
     const cleaned = phoneNumber.replace(/\D/g, '').slice(-10);
     const timer = window.setTimeout(() => {
-      onLoginSuccess(cleaned);
+      onLoginSuccess({
+        phone: cleaned,
+        name: fullName.trim() || undefined,
+        email: emailInput.trim() || undefined,
+        address: addressInput.trim() || undefined,
+      });
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [step, phoneNumber, onLoginSuccess]);
+  }, [step, phoneNumber, fullName, emailInput, addressInput, onLoginSuccess]);
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,14 +114,17 @@ export function LoginView({
             <span>{t.backToCustomer}</span>
           </button>
 
-          <div className="flex items-center gap-3 mb-4">
-            <SspartLogo className="w-11 h-11 shrink-0" />
-            <div>
-              <p className="text-base font-extrabold tracking-tight text-slate-900">
-                <span className="text-[#2563EB]">SSPART</span>{' '}
-                <span className="text-[#EA580C]">COURIER</span>
+          <div className="flex items-center gap-3.5 mb-4">
+            <SspartLogo className="w-14 h-14 sm:w-16 sm:h-16 shadow-xs border border-slate-200/80" />
+            <div className="min-w-0">
+              <p className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                <span className="text-[#1D6FB8]">S Spot</span>{' '}
+                <span className="text-[#EA580C]">Courier</span>
               </p>
-              <p className="text-xs text-slate-500">{t.cityTag}</p>
+              <p className="text-xs font-bold text-[#1D6FB8]">
+                sspartcourier.online
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">{t.cityTag}</p>
             </div>
           </div>
 
@@ -177,9 +195,21 @@ export function LoginView({
                   <p className="text-xs font-medium text-emerald-700">
                     {t.loggedInAccountLabel}
                   </p>
+                  {profile?.name && (
+                    <p className="text-base font-bold text-slate-900 mt-0.5">
+                      {profile.name}
+                    </p>
+                  )}
                   <p className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                     +91 {loggedInPhone}
                   </p>
+                  {(profile?.email || profile?.defaultLocality) && (
+                    <p className="text-xs text-slate-600 mt-1 break-words">
+                      {[profile?.email, profile?.defaultLocality]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -188,7 +218,10 @@ export function LoginView({
                   type="button"
                   onClick={() => {
                     setSwitchAccountMode(true);
+                    setFullName('');
                     setPhoneNumber('');
+                    setEmailInput('');
+                    setAddressInput('');
                     setErrorMsg('');
                   }}
                   className="min-h-[46px] flex-1 px-4 py-2.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-[0_10px_22px_-8px_rgba(37,99,235,0.45)] transition-colors whitespace-nowrap tap-spring"
@@ -215,14 +248,15 @@ export function LoginView({
               {step === 'phone' && (
                 <form onSubmit={handleSendOtp} className="space-y-4">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200/80 text-[#2563EB] flex items-center justify-center shrink-0">
-                      <Phone className="w-5 h-5" />
-                    </div>
+                    <SspartLogo className="w-12 h-12 border border-slate-200/80 shadow-2xs" />
                     <div>
-                      <h2 className="text-lg font-extrabold text-slate-900">
+                      <h2 className="text-lg font-extrabold text-slate-900 leading-tight">
                         {t.loginTitle}
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs font-semibold text-[#1D6FB8]">
+                        S Spot Courier - sspartcourier.online
+                      </p>
+                      <p className="text-[11px] text-slate-500">
                         {lang === 'te' ? 'స్టెప్ 1 / 2 · మొబైల్ నెంబర్' : 'Step 1 of 2 · Mobile Number'}
                       </p>
                     </div>
@@ -236,6 +270,24 @@ export function LoginView({
                       {errorMsg}
                     </div>
                   )}
+
+                  <div>
+                    <label
+                      htmlFor="login-full-name"
+                      className="block text-sm font-semibold text-slate-800 mb-1.5"
+                    >
+                      {t.fullNameLabel}
+                    </label>
+                    <input
+                      id="login-full-name"
+                      type="text"
+                      maxLength={100}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="మీ పూర్తి పేరు రాయండి (Enter Full Name)"
+                      className="w-full h-12 px-3.5 rounded-2xl bg-slate-50/80 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    />
+                  </div>
 
                   <div>
                     <label
@@ -260,6 +312,43 @@ export function LoginView({
                         }}
                         placeholder={t.loginPhonePlaceholder}
                         className="w-full h-12 px-3.5 rounded-2xl bg-slate-50/80 border border-slate-200 text-base font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="login-email-input"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        {t.emailLabel}
+                      </label>
+                      <input
+                        id="login-email-input"
+                        type="email"
+                        maxLength={160}
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder={t.emailPlaceholder}
+                        className="w-full h-11 px-3 rounded-2xl bg-slate-50/80 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="login-address-input"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        {t.addressInputLabel}
+                      </label>
+                      <input
+                        id="login-address-input"
+                        type="text"
+                        maxLength={400}
+                        value={addressInput}
+                        onChange={(e) => setAddressInput(e.target.value)}
+                        placeholder={t.addressInputPlaceholder}
+                        className="w-full h-11 px-3 rounded-2xl bg-slate-50/80 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                       />
                     </div>
                   </div>

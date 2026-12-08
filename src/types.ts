@@ -116,6 +116,7 @@ export interface SavedAddress {
 export interface UserProfile {
   name: string;
   phone: string;
+  email?: string;
   defaultLocality: string;
 }
 
@@ -123,12 +124,14 @@ export interface CustomerRecord {
   uid: string;
   name: string;
   phone: string;
+  email?: string;
   location: string;
   pickupAddress: string;
   lat?: number;
   lng?: number;
   source?: 'app_open' | 'gps' | 'login' | 'profile' | 'booking';
   createdAtLabel?: string;
+  registeredAtMs?: number;
   lastActiveMs: number;
 }
 

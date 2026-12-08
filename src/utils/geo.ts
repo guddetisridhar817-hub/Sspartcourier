@@ -82,7 +82,8 @@ export function generateFourDigitOtp(): string {
 
 export function buildGoogleMapsDirectionsUrl(
   origin: { lat: number; lng: number } | string | null | undefined,
-  destination: { lat: number; lng: number } | string
+  destination: { lat: number; lng: number } | string,
+  waypoints?: Array<{ lat: number; lng: number } | string>
 ): string {
   const formatLoc = (loc: { lat: number; lng: number } | string): string => {
     if (typeof loc === 'string') return loc;
@@ -96,6 +97,9 @@ export function buildGoogleMapsDirectionsUrl(
   });
   if (origin) {
     params.set('origin', formatLoc(origin));
+  }
+  if (waypoints && waypoints.length > 0) {
+    params.set('waypoints', waypoints.map(formatLoc).join('|'));
   }
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
