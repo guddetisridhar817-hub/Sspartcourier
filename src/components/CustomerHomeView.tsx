@@ -116,6 +116,11 @@ export function CustomerHomeView({
             <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
               {t.heroDesc}
             </p>
+            <p className="mt-2.5 text-xs sm:text-sm font-semibold text-sky-300">
+              {lang === 'te'
+                ? 'కొరియర్ రేటు: ₹30 (3 కి.మీ వరకు) + ₹8/అదనపు కి.మీ · హోమ్ టెక్నీషియన్ విజిట్: ₹199'
+                : 'Courier: ₹30 up to 3 km + ₹8/extra km · Technician Visit: ₹199'}
+            </p>
           </div>
 
           {/* Frosted Customer Care & Booking Action Hub */}
@@ -224,8 +229,8 @@ export function CustomerHomeView({
               </p>
               <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 mt-0.5">
                 {lang === 'te'
-                  ? 'తక్షణ స్పాట్ కొరియర్ & పార్సల్ డెలివరీ (₹30 నుండి)'
-                  : 'Instant Spot Courier & Parcel Delivery (From ₹30)'}
+                  ? 'తక్షణ స్పాట్ కొరియర్ & పార్సల్ డెలివరీ (₹30 up to 3 km + ₹8/extra km)'
+                  : 'Instant Spot Courier & Parcel Delivery (₹30 up to 3 km + ₹8/extra km)'}
               </h2>
             </div>
           </div>

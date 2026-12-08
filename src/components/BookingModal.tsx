@@ -51,6 +51,7 @@ export function BookingModal({
   initialCourierMode = 'SpotDelivery',
   initialNotes = '',
   lang,
+  userProfile,
   savedAddresses,
   isSubmitting = false,
   onClose,
@@ -76,9 +77,9 @@ export function BookingModal({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setCustomerName('');
-    setCustomerPhone('');
-    setCustomerEmail('');
+    setCustomerName(userProfile?.name || '');
+    setCustomerPhone(userProfile?.phone || '');
+    setCustomerEmail(userProfile?.email || '');
     setPickupAddress(initialPickupLabel || '');
     setDropAddress(initialDropLabel || '');
     setDistanceInput(

@@ -231,6 +231,9 @@ export function HyderabadRouteMap({
   const [isRefiningGps, setIsRefiningGps] = useState<boolean>(false);
   const liveInputRef = useRef<HTMLInputElement | null>(null);
   const lastSelectedLiveLabelRef = useRef<string>('');
+  const lastSelectedAddressLabelRef = useRef<string>('');
+  const isSelectingLiveSuggestionRef = useRef<boolean>(false);
+  const isSelectingAddressSuggestionRef = useRef<boolean>(false);
 
   const [counterpartCoord, setCounterpartCoord] =
     useState<LatLngLiteral | null>(null);
@@ -436,8 +439,14 @@ export function HyderabadRouteMap({
         }
         if (focusManualInput) {
           hasUserEditedLiveRef.current = true;
+          onNotifyRef.current?.(
+            lang === 'te'
+              ? 'హైదరాబాద్ ప్రాంతాన్ని టైప్ చేయండి లేదా మ్యాప్‌పై పిన్ పెట్టండి'
+              : 'Type any Hyderabad area/colony or tap Drop Pin on Map'
+          );
           window.setTimeout(() => {
             liveInputRef.current?.focus();
+            setShowLiveSuggestions(true);
           }, 40);
         }
       };
@@ -609,34 +618,42 @@ export function HyderabadRouteMap({
       }, 15500);
 
       // Two-stage lookup: try high accuracy first, then fast network/Wi-Fi fallback
-      navigator.geolocation.getCurrentPosition(
-        (pos) => handlePositionFix(pos, true),
-        (err) => {
-          if (reqId !== gpsRequestIdRef.current) return;
-          if (err.code === 1) {
-            finishWithFallback(userTriggered);
-            return;
-          }
-          navigator.geolocation.getCurrentPosition(
-            (fallbackPos) => handlePositionFix(fallbackPos, false),
-            () => {
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => handlePositionFix(pos, true),
+          (err) => {
+            if (reqId !== gpsRequestIdRef.current) return;
+            if (err.code === 1) {
               finishWithFallback(userTriggered);
-            },
-            {
-              enableHighAccuracy: false,
-              timeout: 7000,
-              maximumAge: 120000,
+              return;
             }
-          );
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 8000,
-          maximumAge: 30000,
-        }
-      );
+            try {
+              navigator.geolocation.getCurrentPosition(
+                (fallbackPos) => handlePositionFix(fallbackPos, false),
+                () => {
+                  finishWithFallback(userTriggered);
+                },
+                {
+                  enableHighAccuracy: false,
+                  timeout: 7000,
+                  maximumAge: 120000,
+                }
+              );
+            } catch {
+              finishWithFallback(userTriggered);
+            }
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 8000,
+            maximumAge: 30000,
+          }
+        );
+      } catch {
+        finishWithFallback(userTriggered);
+      }
     },
-    [resolveCoordsToReadableAddress, stopGpsWatch, t.loadingAddressLabel]
+    [lang, resolveCoordsToReadableAddress, stopGpsWatch, t.loadingAddressLabel]
   );
 
   // Automatically trigger GPS geolocation on page open and populate pickup address directly
@@ -1184,12 +1201,17 @@ export function HyderabadRouteMap({
     }
   }, [isTracking, routePath, riderStepIdx]);
 
-  // Autocomplete search using Hyderabad localities + OpenStreetMap Nominatim
+  // Instant autocomplete search using Hyderabad localities + OpenStreetMap Nominatim
   useEffect(() => {
     if (!showSuggestions) return;
     const trimmed = addressInput.trim();
-    if (trimmed.length < 2) {
-      setSuggestions([]);
+    if (!trimmed) {
+      setSuggestions(
+        HYDERABAD_LOCALITIES.slice(0, 6).map((loc) => ({
+          label: `${loc}, Hyderabad, Telangana`,
+          coord: HYDERABAD_LOCALITY_COORDS[loc],
+        }))
+      );
       return;
     }
 
@@ -1203,20 +1225,24 @@ export function HyderabadRouteMap({
         coord: HYDERABAD_LOCALITY_COORDS[loc],
       }));
 
-    if (trimmed.length < 3) {
+    if (trimmed.length < 2) {
       setSuggestions(localMatches);
       return;
     }
 
+    setSuggestions(localMatches);
+
     let cancelled = false;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const q = lower.includes('hyderabad') ? trimmed : `${trimmed}, Hyderabad`;
         const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
           q
-        )}&countrycodes=in&limit=5&addressdetails=1&viewbox=78.15,17.65,78.80,17.15`;
+        )}&countrycodes=in&limit=6&addressdetails=1&viewbox=78.15,17.65,78.80,17.15`;
         const res = await fetch(url, {
           headers: { Accept: 'application/json' },
+          signal: controller.signal,
         });
         if (!res.ok) throw new Error('Search failed');
         const items = (await res.json()) as NominatimSearchItem[];
@@ -1236,14 +1262,14 @@ export function HyderabadRouteMap({
           })
           .filter((x): x is AddressSuggestionItem => x !== null);
 
-        const combined: AddressSuggestionItem[] = [...localMatches];
-        for (const remote of remoteMatches) {
+        const combined: AddressSuggestionItem[] = [...remoteMatches];
+        for (const local of localMatches) {
           if (
             !combined.some(
-              (c) => c.label.toLowerCase() === remote.label.toLowerCase()
+              (c) => c.label.toLowerCase() === local.label.toLowerCase()
             )
           ) {
-            combined.push(remote);
+            combined.push(local);
           }
         }
         setSuggestions(combined.slice(0, 6));
@@ -1252,24 +1278,34 @@ export function HyderabadRouteMap({
           setSuggestions(localMatches);
         }
       }
-    }, 220);
+    }, 180);
 
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [addressInput, showSuggestions]);
 
-  // Autocomplete search for Pickup/Live box when manually edited
+  // Instant autocomplete search for Pickup/Live box when manually edited or focused without GPS
   useEffect(() => {
-    if (!showLiveSuggestions || !hasUserEditedLiveRef.current) return;
+    if (!showLiveSuggestions) return;
     const trimmed = liveLocationText.trim();
     if (
-      trimmed.length < 2 ||
       trimmed === t.loadingAddressLabel ||
       trimmed === t.fetchingLocationLabel
     ) {
       setLiveSuggestions([]);
+      return;
+    }
+
+    if (!trimmed) {
+      setLiveSuggestions(
+        HYDERABAD_LOCALITIES.slice(0, 6).map((loc) => ({
+          label: `${loc}, Hyderabad, Telangana`,
+          coord: HYDERABAD_LOCALITY_COORDS[loc],
+        }))
+      );
       return;
     }
 
@@ -1283,20 +1319,24 @@ export function HyderabadRouteMap({
         coord: HYDERABAD_LOCALITY_COORDS[loc],
       }));
 
-    if (trimmed.length < 3) {
+    if (trimmed.length < 2) {
       setLiveSuggestions(localMatches);
       return;
     }
 
+    setLiveSuggestions(localMatches);
+
     let cancelled = false;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const q = lower.includes('hyderabad') ? trimmed : `${trimmed}, Hyderabad`;
         const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
           q
-        )}&countrycodes=in&limit=5&addressdetails=1&viewbox=78.15,17.65,78.80,17.15`;
+        )}&countrycodes=in&limit=6&addressdetails=1&viewbox=78.15,17.65,78.80,17.15`;
         const res = await fetch(url, {
           headers: { Accept: 'application/json' },
+          signal: controller.signal,
         });
         if (!res.ok) throw new Error('Search failed');
         const items = (await res.json()) as NominatimSearchItem[];
@@ -1332,10 +1372,11 @@ export function HyderabadRouteMap({
           setLiveSuggestions(localMatches);
         }
       }
-    }, 220);
+    }, 180);
 
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [
@@ -1346,6 +1387,7 @@ export function HyderabadRouteMap({
   ]);
 
   const handleSelectLiveSuggestion = (sug: AddressSuggestionItem) => {
+    isSelectingLiveSuggestionRef.current = true;
     hasUserEditedLiveRef.current = true;
     lastSelectedLiveLabelRef.current = sug.label;
     stopGpsWatch();
@@ -1368,9 +1410,14 @@ export function HyderabadRouteMap({
     } else {
       dropMarkerRef.current?.openPopup();
     }
+    window.setTimeout(() => {
+      isSelectingLiveSuggestionRef.current = false;
+    }, 200);
   };
 
   const handleSelectSuggestion = (sug: AddressSuggestionItem) => {
+    isSelectingAddressSuggestionRef.current = true;
+    lastSelectedAddressLabelRef.current = sug.label;
     setShowSuggestions(false);
     setSuggestions([]);
     setAddressError(null);
@@ -1385,6 +1432,9 @@ export function HyderabadRouteMap({
     } else {
       pickupMarkerRef.current?.openPopup();
     }
+    window.setTimeout(() => {
+      isSelectingAddressSuggestionRef.current = false;
+    }, 200);
   };
 
   const resolveTypedAddress = async (
@@ -1596,11 +1646,8 @@ export function HyderabadRouteMap({
             value={liveLocationText}
             onFocus={() => {
               setMapTapTarget(directionMode === 'sending' ? 'pickup' : 'drop');
-              if (hasUserEditedLiveRef.current || (!gpsActive && !locating)) {
-                hasUserEditedLiveRef.current = true;
-                if (liveLocationText.trim().length >= 2) {
-                  setShowLiveSuggestions(true);
-                }
+              if (!gpsActive || hasUserEditedLiveRef.current || geoFallback) {
+                setShowLiveSuggestions(true);
               }
             }}
             onChange={(e) => {
@@ -1616,40 +1663,47 @@ export function HyderabadRouteMap({
               if (geoFallback) setGeoFallback(false);
             }}
             onBlur={() => {
-              window.setTimeout(() => setShowLiveSuggestions(false), 120);
-              const trimmed = liveLocationText.trim();
-              if (
-                !gpsActive &&
-                !locating &&
-                hasCustomLiveText &&
-                trimmed.length >= 3 &&
-                trimmed !== lastSelectedLiveLabelRef.current &&
-                trimmed !== t.pickupYourLocationValue &&
-                trimmed !== t.dropYourLocationValue &&
-                trimmed !== t.loadingAddressLabel &&
-                trimmed !== t.fetchingLocationLabel
-              ) {
-                void resolveTypedAddress(trimmed).then((res) => {
-                  if (res) {
-                    lastSelectedLiveLabelRef.current = res.label;
-                    setLiveCoord(res.coord);
-                    setLiveLocationText(res.label);
-                    focusMapOnCoord(res.coord, 16);
-                    if (directionMode === 'sending') {
-                      onLiveLocationUpdateRef.current?.({
-                        address: res.label,
-                        lat: res.coord.lat,
-                        lng: res.coord.lng,
-                      });
+              window.setTimeout(() => {
+                setShowLiveSuggestions(false);
+                if (isSelectingLiveSuggestionRef.current) return;
+                const trimmed = liveLocationText.trim();
+                if (
+                  !gpsActive &&
+                  !locating &&
+                  hasCustomLiveText &&
+                  trimmed.length >= 2 &&
+                  trimmed !== lastSelectedLiveLabelRef.current &&
+                  trimmed !== t.pickupYourLocationValue &&
+                  trimmed !== t.dropYourLocationValue &&
+                  trimmed !== t.loadingAddressLabel &&
+                  trimmed !== t.fetchingLocationLabel
+                ) {
+                  void resolveTypedAddress(trimmed).then((res) => {
+                    if (
+                      res &&
+                      !isSelectingLiveSuggestionRef.current &&
+                      !lastSelectedLiveLabelRef.current
+                    ) {
+                      lastSelectedLiveLabelRef.current = res.label;
+                      setLiveCoord(res.coord);
+                      setLiveLocationText(res.label);
+                      focusMapOnCoord(res.coord, 16);
+                      if (directionMode === 'sending') {
+                        onLiveLocationUpdateRef.current?.({
+                          address: res.label,
+                          lat: res.coord.lat,
+                          lng: res.coord.lng,
+                        });
+                      }
                     }
-                  }
-                });
-              }
+                  });
+                }
+              }, 150);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 const trimmed = liveLocationText.trim();
-                if (trimmed.length >= 3) {
+                if (trimmed.length >= 2) {
                   e.preventDefault();
                   setShowLiveSuggestions(false);
                   void resolveTypedAddress(trimmed).then((res) => {
@@ -1686,7 +1740,9 @@ export function HyderabadRouteMap({
             aria-label={
               directionMode === 'sending' ? t.pickupPointLabel : t.dropPointLabel
             }
-            className={`w-full min-h-[48px] pl-3.5 pr-11 py-3 rounded-2xl border text-sm font-medium placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] ${
+            className={`w-full min-h-[48px] pl-3.5 py-3 rounded-2xl border text-sm font-medium placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB] ${
+              liveLocationText && !isFetchingLocation ? 'pr-20' : 'pr-11'
+            } ${
               locating
                 ? 'bg-blue-50/50 border-blue-200 text-slate-600'
                 : gpsActive
@@ -1694,6 +1750,26 @@ export function HyderabadRouteMap({
                   : 'bg-slate-50/90 border-slate-200 text-slate-900'
             }`}
           />
+          {liveLocationText && !isFetchingLocation && (
+            <button
+              type="button"
+              onClick={() => {
+                hasUserEditedLiveRef.current = true;
+                lastSelectedLiveLabelRef.current = '';
+                stopGpsWatch();
+                setLiveLocationText('');
+                setHasCustomLiveText(false);
+                setGpsActive(false);
+                setGpsAccuracyMeters(null);
+                setShowLiveSuggestions(true);
+                liveInputRef.current?.focus();
+              }}
+              aria-label="Clear location"
+              className="absolute right-11 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -1726,7 +1802,8 @@ export function HyderabadRouteMap({
                       e.preventDefault();
                       handleSelectLiveSuggestion(sug);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2"
+                    onClick={() => handleSelectLiveSuggestion(sug)}
+                    className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2 cursor-pointer"
                   >
                     <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                     <span>{sug.label}</span>
@@ -1805,6 +1882,7 @@ export function HyderabadRouteMap({
             type="text"
             value={addressInput}
             onChange={(e) => {
+              lastSelectedAddressLabelRef.current = '';
               setAddressInput(e.target.value);
               setCounterpartCoord(null);
               setShowSuggestions(true);
@@ -1815,33 +1893,43 @@ export function HyderabadRouteMap({
               setMapTapTarget(directionMode === 'sending' ? 'drop' : 'pickup');
             }}
             onBlur={() => {
-              window.setTimeout(() => setShowSuggestions(false), 120);
-              const trimmed = addressInput.trim();
-              if (
-                !counterpartCoord &&
-                trimmed.length >= 3 &&
-                trimmed !== t.loadingAddressLabel &&
-                trimmed !== t.fetchingLocationLabel
-              ) {
-                void resolveTypedAddress(trimmed).then((res) => {
-                  if (res) {
-                    setCounterpartCoord(res.coord);
-                    setCounterpartLabel(res.label);
-                    setAddressInput(res.label);
-                    setIsTracking(true);
-                    focusMapOnCoord(res.coord, 16);
-                  }
-                });
-              }
+              window.setTimeout(() => {
+                setShowSuggestions(false);
+                if (isSelectingAddressSuggestionRef.current) return;
+                const trimmed = addressInput.trim();
+                if (
+                  !counterpartCoord &&
+                  trimmed.length >= 2 &&
+                  trimmed !== lastSelectedAddressLabelRef.current &&
+                  trimmed !== t.loadingAddressLabel &&
+                  trimmed !== t.fetchingLocationLabel
+                ) {
+                  void resolveTypedAddress(trimmed).then((res) => {
+                    if (
+                      res &&
+                      !isSelectingAddressSuggestionRef.current &&
+                      !lastSelectedAddressLabelRef.current
+                    ) {
+                      lastSelectedAddressLabelRef.current = res.label;
+                      setCounterpartCoord(res.coord);
+                      setCounterpartLabel(res.label);
+                      setAddressInput(res.label);
+                      setIsTracking(true);
+                      focusMapOnCoord(res.coord, 16);
+                    }
+                  });
+                }
+              }, 150);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 const trimmed = addressInput.trim();
-                if (trimmed.length >= 3) {
+                if (trimmed.length >= 2) {
                   e.preventDefault();
                   setShowSuggestions(false);
                   void resolveTypedAddress(trimmed).then((res) => {
                     if (res) {
+                      lastSelectedAddressLabelRef.current = res.label;
                       setCounterpartCoord(res.coord);
                       setCounterpartLabel(res.label);
                       setAddressInput(res.label);
@@ -1876,12 +1964,14 @@ export function HyderabadRouteMap({
             <button
               type="button"
               onClick={() => {
+                lastSelectedAddressLabelRef.current = '';
                 setAddressInput('');
                 setCounterpartCoord(null);
                 setCounterpartLabel('');
                 setDistanceKm(0);
                 setDurationMins(null);
                 setSuggestions([]);
+                setShowSuggestions(true);
                 setIsTracking(false);
                 focusMapOnCoord(liveCoord, gpsActive ? 16 : 15);
                 addressInputRef.current?.focus();
@@ -1934,7 +2024,8 @@ export function HyderabadRouteMap({
                       e.preventDefault();
                       handleSelectSuggestion(sug);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2"
+                    onClick={() => handleSelectSuggestion(sug)}
+                    className="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 hover:bg-blue-50 transition-colors flex items-start gap-2 cursor-pointer"
                   >
                     <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                     <span>{sug.label}</span>

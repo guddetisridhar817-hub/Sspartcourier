@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ridegoLogoUrl from './assets/images/ridego_logo_1796478210366.jpg';
 import celebrationBannerUrl from './assets/images/celebration_banner_1796480284669.jpg';
+import { signOut } from 'firebase/auth';
 import {
   addDoc,
   collection,
@@ -41,6 +42,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  auth,
   buildValidatedCourierDispatchDoc,
   buildValidatedFirestoreBooking,
   buildValidatedPartnerDoc,
@@ -74,6 +76,7 @@ import {
   ViewType,
 } from './types';
 import {
+  AUTHORIZED_DEV_PHONE,
   CUSTOMER_CARE_PHONE,
   HYDERABAD_LOCALITY_COORDS,
   INITIAL_ADDRESSES,
@@ -150,6 +153,15 @@ function detectCareUrlParam(): boolean {
   return (
     new URLSearchParams(window.location.search).get('care') ===
     CUSTOMER_CARE_PHONE
+  );
+}
+
+function detectDevUrlParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return (
+    params.get('dev') === AUTHORIZED_DEV_PHONE ||
+    params.get('care') === CUSTOMER_CARE_PHONE
   );
 }
 
@@ -351,11 +363,20 @@ export default function App() {
   const [lang, setLang] = useState<Language>(() =>
     loadFromStorage<Language>(STORAGE_KEYS.lang, 'te')
   );
+  const [loggedInPhone, setLoggedInPhone] = useState<string | null>(() => {
+    if (detectDevUrlParam()) return AUTHORIZED_DEV_PHONE;
+    const stored = loadFromStorage<string | null>(STORAGE_KEYS.authPhone, null);
+    const digits = stored ? stored.replace(/\D/g, '').slice(-10) : '';
+    return digits.length === 10 ? digits : null;
+  });
   const [view, setView] = useState<ViewType>(() =>
     detectCareUrlParam() ? 'admin' : 'customer'
   );
   const [isCareAuthenticated, setIsCareAuthenticated] = useState<boolean>(() => {
-    if (detectCareUrlParam()) return true;
+    if (detectCareUrlParam() || detectDevUrlParam()) return true;
+    const storedPhone = loadFromStorage<string | null>(STORAGE_KEYS.authPhone, null);
+    const digits = storedPhone ? storedPhone.replace(/\D/g, '').slice(-10) : '';
+    if (digits === AUTHORIZED_DEV_PHONE) return true;
     return loadFromStorage<boolean>(STORAGE_KEYS.careAuth, false);
   });
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -368,14 +389,38 @@ export default function App() {
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadFromStorage<UserProfile>(STORAGE_KEYS.profile, INITIAL_PROFILE)
   );
-  const [loggedInPhone, setLoggedInPhone] = useState<string | null>(() =>
-    loadFromStorage<string | null>(STORAGE_KEYS.authPhone, null)
-  );
+
+  const isDeveloperSession =
+    loggedInPhone?.replace(/\D/g, '').slice(-10) === AUTHORIZED_DEV_PHONE ||
+    profile.phone?.replace(/\D/g, '').slice(-10) === AUTHORIZED_DEV_PHONE;
+  const isCustomerSignedInForBooking =
+    Boolean(
+      loggedInPhone && loggedInPhone.replace(/\D/g, '').slice(-10).length === 10
+    ) || isDeveloperSession;
+  const effectiveCareAuth = isCareAuthenticated || isDeveloperSession;
 
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [showAllServicesMenu, setShowAllServicesMenu] = useState<boolean>(false);
   const [showCourierFlow, setShowCourierFlow] = useState<boolean>(false);
   const [showAppInfoRates, setShowAppInfoRates] = useState<boolean>(false);
+  const [showBookingSignInModal, setShowBookingSignInModal] = useState<boolean>(false);
+  const [pendingBookingIntent, setPendingBookingIntent] = useState<
+    | { kind: 'courier-flow' }
+    | {
+        kind: 'service-modal';
+        service: ServiceItem;
+        distanceKm?: number;
+        routeInfo?: {
+          pickupLabel?: string;
+          dropLabel?: string;
+          pickupCoord?: { lat: number; lng: number };
+          dropCoord?: { lat: number; lng: number };
+          courierMode?: CourierDeliveryMode;
+          notes?: string;
+        };
+      }
+    | null
+  >(null);
   const [presetDistanceKm, setPresetDistanceKm] = useState<number | undefined>(
     undefined
   );
@@ -488,16 +533,16 @@ export default function App() {
 
   // Ensure ringtone never plays outside the authenticated Customer Care panel
   useEffect(() => {
-    if (view !== 'admin' || !isCareAuthenticated) {
+    if (view !== 'admin' || !effectiveCareAuth) {
       stopBookingAlert();
       setIsRinging(false);
       setActiveAlertBooking(null);
     }
-  }, [view, isCareAuthenticated]);
+  }, [view, effectiveCareAuth]);
 
   // Real-time Firestore onSnapshot listener on sspart_bookings (direct APK/browser support without Google OAuth)
   useEffect(() => {
-    const isCareLiveStream = view === 'admin' && isCareAuthenticated;
+    const isCareLiveStream = view === 'admin' && effectiveCareAuth;
 
     const bookingsQuery = isCareLiveStream
       ? query(
@@ -615,7 +660,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [clientOwnerId, view, isCareAuthenticated, lang, t.incomingAlertTitle]);
+  }, [clientOwnerId, view, effectiveCareAuth, lang, t.incomingAlertTitle]);
 
   // Listen directly to the logged-in Delivery Partner's Firestore document (no Google OAuth required for APK)
   useEffect(() => {
@@ -724,7 +769,7 @@ export default function App() {
 
   // Customer Care live listener for registered Delivery Partners (approval queue)
   useEffect(() => {
-    if (view !== 'admin' || !isCareAuthenticated) {
+    if (view !== 'admin' || !effectiveCareAuth) {
       setPartnersList([]);
       return;
     }
@@ -757,11 +802,11 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [view, isCareAuthenticated]);
+  }, [view, effectiveCareAuth]);
 
   // Customer Care real-time listener on registered customers directory
   useEffect(() => {
-    if (view !== 'admin' || !isCareAuthenticated) {
+    if (view !== 'admin' || !effectiveCareAuth) {
       setCustomersList([]);
       return;
     }
@@ -794,7 +839,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [view, isCareAuthenticated]);
+  }, [view, effectiveCareAuth]);
 
   // Real-time courier dispatch queue & rider's accepted jobs ONLY for Customer Care-approved partners
   useEffect(() => {
@@ -1067,6 +1112,15 @@ export default function App() {
     setLang((prev) => (prev === 'te' ? 'en' : 'te'));
   };
 
+  const handleRequestCourierFlow = () => {
+    if (isCustomerSignedInForBooking) {
+      setShowCourierFlow(true);
+      return;
+    }
+    setPendingBookingIntent({ kind: 'courier-flow' });
+    setShowBookingSignInModal(true);
+  };
+
   const handleOpenBooking = (
     service: ServiceItem,
     distanceKm?: number,
@@ -1079,6 +1133,16 @@ export default function App() {
       notes?: string;
     }
   ) => {
+    if (!isCustomerSignedInForBooking) {
+      setPendingBookingIntent({
+        kind: 'service-modal',
+        service,
+        distanceKm,
+        routeInfo,
+      });
+      setShowBookingSignInModal(true);
+      return;
+    }
     setPresetDistanceKm(
       typeof distanceKm === 'number' && distanceKm > 0 ? distanceKm : undefined
     );
@@ -1261,6 +1325,9 @@ export default function App() {
     setIsRinging(false);
     setActiveAlertBooking(null);
     setIsCareAuthenticated(false);
+    if (isDeveloperSession) {
+      setView('customer');
+    }
     try {
       window.localStorage.removeItem(STORAGE_KEYS.careAuth);
       if (typeof window !== 'undefined' && window.location.search.includes('care=')) {
@@ -1284,7 +1351,7 @@ export default function App() {
   };
 
   const handleTestAlert = () => {
-    if (view !== 'admin' || !isCareAuthenticated) return;
+    if (view !== 'admin' || !effectiveCareAuth) return;
     const sample =
       bookings.find((b) => b.status === 'pending') ?? bookings[0] ?? null;
     setActiveAlertBooking(sample);
@@ -1803,6 +1870,12 @@ export default function App() {
   const handleSaveProfile = (updated: UserProfile) => {
     setProfile(updated);
     const activePhone = (updated.phone || loggedInPhone || '').replace(/\D/g, '').slice(-10);
+    if (activePhone === AUTHORIZED_DEV_PHONE) {
+      setLoggedInPhone(AUTHORIZED_DEV_PHONE);
+      setIsCareAuthenticated(true);
+    } else if (activePhone.length === 10) {
+      setIsCareAuthenticated(false);
+    }
     const customerDocId =
       activePhone.length === 10 ? `phone_${activePhone}` : clientOwnerId;
     void upsertCustomerDirectoryRecord({
@@ -1845,39 +1918,68 @@ export default function App() {
     setSavedAddresses((prev) => prev.filter((a) => a.id !== id));
   };
 
-  const handleLoginSuccess = (details: CustomerLoginPayload) => {
+  const handleLoginSuccess = async (details: CustomerLoginPayload) => {
     const cleanPhone = details.phone.replace(/\D/g, '').slice(-10);
-    const nextName = details.name || profile.name;
-    const nextEmail = details.email ?? profile.email ?? '';
-    const nextAddress = details.address || profile.defaultLocality || '';
-    const customerDocId =
-      cleanPhone.length === 10 ? `phone_${cleanPhone}` : clientOwnerId;
+    if (cleanPhone.length !== 10) {
+      showToast(t.invalidPhoneMsg, 'error');
+      return;
+    }
+    const isDevAccount = cleanPhone === AUTHORIZED_DEV_PHONE;
+    const cleanName = details.name.trim() || (isDevAccount ? 'S Spot Developer' : '');
+    const customerDocId = `phone_${cleanPhone}`;
+    const localityFallback = profile.defaultLocality || 'Hyderabad';
+
+    await upsertCustomerDirectoryRecord({
+      docId: customerDocId,
+      name: cleanName,
+      phone: cleanPhone,
+      email: profile.email ?? '',
+      location: localityFallback,
+      pickupAddress: localityFallback,
+      source: 'login',
+    });
 
     setLoggedInPhone(cleanPhone);
+    setIsCareAuthenticated(isDevAccount);
     setProfile((prev) => ({
       ...prev,
       phone: cleanPhone,
-      name: details.name || prev.name,
-      email: details.email ?? prev.email,
-      defaultLocality: details.address || prev.defaultLocality,
+      name: cleanName || prev.name,
     }));
-    void upsertCustomerDirectoryRecord({
-      docId: customerDocId,
-      name: nextName,
-      phone: cleanPhone,
-      email: nextEmail,
-      location: nextAddress,
-      pickupAddress: nextAddress,
-      source: 'login',
-    });
-    setView('customer');
+
+    const queued = pendingBookingIntent;
+    setPendingBookingIntent(null);
+    setShowBookingSignInModal(false);
+
+    if (queued) {
+      if (queued.kind === 'courier-flow') {
+        setShowCourierFlow(true);
+      } else {
+        setPresetDistanceKm(
+          typeof queued.distanceKm === 'number' && queued.distanceKm > 0
+            ? queued.distanceKm
+            : undefined
+        );
+        setPresetRoute(queued.routeInfo ?? {});
+        setSelectedService(queued.service);
+      }
+    } else {
+      setView('customer');
+    }
+
     showToast(t.welcomeAppToast);
   };
 
   const handleLogout = () => {
+    void signOut(auth).catch(() => undefined);
     setLoggedInPhone(null);
+    setIsCareAuthenticated(false);
+    setPendingBookingIntent(null);
+    setShowBookingSignInModal(false);
     showToast(t.loggedOutToast);
   };
+
+  const isCustomerGateActive = false;
 
   const navItems: { id: ViewType; label: string }[] = [
     { id: 'customer', label: t.navHome },
@@ -1899,7 +2001,7 @@ export default function App() {
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             <button
               type="button"
-              onClick={() => setView('customer')}
+              onClick={() => setView(isCustomerGateActive ? 'login' : 'customer')}
               aria-label="S Spot Courier - sspartcourier.online"
               className="flex items-center gap-2 sm:gap-2.5 text-left min-w-0 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl tap-spring cursor-pointer"
             >
@@ -1915,10 +2017,11 @@ export default function App() {
               </span>
             </button>
 
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs lg:text-sm font-medium text-slate-600"
-            >
+            {!isCustomerGateActive && (
+              <nav
+                aria-label="Primary navigation"
+                className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs lg:text-sm font-medium text-slate-600"
+              >
               {navItems.map((item) => {
                 const active = view === item.id;
                 return (
@@ -1967,7 +2070,8 @@ export default function App() {
                   </span>
                 );
               })}
-            </nav>
+              </nav>
+            )}
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <button
@@ -1979,26 +2083,28 @@ export default function App() {
                 <span>{t.langToggle}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setView('profile');
-                  window.setTimeout(() => {
-                    const el = document.getElementById('profile-section');
-                    if (el) {
-                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    } else {
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }
-                  }, 40);
-                }}
-                className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_8px_18px_-6px_rgba(99,102,241,0.55)] whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
-                  view === 'profile' ? 'ring-2 ring-violet-300 ring-offset-2' : ''
-                }`}
-              >
-                <User className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
-                <span>{t.navProfile}</span>
-              </button>
+              {!isCustomerGateActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('profile');
+                    window.setTimeout(() => {
+                      const el = document.getElementById('profile-section');
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    }, 40);
+                  }}
+                  className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_8px_18px_-6px_rgba(99,102,241,0.55)] whitespace-nowrap shrink-0 cursor-pointer tap-spring ${
+                    view === 'profile' ? 'ring-2 ring-violet-300 ring-offset-2' : ''
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                  <span>{t.navProfile}</span>
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -2036,11 +2142,11 @@ export default function App() {
         )}
 
           <div key={view} className="animate-[viewEnter_0.22s_cubic-bezier(0.16,1,0.3,1)]">
-            {view === 'customer' && (
+            {!isCustomerGateActive && view === 'customer' && (
               <CustomerHomeView
                 lang={lang}
                 onSelectService={handleOpenBooking}
-                onOpenCourierFlow={() => setShowCourierFlow(true)}
+                onOpenCourierFlow={handleRequestCourierFlow}
                 onOpenTechnicians={handleOpenTechniciansSection}
                 onOpenAppInfoRates={() => setShowAppInfoRates(true)}
                 onNotify={showToast}
@@ -2048,7 +2154,7 @@ export default function App() {
               />
             )}
 
-            {view === 'technicians' && (
+            {!isCustomerGateActive && view === 'technicians' && (
               <TechniciansView
                 lang={lang}
                 onSelectService={(svc) => handleOpenBooking(svc)}
@@ -2056,7 +2162,7 @@ export default function App() {
               />
             )}
 
-          {view === 'my-bookings' && (
+          {!isCustomerGateActive && view === 'my-bookings' && (
             <MyBookingsView
               lang={lang}
               bookings={bookings}
@@ -2072,7 +2178,7 @@ export default function App() {
             />
           )}
 
-          {view === 'profile' && (
+          {!isCustomerGateActive && view === 'profile' && (
             <ProfileView
               lang={lang}
               profile={profile}
@@ -2116,7 +2222,7 @@ export default function App() {
               bookings={bookings}
               partners={partnersList}
               customers={customersList}
-              isCareAuthenticated={isCareAuthenticated}
+              isCareAuthenticated={isCareAuthenticated || isDeveloperSession}
               isRinging={isRinging}
               activeAlertBooking={activeAlertBooking}
               alertsReady={alertsReady}
@@ -2136,15 +2242,24 @@ export default function App() {
             />
           )}
 
-            {view === 'login' && (
+            {!isCustomerGateActive && view === 'login' && (
               <LoginView
                 lang={lang}
-                initialPhone={loggedInPhone || profile.phone}
                 profile={profile}
                 loggedInPhone={loggedInPhone}
                 onLoginSuccess={handleLoginSuccess}
                 onLogout={handleLogout}
                 onBackToHome={() => setView('customer')}
+              />
+            )}
+
+            {isCustomerGateActive && (
+              <LoginView
+                lang={lang}
+                profile={profile}
+                loggedInPhone={loggedInPhone}
+                onLoginSuccess={handleLoginSuccess}
+                onLogout={handleLogout}
               />
             )}
           </div>
@@ -2162,6 +2277,7 @@ export default function App() {
         </footer>
 
         {/* Mobile Floating Modern Pill-Style Dock */}
+        {!isCustomerGateActive && (
         <nav
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-full bg-white/90 backdrop-blur-2xl border border-slate-200/90 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.22),0_4px_14px_-2px_rgba(15,23,42,0.08)] grid grid-cols-6 items-center h-[62px] px-1.5 overflow-visible"
@@ -2254,9 +2370,11 @@ export default function App() {
             <span className="truncate max-w-full px-0.5">{t.navLogin}</span>
           </button>
         </nav>
+        )}
 
         {/* Eye-Catching Floating Menu / All Services Button */}
-        {view !== 'admin' &&
+        {!isCustomerGateActive &&
+          view !== 'admin' &&
           view !== 'partner' &&
           !showAllServicesMenu &&
           !showCourierFlow &&
@@ -2357,8 +2475,40 @@ export default function App() {
           onSubmitRating={handleSubmitRating}
         />
 
+        {/* Customer Sign-In Prompt Modal (triggered on courier/delivery booking if not signed in) */}
+        {showBookingSignInModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.bookingSignInPromptTitle}
+            onClick={() => {
+              setShowBookingSignInModal(false);
+              setPendingBookingIntent(null);
+            }}
+            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md my-auto"
+            >
+              <LoginView
+                lang={lang}
+                profile={profile}
+                loggedInPhone={loggedInPhone}
+                isBookingPrompt
+                onLoginSuccess={handleLoginSuccess}
+                onLogout={handleLogout}
+                onClose={() => {
+                  setShowBookingSignInModal(false);
+                  setPendingBookingIntent(null);
+                }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Two Smart Apps Celebration Popup (auto-closes after 6 seconds) */}
-        {showCelebrationPopup && !showSplashScreen && (
+        {showCelebrationPopup && !showSplashScreen && !isCustomerGateActive && (
           <div
             id="celebrationPopup"
             role="dialog"

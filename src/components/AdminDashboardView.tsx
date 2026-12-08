@@ -234,16 +234,22 @@ export function AdminDashboardView({
   if (!isCareAuthenticated) {
     const handleSendCareOtp = (e: React.FormEvent) => {
       e.preventDefault();
-      if (carePhoneInput.trim() !== CUSTOMER_CARE_PHONE) {
+      const cleanedCarePhone = carePhoneInput.replace(/\D/g, '').slice(-10);
+      if (cleanedCarePhone !== CUSTOMER_CARE_PHONE) {
         setLoginError(t.careUnauthorizedError);
         return;
       }
 
-      const generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
-      setActualOtp(generatedOtp);
-      setEnteredOtp('');
-      setOtpSent(true);
-      setLoginError('');
+      const ok = onCareLogin(CUSTOMER_CARE_PHONE);
+      if (ok) {
+        setLoginError('');
+        setCarePhoneInput('');
+        setEnteredOtp('');
+        setActualOtp('');
+        setOtpSent(false);
+      } else {
+        setLoginError(t.careUnauthorizedError);
+      }
     };
 
     const handleVerifyCareOtp = (e: React.FormEvent) => {

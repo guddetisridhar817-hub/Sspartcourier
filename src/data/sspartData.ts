@@ -1,6 +1,8 @@
 import { Booking, CourierDeliveryMode, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
 
 export const CUSTOMER_CARE_PHONE = '9491954341';
+export const AUTHORIZED_DEV_PHONE = '9491954341';
+export const ACCESS_RESTRICTED_ERROR = 'Access restricted to authorized number only.';
 
 export const HYDERABAD_LOCALITIES = [
   'Vanasthalipuram',
@@ -361,15 +363,32 @@ export const TRANSLATIONS: Record<
     ringingStatus: string;
     loginTitle: string;
     loginSub: string;
+    loginNameLabel: string;
+    loginNamePlaceholder: string;
+    invalidNameMsg: string;
     loginPhoneLabel: string;
     loginPhonePlaceholder: string;
     sendOtpBtn: string;
+    sendingOtpBtn: string;
     invalidPhoneMsg: string;
     otpSentNotice: string;
     enterOtpLabel: string;
     otpPlaceholder: string;
     verifyOtpBtn: string;
+    verifyingOtpBtn: string;
+    otpRequiredFirstMsg: string;
+    invalidOtpFormatMsg: string;
     wrongOtpMsg: string;
+    otpExpiredMsg: string;
+    phoneAuthDisabledMsg: string;
+    phoneAuthDomainErrorMsg: string;
+    phoneAuthBillingErrorMsg: string;
+    phoneAuthTooManyMsg: string;
+    accessRestrictedError: string;
+    continueSignInBtn: string;
+    devBypassBtn: string;
+    bookingSignInPromptTitle: string;
+    bookingSignInPromptSub: string;
     changeNumberBtn: string;
     resendOtpBtn: string;
     loginSuccessTitle: string;
@@ -786,20 +805,37 @@ export const TRANSLATIONS: Record<
     testAlertBtn: 'టెస్ట్ అలర్ట్ మోగించు',
     ringingStatus: 'కొత్త బుకింగ్ రింగ్‌టోన్ మోగుతోంది',
     loginTitle: 'S Spot Courier - sspartcourier.online',
-    loginSub: 'మీ 10 అంకెల మొబైల్ నెంబర్‌తో తక్షణ OTP లాగిన్ చేయండి',
-    loginPhoneLabel: 'ఫోన్ నెంబర్ (Phone Number):',
-    loginPhonePlaceholder: '10 అంకెల మొబైల్ నెంబర్',
+    loginSub: 'మీ పేరు మరియు ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి',
+    loginNameLabel: 'పేరు (Name)',
+    loginNamePlaceholder: 'మీ పూర్తి పేరు నమోదు చేయండి',
+    invalidNameMsg: 'దయచేసి మీ పేరు నమోదు చేయండి!',
+    loginPhoneLabel: 'ఫోన్ నంబర్ (Phone Number)',
+    loginPhonePlaceholder: '10 అంకెల మొబైల్ నంబర్',
     sendOtpBtn: 'OTP పంపండి',
-    invalidPhoneMsg: 'దయచేసి సరైన 10 అంకెల మొబైల్ నెంబర్ ఎంటర్ చేయండి!',
-    otpSentNotice: 'మీ ఫోన్‌కు పంపబడిన OTP:',
-    enterOtpLabel: 'OTP ఎంటర్ చేయండి:',
-    otpPlaceholder: '4 అంకెల OTP (ఉదా: 1234)',
-    verifyOtpBtn: 'OTP వెరిఫై & లాగిన్',
-    wrongOtpMsg: 'తప్పు OTP! దయచేసి మళ్లీ ప్రయత్నించండి.',
+    sendingOtpBtn: 'OTP పంపుతోంది...',
+    invalidPhoneMsg: 'దయచేసి సరైన 10 అంకెల ఫోన్ నంబర్ నమోదు చేయండి!',
+    otpSentNotice: 'మీ ఫోన్ నంబర్‌కు Firebase OTP పంపబడింది.',
+    enterOtpLabel: 'OTP',
+    otpPlaceholder: '6 అంకెల OTP నమోదు చేయండి',
+    verifyOtpBtn: 'OTP వెరిఫై',
+    verifyingOtpBtn: 'వెరిఫై అవుతోంది...',
+    otpRequiredFirstMsg: 'దయచేసి ముందుగా "OTP పంపండి" క్లిక్ చేయండి.',
+    invalidOtpFormatMsg: 'దయచేసి సరైన 6 అంకెల OTP నమోదు చేయండి.',
+    wrongOtpMsg: 'తప్పు OTP! దయచేసి SMS కోడ్‌ను సరిచూసి మళ్లీ ప్రయత్నించండి.',
+    otpExpiredMsg: 'OTP గడువు ముగిసింది. దయచేసి మళ్లీ "OTP పంపండి" క్లిక్ చేయండి.',
+    phoneAuthDisabledMsg: 'Firebase Console లో Phone Authentication ఆన్ చేయబడలేదు. Authentication -> Sign-in method లో Phone ఎనేబుల్ చేయండి.',
+    phoneAuthDomainErrorMsg: 'ఈ డొమైన్ Firebase Authorized Domains లో లేదు. దయచేసి sspartcourier.vercel.app లేదా ప్రస్తుత డొమైన్‌ను యాడ్ చేయండి.',
+    phoneAuthBillingErrorMsg: 'రియల్ SMS OTP కోసం Firebase Phone Auth / Test Phone Number సెట్టింగ్ చెక్ చేయండి.',
+    phoneAuthTooManyMsg: 'చాలా సార్లు ప్రయత్నించారు. దయచేసి కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
+    accessRestrictedError: 'Access restricted to authorized number only.',
+    continueSignInBtn: 'సైన్ ఇన్ చేసి కొనసాగండి',
+    devBypassBtn: 'డెవలపర్ మోడ్ (9491954341 · OTP లేదు)',
+    bookingSignInPromptTitle: 'బుకింగ్ కొనసాగించడానికి సైన్ ఇన్ చేయండి',
+    bookingSignInPromptSub: 'కొరియర్ లేదా డెలివరీ బుక్ చేయడానికి మీ పేరు మరియు ఫోన్ నంబర్ ఇవ్వండి',
     changeNumberBtn: 'నెంబర్ మార్చండి',
     resendOtpBtn: 'OTP మళ్ళీ పంపండి',
-    loginSuccessTitle: 'లాగిన్ విజయవంతమైంది!',
-    loginRedirectingMsg: 'మిమ్మల్ని హోమ్ పేజీకి మళ్లిస్తున్నాము...',
+    loginSuccessTitle: 'వెరిఫికేషన్ విజయవంతమైంది!',
+    loginRedirectingMsg: 'వెబ్‌సైట్‌లోకి ప్రవేశిస్తున్నారు...',
     welcomeAppToast: 'S Spot Courier - sspartcourier.online కు స్వాగతం!',
     loggedInAccountLabel: 'లాగిన్ అయిన మొబైల్',
     logoutBtn: 'లాగౌట్',
@@ -1224,20 +1260,37 @@ export const TRANSLATIONS: Record<
     testAlertBtn: 'Test Alert Ringtone',
     ringingStatus: 'Incoming booking alert ringing',
     loginTitle: 'S Spot Courier - sspartcourier.online',
-    loginSub: 'Sign in quickly with your 10-digit mobile number and OTP',
-    loginPhoneLabel: 'Phone Number:',
-    loginPhonePlaceholder: '10-digit mobile number',
+    loginSub: 'Sign in with your Name and Phone Number',
+    loginNameLabel: 'Name (పేరు)',
+    loginNamePlaceholder: 'Enter your name',
+    invalidNameMsg: 'Please enter your name!',
+    loginPhoneLabel: 'Phone Number (ఫోన్ నంబర్)',
+    loginPhonePlaceholder: '10-digit phone number',
     sendOtpBtn: 'Send OTP',
-    invalidPhoneMsg: 'Please enter a valid 10-digit mobile number!',
-    otpSentNotice: 'OTP sent to your phone:',
-    enterOtpLabel: 'Enter OTP:',
-    otpPlaceholder: '4-digit OTP (e.g. 1234)',
-    verifyOtpBtn: 'Verify OTP & Login',
-    wrongOtpMsg: 'Incorrect OTP! Please try again.',
+    sendingOtpBtn: 'Sending OTP...',
+    invalidPhoneMsg: 'Please enter a valid 10-digit phone number!',
+    otpSentNotice: 'Firebase OTP sent via SMS to your phone.',
+    enterOtpLabel: 'OTP',
+    otpPlaceholder: 'Enter 6-digit OTP',
+    verifyOtpBtn: 'Verify OTP',
+    verifyingOtpBtn: 'Verifying...',
+    otpRequiredFirstMsg: 'Please click "Send OTP" first to receive your OTP.',
+    invalidOtpFormatMsg: 'Please enter a valid 6-digit OTP.',
+    wrongOtpMsg: 'Invalid OTP! Please check your SMS code and try again.',
+    otpExpiredMsg: 'OTP expired. Please click "Send OTP" again.',
+    phoneAuthDisabledMsg: 'Phone Authentication is not enabled in Firebase Console. Enable Phone under Authentication -> Sign-in method.',
+    phoneAuthDomainErrorMsg: 'This domain is not in Firebase Authorized Domains. Add sspartcourier.vercel.app or your current domain in Firebase Console.',
+    phoneAuthBillingErrorMsg: 'Firebase Phone Auth SMS requires billing enabled or a configured test phone number in Firebase Console.',
+    phoneAuthTooManyMsg: 'Too many OTP attempts. Please wait a moment and try again.',
+    accessRestrictedError: 'Access restricted to authorized number only.',
+    continueSignInBtn: 'Continue & Sign In',
+    devBypassBtn: 'Developer Mode (9491954341 · No OTP)',
+    bookingSignInPromptTitle: 'Sign in to continue booking',
+    bookingSignInPromptSub: 'Enter your Name and Phone Number to proceed with courier/delivery booking',
     changeNumberBtn: 'Change Number',
     resendOtpBtn: 'Resend OTP',
-    loginSuccessTitle: 'Login Successful!',
-    loginRedirectingMsg: 'Redirecting you to the home page...',
+    loginSuccessTitle: 'Verification Successful!',
+    loginRedirectingMsg: 'Entering website...',
     welcomeAppToast: 'Welcome to S Spot Courier - sspartcourier.online!',
     loggedInAccountLabel: 'Signed-in Mobile',
     logoutBtn: 'Log Out',

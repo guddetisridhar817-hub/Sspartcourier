@@ -561,7 +561,7 @@ export function AllServicesMenuModal({
                   </div>
                 </div>
                 <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 border border-white/25 text-xs font-bold text-white whitespace-nowrap shrink-0">
-                  ₹30 (≤3 km) · Instant
+                  ₹30 up to 3 km + ₹8/extra km
                 </span>
               </div>
 
