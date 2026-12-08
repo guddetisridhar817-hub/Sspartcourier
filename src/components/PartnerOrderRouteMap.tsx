@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { MapPin, Navigation } from 'lucide-react';
 import { Language } from '../types';
+import { buildGoogleMapsDirectionsUrl } from '../utils/geo';
 
 interface Coord {
   lat: number;
@@ -181,6 +182,10 @@ export function PartnerOrderRouteMap({
     }
   }, [pickupCoord, dropCoord, pickupLabel, dropLabel, riderCoord, lang]);
 
+  const googleMapsNavUrl = riderCoord
+    ? buildGoogleMapsDirectionsUrl(riderCoord, dropCoord, [pickupCoord])
+    : buildGoogleMapsDirectionsUrl(pickupCoord, dropCoord);
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -212,6 +217,17 @@ export function PartnerOrderRouteMap({
 
       <div className="w-full h-48 sm:h-52 bg-slate-100 relative isolate z-0">
         <div ref={containerRef} className="w-full h-full" />
+        <div className="pointer-events-none absolute bottom-5 right-2.5 z-[450]">
+          <a
+            href={googleMapsNavUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pointer-events-auto min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_8px_20px_-4px_rgba(29,111,184,0.7)] ring-2 ring-white/90 transition-all cursor-pointer tap-spring whitespace-nowrap"
+          >
+            <span aria-hidden="true">🧭</span>
+            <span>Navigate in Google Maps</span>
+          </a>
+        </div>
       </div>
     </div>
   );

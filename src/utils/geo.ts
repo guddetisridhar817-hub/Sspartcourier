@@ -86,22 +86,21 @@ export function buildGoogleMapsDirectionsUrl(
   waypoints?: Array<{ lat: number; lng: number } | string>
 ): string {
   const formatLoc = (loc: { lat: number; lng: number } | string): string => {
-    if (typeof loc === 'string') return loc;
+    if (typeof loc === 'string') return encodeURIComponent(loc);
     return `${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`;
   };
 
-  const params = new URLSearchParams({
-    api: '1',
-    destination: formatLoc(destination),
-    travelmode: 'driving',
-  });
+  const parts: string[] = ['api=1'];
   if (origin) {
-    params.set('origin', formatLoc(origin));
+    parts.push(`origin=${formatLoc(origin)}`);
   }
+  parts.push(`destination=${formatLoc(destination)}`);
   if (waypoints && waypoints.length > 0) {
-    params.set('waypoints', waypoints.map(formatLoc).join('|'));
+    parts.push(`waypoints=${waypoints.map(formatLoc).join('%7C')}`);
   }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+  parts.push('travelmode=driving');
+
+  return `https://www.google.com/maps/dir/?${parts.join('&')}`;
 }
 
 export function buildGoogleMapsPinUrl(lat: number, lng: number): string {

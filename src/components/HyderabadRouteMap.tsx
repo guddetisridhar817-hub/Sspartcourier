@@ -15,7 +15,10 @@ import {
   HYDERABAD_LOCALITY_COORDS,
   TRANSLATIONS,
 } from '../data/sspartData';
-import { calculateDistanceKm } from '../utils/geo';
+import {
+  buildGoogleMapsDirectionsUrl,
+  calculateDistanceKm,
+} from '../utils/geo';
 
 export interface LatLngLiteral {
   lat: number;
@@ -729,6 +732,11 @@ export function HyderabadRouteMap({
   const pickupCoord =
     directionMode === 'sending' ? liveCoord : counterpartCoord;
   const dropCoord = directionMode === 'sending' ? counterpartCoord : liveCoord;
+
+  const googleMapsNavUrl =
+    pickupCoord && dropCoord
+      ? buildGoogleMapsDirectionsUrl(pickupCoord, dropCoord)
+      : buildGoogleMapsDirectionsUrl(null, dropCoord || pickupCoord || liveCoord);
 
   // Fallback road estimate whenever both coordinates are set
   const fallbackDistanceKm =
@@ -2258,11 +2266,24 @@ export function HyderabadRouteMap({
           </button>
         </div>
 
-        <div
-          id="live-osm-map"
-          ref={mapContainerRef}
-          className="w-full h-[300px] sm:h-[380px] lg:flex-1 lg:min-h-[440px] bg-slate-100"
-        />
+        <div className="relative w-full h-[300px] sm:h-[380px] lg:flex-1 lg:min-h-[440px] bg-slate-100">
+          <div
+            id="live-osm-map"
+            ref={mapContainerRef}
+            className="w-full h-full"
+          />
+          <div className="pointer-events-none absolute bottom-6 right-3 z-[450]">
+            <a
+              href={googleMapsNavUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pointer-events-auto min-h-[42px] px-4 py-2 rounded-2xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-[0_10px_26px_-6px_rgba(29,111,184,0.75)] ring-2 ring-white/90 transition-all cursor-pointer tap-spring whitespace-nowrap"
+            >
+              <span aria-hidden="true">🧭</span>
+              <span>Navigate in Google Maps</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );
