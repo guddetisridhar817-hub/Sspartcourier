@@ -1,8 +1,3 @@
-const RINGTONE_URL =
-  'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
-
-let audioEl: HTMLAudioElement | null = null;
-let fallbackInterval: number | null = null;
 let audioCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -19,46 +14,6 @@ function getAudioContext(): AudioContext | null {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
-}
-
-function playSynthChime() {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime;
-  const freqs = [880, 1174.66]; // Clear A5 -> D6 chime
-  freqs.forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + i * 0.16);
-    gain.gain.setValueAtTime(0.001, now + i * 0.16);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.28);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now + i * 0.16);
-    osc.stop(now + i * 0.16 + 0.3);
-  });
-}
-
-function startSynthLoop() {
-  if (fallbackInterval !== null) return;
-  playSynthChime();
-  fallbackInterval = window.setInterval(() => {
-    playSynthChime();
-  }, 1600);
-}
-
-export function stopBookingAlert(): void {
-  if (audioEl) {
-    audioEl.pause();
-    audioEl.currentTime = 0;
-  }
-  if (fallbackInterval !== null) {
-    window.clearInterval(fallbackInterval);
-    fallbackInterval = null;
-  }
 }
 
 export async function unlockAlertAudioAndNotifications(): Promise<
@@ -92,28 +47,6 @@ export function triggerBrowserNotification(title: string, body: string): void {
       })
       .catch(() => {});
   }
-}
-
-export function playBookingAlert(title: string, body: string): void {
-  stopBookingAlert();
-
-  if (typeof window !== 'undefined') {
-    try {
-      if (!audioEl) {
-        audioEl = new Audio(RINGTONE_URL);
-        audioEl.preload = 'auto';
-      }
-      audioEl.loop = true;
-      audioEl.play().catch(() => {
-        // Fallback to synthesized ringtone loop if external audio fails or is blocked
-        startSynthLoop();
-      });
-    } catch {
-      startSynthLoop();
-    }
-  }
-
-  triggerBrowserNotification(title, body);
 }
 
 export function playPartnerDutyRingtone(mode: 'login' | 'logout'): void {
@@ -232,4 +165,10 @@ export function stopRiderDispatchRingtone(): void {
     }
   }
 }
+
+export function playPartnerTestRingtone(): void {
+  getAudioContext();
+  playUrgentDispatchBurst();
+}
+
 

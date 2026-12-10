@@ -1,8 +1,6 @@
-import { Booking, CourierDeliveryMode, Language, SavedAddress, ServiceItem, UserProfile } from '../types';
+import type { Language } from '../types';
 
 export const CUSTOMER_CARE_PHONE = '9491954341';
-export const AUTHORIZED_DEV_PHONE = '9491954341';
-export const ACCESS_RESTRICTED_ERROR = 'Access restricted to authorized number only.';
 
 export const HYDERABAD_LOCALITIES = [
   'Vanasthalipuram',
@@ -21,7 +19,10 @@ export const HYDERABAD_LOCALITIES = [
 
 export const HYDERABAD_CENTER = { lat: 17.385, lng: 78.4867 };
 
-export const HYDERABAD_LOCALITY_COORDS: Record<string, { lat: number; lng: number }> = {
+export const HYDERABAD_LOCALITY_COORDS: Record<
+  string,
+  { lat: number; lng: number }
+> = {
   Vanasthalipuram: { lat: 17.3292, lng: 78.5567 },
   'LB Nagar': { lat: 17.3457, lng: 78.5522 },
   Ameerpet: { lat: 17.4375, lng: 78.4482 },
@@ -36,1541 +37,460 @@ export const HYDERABAD_LOCALITY_COORDS: Record<string, { lat: number; lng: numbe
   Miyapur: { lat: 17.4968, lng: 78.3614 },
 };
 
-export const TIME_SLOTS = [
-  { id: 'now', te: 'వెంటనే (60 నిమిషాల్లో)', en: 'Express (Within 60 mins)' },
-  { id: 'morning', te: 'ఉదయం (9:00 AM – 12:00 PM)', en: 'Morning (9:00 AM – 12:00 PM)' },
-  { id: 'afternoon', te: 'మధ్యాహ్నం (12:00 PM – 4:00 PM)', en: 'Afternoon (12:00 PM – 4:00 PM)' },
-  { id: 'evening', te: 'సాయంత్రం (4:00 PM – 8:00 PM)', en: 'Evening (4:00 PM – 8:00 PM)' },
-];
-
-export const SERVICES_LIST: ServiceItem[] = [
-  {
-    id: 'courier',
-    te: 'కొరియర్ & పార్సల్ డెలివరీ',
-    en: 'Courier & Parcel Delivery',
-    descTe: 'హైదరాబాద్ అంతటా సేమ్-డే పికప్ & డోర్-టు-డోర్ డెలివరీ',
-    descEn: 'Same-day point-to-point pickup & drop across Hyderabad',
-    etaTe: '30 నిమిషాల్లో పికప్',
-    etaEn: 'Pickup in 30 mins',
-    type: 'courier',
-  },
-  {
-    id: 'elec',
-    te: 'ఎలక్ట్రీషియన్',
-    en: 'Electrician',
-    descTe: 'స్విచ్ బోర్డులు, ఫ్యాన్, వైరింగ్ & ఎంసీబీ రిపేర్లు',
-    descEn: 'Switchboards, ceiling fans, wiring & MCB repairs',
-    etaTe: '45–60 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 45–60 mins',
-    type: 'service',
-  },
-  {
-    id: 'plumb',
-    te: 'ప్లంబర్',
-    en: 'Plumber',
-    descTe: 'ట్యాప్ లీకేజ్, పైప్ ఫిట్టింగ్, బాత్రూమ్ & సింక్ పనులు',
-    descEn: 'Tap leaks, pipe fittings, bathroom & sink repairs',
-    etaTe: '45–60 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 45–60 mins',
-    type: 'service',
-  },
-  {
-    id: 'ac',
-    te: 'ఏసీ రిపేర్ & సర్వీస్',
-    en: 'AC Repair & Service',
-    descTe: 'స్ప్లిట్/విండో ఏసీ జెట్ సర్వీస్, గ్యాస్ చెక్ & ఇన్‌స్టాలేషన్',
-    descEn: 'Split/Window AC foam jet service, gas check & installation',
-    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
-    etaEn: 'Same-day technician visit',
-    type: 'service',
-  },
-  {
-    id: 'carp',
-    te: 'కార్పెంటర్',
-    en: 'Carpenter',
-    descTe: 'తలుపు తాళాలు, కీలు, ఫర్నిచర్ & కబోర్డ్ రిపేర్లు',
-    descEn: 'Door locks, hinges, furniture assembly & cupboard repairs',
-    etaTe: 'అదే రోజు విజిట్',
-    etaEn: 'Same-day visit',
-    type: 'service',
-  },
-  {
-    id: 'wash',
-    te: 'వాషింగ్ మెషీన్ రిపేర్',
-    en: 'Washing Machine Repair',
-    descTe: 'టాప్ లోడ్ & ఫ్రంట్ లోడ్ డ్రమ్, డ్రైన్ & మోటార్ సర్వీస్',
-    descEn: 'Top-load & front-load drum, drain & motor diagnostics',
-    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
-    etaEn: 'Same-day technician visit',
-    type: 'service',
-  },
-  {
-    id: 'physio',
-    te: 'ఫిజియోథెరపీ డాక్టర్ (Physiotherapy Doctor)',
-    en: 'Physiotherapy Doctor',
-    descTe: 'ఇంటి వద్దకే వచ్చి ఫిజియోథెరపీ చికిత్స అందించే నిపుణులు',
-    descEn: 'Home-visit physiotherapy specialists for pain relief and rehabilitation',
-    etaTe: 'అదే రోజు హోమ్ విజిట్',
-    etaEn: 'Same-day home visit',
-    type: 'service',
-  },
-  {
-    id: 'beauty',
-    te: 'బ్యూటిషన్ & హెయిర్ సెలూన్ బాయ్ (Beauty & Salon)',
-    en: 'Beauty & Salon Services',
-    descTe: 'ఇంటి వద్దే బ్యూటీ మరియు హెయిర్ కేర్ సర్వీసులు',
-    descEn: 'Doorstep beauty, grooming, and hair salon services',
-    etaTe: '60 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 60 mins',
-    type: 'service',
-  },
-  {
-    id: 'dryclean',
-    te: 'డ్రై క్లీనింగ్ టెక్నీషియన్ (Dry Cleaning Service)',
-    en: 'Dry Cleaning Service',
-    descTe: 'బట్టల డ్రై క్లీనింగ్ పికప్ మరియు డెలివరీ',
-    descEn: 'Garment dry cleaning pickup and doorstep delivery',
-    etaTe: '30 నిమిషాల్లో పికప్',
-    etaEn: 'Pickup in 30 mins',
-    type: 'service',
-  },
-  {
-    id: 'tuition',
-    te: 'ట్యూషన్ టీచర్ (Home Tuition Teacher)',
-    en: 'Home Tuition Teacher',
-    descTe: 'విద్యార్థుల కోసం గృహ ఆధారిత ట్యూషన్ సేవలు',
-    descEn: 'Personalized home-based tuition teachers for school students',
-    etaTe: 'అదే రోజు డెమో విజిట్',
-    etaEn: 'Same-day demo visit',
-    type: 'service',
-  },
-  {
-    id: 'carwash',
-    te: 'కార్ వాషింగ్ బాయ్ (Car Washing Service)',
-    en: 'Car Washing Service',
-    descTe: 'ఇంటి వద్దే కార్ వాషింగ్ మరియు క్లీనింగ్',
-    descEn: 'Doorstep car washing, foam wash, and interior cleaning',
-    etaTe: '45–60 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 45–60 mins',
-    type: 'service',
-  },
-  {
-    id: 'earthmoving',
-    te: 'ఎర్త్ మూవింగ్ టెక్నీషియన్ (Earth Moving Machinery)',
-    en: 'Earth Moving Machinery',
-    descTe: 'జెసిబి మరియు ఇతర ఎర్త్ మూవింగ్ వెహికల్స్ సేవలు',
-    descEn: 'JCB and heavy earth-moving machinery operators and site support',
-    etaTe: 'అదే రోజు సైట్ విజిట్',
-    etaEn: 'Same-day site dispatch',
-    type: 'service',
-  },
-  {
-    id: 'welding',
-    te: 'వెల్డింగ్ మాన్ (Welding Technician)',
-    en: 'Welding Technician',
-    descTe: 'ఇంటి వద్దే వెల్డింగ్ మరియు ఫ్యాబ్రికేషన్ పనులు',
-    descEn: 'On-site gate, grill welding, and custom fabrication repairs',
-    etaTe: '60 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 60 mins',
-    type: 'service',
-  },
-  {
-    id: 'carmech',
-    te: 'కార్ మెకానిక్ (Car Mechanic)',
-    en: 'Car Mechanic',
-    descTe: 'ఎమర్జెన్సీ కార్ రిపేర్ మరియు ఆన్-సైట్ సర్వీసెస్',
-    descEn: 'Emergency car breakdown repair and on-site diagnostics',
-    etaTe: '30–45 నిమిషాల్లో విజిట్',
-    etaEn: 'Visit in 30–45 mins',
-    type: 'service',
-  },
-  {
-    id: 'cctv',
-    te: 'సీసీ కెమెరా టెక్నీషియన్ (CCTV Camera Technician)',
-    en: 'CCTV Camera Technician',
-    descTe: 'సీసీ కెమెరాల ఇన్‌స్టాలేషన్ మరియు రిపేర్',
-    descEn: 'CCTV camera installation, DVR configuration, and repair',
-    etaTe: 'అదే రోజు టెక్నీషియన్ విజిట్',
-    etaEn: 'Same-day technician visit',
-    type: 'service',
-  },
-  {
-    id: 'driver',
-    te: 'టెంపరరీ / ఆన్-డిమాండ్ డ్రైవర్ (Temporary Driver)',
-    en: 'Temporary Driver',
-    descTe: 'మీ కార్ డ్రైవింగ్ కోసం అనుభవజ్ఞులైన డ్రైవర్లు',
-    descEn: 'Experienced temporary and on-demand drivers for your car',
-    etaTe: '30–45 నిమిషాల్లో రిపోర్ట్',
-    etaEn: 'Arrival in 30–45 mins',
-    type: 'service',
-  },
-];
-
-export const INITIAL_BOOKINGS: Booking[] = [];
-
-export const INITIAL_ADDRESSES: SavedAddress[] = [];
-
-export const INITIAL_PROFILE: UserProfile = {
-  name: '',
-  phone: '',
-  email: '',
-  defaultLocality: '',
-};
-
-export function calculateCourierFare(
-  distanceKm: number,
-  _mode: CourierDeliveryMode = 'SpotDelivery'
-): number {
-  if (!Number.isFinite(distanceKm) || distanceKm <= 3) {
-    return 30;
-  }
-  return 30 + Math.ceil(distanceKm - 3) * 8;
+export interface PartnerAppTranslations {
+  appName: string;
+  appShortName: string;
+  appSubtitle: string;
+  headerSubline: string;
+  splashTitle: string;
+  splashSubtitle: string;
+  splashActionBtn: string;
+  splashDashboardBtn: string;
+  langToggle: string;
+  partnerHomeHeroTitle: string;
+  startNavigationBtn: string;
+  liveMapGpsActiveLabel: string;
+  liveMapCenterBtnLabel: string;
+  partnerLoginTab: string;
+  partnerRegisterTab: string;
+  partnerIdOrPhoneLabel: string;
+  partnerIdOrPhonePlaceholder: string;
+  partnerLoginBtn: string;
+  partnerNameLabel: string;
+  partnerNamePlaceholder: string;
+  partnerPhoneLabel: string;
+  partnerPhonePlaceholder: string;
+  partnerAreaLabel: string;
+  partnerAreaPlaceholder: string;
+  partnerBikeLabel: string;
+  partnerBikePlaceholder: string;
+  partnerRegisterBtn: string;
+  partnerPasswordLabel: string;
+  partnerPasswordPlaceholder: string;
+  partnerPasswordMinError: string;
+  partnerInvalidCredentialsError: string;
+  partnerAccountNotFoundError: string;
+  partnerWrongPasswordError: string;
+  partnerLegacyNoPasswordError: string;
+  partnerNetworkConnectionError: string;
+  partnerPermissionDeniedError: string;
+  partnerDuplicatePhoneError: string;
+  partnerLoginSubNote: string;
+  partnerForgotPasswordLink: string;
+  partnerResetTitle: string;
+  partnerResetSubNote: string;
+  partnerNewPasswordLabel: string;
+  partnerConfirmPasswordLabel: string;
+  partnerConfirmPasswordPlaceholder: string;
+  partnerPasswordMismatchError: string;
+  partnerResetSubmitBtn: string;
+  partnerResetSubmittingBtn: string;
+  partnerBackToLoginBtn: string;
+  partnerResetSuccessToast: string;
+  validationError: string;
+  partnerWelcomePrefix: string;
+  partnerDutyOffLogoutBtn: string;
+  partnerGpsLiveBadge: string;
+  partnerGpsSearchingBadge: string;
+  partnerGpsManualFallbackTitle: string;
+  partnerGpsManualSelectLabel: string;
+  partnerApprovedBadge: string;
+  partnerStatusPending: string;
+  partnerStatusRejected: string;
+  partnerPendingApprovalTitle: string;
+  partnerPendingApprovalDesc: string;
+  partnerRejectedTitle: string;
+  partnerRejectedDesc: string;
+  partnerRegistrationPendingToast: string;
+  partnerSendNewIdWhatsappBtn: string;
+  partnerRefreshStatusBtn: string;
+  partnerStatusRefreshedToast: string;
+  careCallLabel: string;
+  partnerAvailableOrdersTitle: string;
+  partnerMyBookingsTitle: string;
+  partnerMyBookingsSub: string;
+  partnerPickupLabel: string;
+  partnerDropLabel: string;
+  partnerItemLabel: string;
+  partnerAcceptBtn: string;
+  partnerAcceptingLabel: string;
+  partnerAcceptedBadge: string;
+  partnerMarkPickedUpBtn: string;
+  partnerPickedUpBadge: string;
+  partnerMarkDeliveredBtn: string;
+  partnerCompletedBadge: string;
+  partnerNoAvailableOrders: string;
+  partnerNoAcceptedOrders: string;
+  partnerAvailableStatLabel: string;
+  partnerActiveStatLabel: string;
+  partnerCompletedStatLabel: string;
+  partnerActiveTabLabel: string;
+  partnerCompletedTabLabel: string;
+  partnerNoCompletedOrders: string;
+  partnerAcceptedToast: string;
+  partnerPickedUpToast: string;
+  partnerCompletedToast: string;
+  partnerKmAwayLabel: string;
+  partnerIncomingModalTitle: string;
+  partnerIncomingModalSub: string;
+  partnerDistanceLabel: string;
+  partnerEarningsLabel: string;
+  partnerAcceptActionBtn: string;
+  partnerDeclineActionBtn: string;
+  partnerOrderAlreadyClaimedToast: string;
+  partnerPickupOtpAskLabel: string;
+  partnerAcceptPermissionErrorToast: string;
+  partnerAcceptNetworkErrorToast: string;
+  partnerAcceptGenericErrorToast: string;
+  partnerSyncWarningToast: string;
+  partnerCustomerDetailsHeading: string;
+  partnerCustomerLabel: string;
+  partnerCallCustomerBtn: string;
+  partnerFullAddressLabel: string;
+  partnerLoadingCustomerDetails: string;
+  enableAlertsBtn: string;
+  alertsEnabledLabel: string;
+  testAlertBtn: string;
+  testAlertToast: string;
+  wakeLockActiveLabel: string;
+  wakeLockKeepAwakeBtn: string;
+  wakeLockUnsupportedLabel: string;
+  partnerLoggedOutToast: string;
+  footerText: string;
+  appInfoRatesBtn: string;
 }
 
-export const TRANSLATIONS: Record<
-  Language,
-  {
-    brand: string;
-    subtitle: string;
-    langToggle: string;
-    navHome: string;
-    navBookings: string;
-    navProfile: string;
-    navPartner: string;
-    navAdmin: string;
-    navLogin: string;
-    cityTag: string;
-    heroTitle: string;
-    heroDesc: string;
-    homeServiceRuleTitle: string;
-    homeServiceRuleDesc: string;
-    courierRuleTitle: string;
-    courierRuleDesc: string;
-    noteBannerPrefix: string;
-    noteBannerBody: string;
-    availableServices: string;
-    filterAll: string;
-    filterServices: string;
-    filterCourier: string;
-    regChargeLabel: string;
-    courierLabel: string;
-    bookNow: string;
-    estimatorTitle: string;
-    estimatorSub: string;
-    distanceLabel: string;
-    estimatedFareLabel: string;
-    fareFormulaNote: string;
-    bookCourierAt: string;
-    bookingsHistory: string;
-    bookingsSub: string;
-    noBookingsTitle: string;
-    noBookingsDesc: string;
-    exploreServices: string;
-    statusAll: string;
-    statusPending: string;
-    statusAccepted: string;
-    statusCompleted: string;
-    statusCancelled: string;
-    cancelBooking: string;
-    rebookService: string;
-    phoneLabel: string;
-    timeSlotLabel: string;
-    regFeeTag: string;
-    courierFareTag: string;
-    profileHeader: string;
-    editProfile: string;
-    saveProfile: string;
-    savedAddresses: string;
-    addAddress: string;
-    addressLabelInput: string;
-    localityInput: string;
-    fullAddressInput: string;
-    saveAddressBtn: string;
-    removeBtn: string;
-    supportHelp: string;
-    supportDesc: string;
-    helplineLabel: string;
-    faq1Q: string;
-    faq1A: string;
-    faq2Q: string;
-    faq2A: string;
-    techAdminMode: string;
-    techAdminDesc: string;
-    adminDashboard: string;
-    adminSub: string;
-    backToCustomer: string;
-    totalLeads: string;
-    pendingLeads: string;
-    acceptedJobs: string;
-    estimatedValue: string;
-    newBookings: string;
-    searchPlaceholder: string;
-    customerLabel: string;
-    addressLabel: string;
-    acceptBtn: string;
-    completeBtn: string;
-    callBtn: string;
-    copyPhone: string;
-    bookingModalTitle: string;
-    pickupLocality: string;
-    dropLocality: string;
-    fullNameLabel: string;
-    mobileNumberLabel: string;
-    serviceAddressLabel: string;
-    quickFillAddress: string;
-    notesLabel: string;
-    notesPlaceholder: string;
-    inspectionNotice: string;
-    confirmBookingBtn: string;
-    cancelBtn: string;
-    validationError: string;
-    bookingSuccessToast: string;
-    statusUpdatedToast: string;
-    phoneCopiedToast: string;
-    profileSavedToast: string;
-    addressSavedToast: string;
-    hyderabadMapTitle: string;
-    hyderabadMapSub: string;
-    useLiveLocation: string;
-    locatingLabel: string;
-    locationDeniedError: string;
-    pinPickupMode: string;
-    pinDropMode: string;
-    pickupPointLabel: string;
-    dropPointLabel: string;
-    liveGpsLabel: string;
-    mapPinLabel: string;
-    tapMapHint: string;
-    routeDistanceLabel: string;
-    routeDurationLabel: string;
-    calculatingRoute: string;
-    routeError: string;
-    mapsUnavailable: string;
-    dropAddressPlaceholder: string;
-    showRouteTrackingBtn: string;
-    gpsCapturedLabel: string;
-    invalidDropAddress: string;
-    searchingAddress: string;
-    liveTrackingActive: string;
-    stopTracking: string;
-    incomingAlertTitle: string;
-    incomingAlertBody: string;
-    stopRingtoneBtn: string;
-    acceptAndSilenceBtn: string;
-    enableAlertsBtn: string;
-    alertsEnabledLabel: string;
-    testAlertBtn: string;
-    ringingStatus: string;
-    loginTitle: string;
-    loginSub: string;
-    loginNameLabel: string;
-    loginNamePlaceholder: string;
-    invalidNameMsg: string;
-    loginPhoneLabel: string;
-    loginPhonePlaceholder: string;
-    sendOtpBtn: string;
-    sendingOtpBtn: string;
-    invalidPhoneMsg: string;
-    otpSentNotice: string;
-    enterOtpLabel: string;
-    otpPlaceholder: string;
-    verifyOtpBtn: string;
-    verifyingOtpBtn: string;
-    otpRequiredFirstMsg: string;
-    invalidOtpFormatMsg: string;
-    wrongOtpMsg: string;
-    otpExpiredMsg: string;
-    phoneAuthDisabledMsg: string;
-    phoneAuthDomainErrorMsg: string;
-    phoneAuthBillingErrorMsg: string;
-    phoneAuthTooManyMsg: string;
-    accessRestrictedError: string;
-    continueSignInBtn: string;
-    devBypassBtn: string;
-    bookingSignInPromptTitle: string;
-    bookingSignInPromptSub: string;
-    changeNumberBtn: string;
-    resendOtpBtn: string;
-    loginSuccessTitle: string;
-    loginRedirectingMsg: string;
-    welcomeAppToast: string;
-    loggedInAccountLabel: string;
-    logoutBtn: string;
-    loggedOutToast: string;
-    notSignedInLabel: string;
-    signInWithOtpBtn: string;
-    sspartServicesTitle: string;
-    deliveryCourierSectionTitle: string;
-    courierBookingCardTitle: string;
-    courierBookingCardDesc: string;
-    deliveryTrackingCardTitle: string;
-    deliveryTrackingCardDesc: string;
-    technicianSectionTitle: string;
-    elecPlumbCardTitle: string;
-    elecPlumbCardDesc: string;
-    otherTechCardTitle: string;
-    otherTechCardDesc: string;
-    serviceSelectedToastSuffix: string;
-    spotDeliveryHubTitle: string;
-    instantBookingKicker: string;
-    serviceTypeLabel: string;
-    spotDeliveryOption: string;
-    standardCourierOption: string;
-    pickupGpsFieldLabel: string;
-    dropAddressFieldLabel: string;
-    spotDropPlaceholder: string;
-    bookAndShowRouteBtn: string;
-    gpsAutoSetLabel: string;
-    sendingTabLabel: string;
-    receivingTabLabel: string;
-    pickupYourLocationValue: string;
-    dropYourLocationValue: string;
-    recipientsAddressPlaceholder: string;
-    sendersAddressPlaceholder: string;
-    continueBtnLabel: string;
-    enterRecipientError: string;
-    enterSenderError: string;
-    gpsActiveSubLabel: string;
-    gpsLiveActiveDisplay: string;
-    fetchingLocationLabel: string;
-    enterPickupOrGpsPlaceholder: string;
-    enterDropOrGpsPlaceholder: string;
-    dropRecipientLabel: string;
-    pickupSenderLabel: string;
-    searchDropOrMapPlaceholder: string;
-    searchSenderOrMapPlaceholder: string;
-    selectOnMapTitle: string;
-    dropPinOnMapBtn: string;
-    loadingAddressLabel: string;
-    typeLocationOrMapPlaceholder: string;
-    gpsUnsupportedError: string;
-    gpsUnavailableError: string;
-    gpsTimeoutError: string;
-    safetyPolicyTitle: string;
-    safetyPolicyKicker: string;
-    restrictedItemsHeading: string;
-    verifiedAtPickupNote: string;
-    restrictedCashTitle: string;
-    restrictedCashDesc: string;
-    restrictedAlcoholTitle: string;
-    restrictedAlcoholDesc: string;
-    restrictedHazardousTitle: string;
-    restrictedHazardousDesc: string;
-    sspartCourierServicesTitle: string;
-    spotDeliveryCardTitle: string;
-    spotDeliveryCardDesc: string;
-    homeTechSectionTitle: string;
-    allTechniciansCardTitle: string;
-    allTechniciansCardDesc: string;
-    careLoginTitle: string;
-    careLoginSub: string;
-    carePinPlaceholder: string;
-    careLoginBtn: string;
-    careLoginInvalid: string;
-    carePanelTitle: string;
-    careOnlineStatus: string;
-    careLogoutBtn: string;
-    careDirectHelpLabel: string;
-    careCallLabel: string;
-    careWaitingEmpty: string;
-    completedLeads: string;
-    careStatusNew: string;
-    careStatusAccepted: string;
-    careStatusCompleted: string;
-    careMarkCompletedBtn: string;
-    heroCareSub: string;
-    heroCareTitle: string;
-    heroCourierBookBtn: string;
-    heroTechnicianBookBtn: string;
-    carePhoneLabel: string;
-    careSendOtpBtn: string;
-    careUnauthorizedError: string;
-    careOtpSentInfo: string;
-    careOtpTestHint: string;
-    careEnterOtpLabel: string;
-    careVerifyLoginBtn: string;
-    careBackToPhoneBtn: string;
-    careLoginSuccessToast: string;
-    savingBookingLabel: string;
-    firestoreLiveSyncedLabel: string;
-    totalDeliveryChargeLabel: string;
-    distanceInputLabel: string;
-    instantBookAtBtn: string;
-    pickupCustomPlaceholder: string;
-    dropCustomPlaceholder: string;
-    whatsappSendBtn: string;
-    courierPerKmChargeLabel: string;
-    courierPerKmSub: string;
-    spotFareRuleSub: string;
-    bookCourierBtnLabel: string;
-    techVisitChargeTitle: string;
-    techVisitChargeSub: string;
-    scanAndPayQrTitle: string;
-    upiIdLabel: string;
-    copyUpiBtn: string;
-    upiCopiedToast: string;
-    pay199NowBtn: string;
-    upiAppsSupported: string;
-    guestCustomerLabel: string;
-    selectPickupPlaceholder: string;
-    distancePlaceholder: string;
-    techTermsTitle: string;
-    techTermsKicker: string;
-    techPlatformRoleTitle: string;
-    techPlatformRoleTe: string;
-    techPlatformRoleEn: string;
-    techCustomerLiabilityTitle: string;
-    techCustomerLiabilityTe: string;
-    techCustomerLiabilityEn: string;
-    ratingCompletedBadge: string;
-    ratingModalTitle: string;
-    ratingSelectPrompt: string;
-    ratingErrorSelectStar: string;
-    ratingCommentPlaceholder: string;
-    ratingSubmitBtn: string;
-    ratingSubmittingBtn: string;
-    ratingSuccessToast: string;
-    rateServiceBtn: string;
-    ratedBadgeLabel: string;
-    ratingSendWhatsappBtn: string;
-    partnerPortalTitle: string;
-    partnerPortalSub: string;
-    partnerLoginTab: string;
-    partnerRegisterTab: string;
-    partnerIdOrPhoneLabel: string;
-    partnerIdOrPhonePlaceholder: string;
-    partnerLoginBtn: string;
-    partnerNameLabel: string;
-    partnerNamePlaceholder: string;
-    partnerPhoneLabel: string;
-    partnerPhonePlaceholder: string;
-    partnerAreaLabel: string;
-    partnerAreaPlaceholder: string;
-    partnerBikeLabel: string;
-    partnerBikePlaceholder: string;
-    partnerRegisterBtn: string;
-    partnerWelcomePrefix: string;
-    partnerAvailableOrdersTitle: string;
-    partnerMyDeliveriesTitle: string;
-    partnerPickupLabel: string;
-    partnerDropLabel: string;
-    partnerItemLabel: string;
-    partnerAcceptBtn: string;
-    partnerAcceptedBadge: string;
-    partnerMarkDeliveredBtn: string;
-    partnerCompletedBadge: string;
-    partnerSendWhatsappConfirmBtn: string;
-    partnerSendNewIdWhatsappBtn: string;
-    partnerNoAvailableOrders: string;
-    partnerNoAcceptedOrders: string;
-    partnerRegisteredToast: string;
-    partnerAcceptedToast: string;
-    partnerCompletedToast: string;
-    partnerNotFoundError: string;
-    partnerAlreadyRegisteredNotice: string;
-    partnerAssignedLabel: string;
-    partnerCardDesc: string;
-    bookingDispatchedNote: string;
-    sendCareAlertWhatsappBtn: string;
-    partnerPendingApprovalTitle: string;
-    partnerPendingApprovalDesc: string;
-    partnerRejectedTitle: string;
-    partnerRejectedDesc: string;
-    partnerApprovedBadge: string;
-    partnerRegistrationPendingToast: string;
-    carePartnerApprovalsTitle: string;
-    carePartnerApprovalsSub: string;
-    carePartnerPendingEmpty: string;
-    careApprovePartnerBtn: string;
-    careRejectPartnerBtn: string;
-    partnerStatusPending: string;
-    partnerStatusApproved: string;
-    partnerStatusRejected: string;
-    partnerStatusUpdatedToast: string;
-    partnerPasswordLabel: string;
-    partnerPasswordPlaceholder: string;
-    partnerPasswordMinError: string;
-    partnerInvalidCredentialsError: string;
-    partnerDuplicatePhoneError: string;
-    partnerLoginSubNote: string;
-    partnerDutyOffLogoutBtn: string;
-    partnerGpsLiveBadge: string;
-    partnerGpsSearchingBadge: string;
-    partnerGpsManualFallbackTitle: string;
-    partnerGpsManualSelectLabel: string;
-    partnerKmAwayLabel: string;
-    partnerIncomingModalTitle: string;
-    partnerIncomingModalSub: string;
-    partnerDistanceLabel: string;
-    partnerEarningsLabel: string;
-    partnerAcceptActionBtn: string;
-    partnerDeclineActionBtn: string;
-    partnerOrderAlreadyClaimedToast: string;
-    partnerOpenMapsNavBtn: string;
-    partnerPickupOtpAskLabel: string;
-    partnerAcceptingLabel: string;
-    partnerAcceptPermissionErrorToast: string;
-    partnerAcceptNetworkErrorToast: string;
-    partnerAcceptGenericErrorToast: string;
-    partnerSyncWarningToast: string;
-    partnerCustomerDetailsHeading: string;
-    partnerSenderReceiverPhoneLabel: string;
-    partnerCallCustomerBtn: string;
-    partnerFullAddressLabel: string;
-    partnerLoadingCustomerDetails: string;
-    gpsAccuracyLockedLabel: string;
-    gpsRefiningLabel: string;
-    careCustomersListTitle: string;
-    careCustomersListSub: string;
-    careRegisteredCustomersBtn: string;
-    careBackHomeBtn: string;
-    careTotalCustomersLabel: string;
-    careSearchCustomersPlaceholder: string;
-    careCustomersEmpty: string;
-    careColCustomerName: string;
-    careColPhone: string;
-    careColLocation: string;
-    careColDateTime: string;
-    careColEmailAddress: string;
-    careColJoinDate: string;
-    careGuestVisitorLabel: string;
-    careNoPhoneLabel: string;
-    careWhatsappBtn: string;
-    emailLabel: string;
-    emailPlaceholder: string;
-    addressInputLabel: string;
-    addressInputPlaceholder: string;
-    trackingModalTitle: string;
-    trackingModalSub: string;
-    trackingRiderOnWayBadge: string;
-    trackingPartnerIdLabel: string;
-    trackingBikeNumberLabel: string;
-    trackingPickupOtpLabel: string;
-    trackingPickupOtpHint: string;
-    trackingCallRiderBtn: string;
-    trackingOpenLiveMapBtn: string;
-    trackingLiveMapTitle: string;
-    trackingDistanceAwayLabel: string;
-    trackingLiveTrackBtn: string;
-    trackingWaitingGpsNote: string;
-    sameDayCardTitle: string;
-    sameDayCardDesc: string;
-    sameDayMinChargeLabel: string;
-    sameDayExtraChargeLabel: string;
-    sameDayExtraRateValue: string;
-    sameDayPaymentSupported: string;
-    sameDayOption: string;
-    sameDayFareRuleSub: string;
-    sameDayRateBreakdownLabel: string;
-    paymentMethodLabel: string;
-    paymentOnlineCardOption: string;
-    paymentCodOption: string;
-  }
-> = {
+export interface AppInfoTranslations {
+  courierRuleTitle: string;
+  courierRuleDesc: string;
+  homeServiceRuleTitle: string;
+  homeServiceRuleDesc: string;
+  noteBannerPrefix: string;
+  noteBannerBody: string;
+}
+
+export const TRANSLATIONS: Record<Language, AppInfoTranslations> = {
   te: {
-    brand: 'S Spot Courier',
-    subtitle: 'sspartcourier.online · కొరియర్ & హోమ్ సర్వీసెస్',
-    langToggle: 'English',
-    navHome: 'హోమ్',
-    navBookings: 'నా బుకింగ్స్',
-    navProfile: 'ప్రొఫైల్',
-    navPartner: 'పార్టనర్ పోర్టల్',
-    navAdmin: 'కేర్ లాగిన్',
-    navLogin: 'లాగిన్',
-    cityTag: 'హైదరాబాద్ · సేమ్-డే కొరియర్ & స్పాట్ డెలివరీ',
-    heroTitle: 'సేమ్-డే కొరియర్ & నమ్మకమైన ఇంటి రిపేర్లు',
-    heroDesc:
-      'హైదరాబాద్ అంతటా వేగవంతమైన కొరియర్, స్పాట్ పార్సల్ డెలివరీ మరియు మీ ఇంటి వద్దే నమ్మకమైన హోమ్ టెక్నీషియన్ సేవలు. ముందే స్పష్టమైన ధరలు.',
+    courierRuleTitle: 'స్పాట్ డెలివరీ & కొరియర్ రేటు',
+    courierRuleDesc:
+      'మొదటి 3 కి.మీ వరకు కనీస ఛార్జీ ₹30, ఆ తర్వాత ప్రతి కిలోమీటరుకు ₹8. లైవ్ రూట్ దూరం ఆధారంగా పారదర్శక ఛార్జీ.',
     homeServiceRuleTitle: 'హోమ్ సర్వీస్ రిజిస్ట్రేషన్',
-    homeServiceRuleDesc: '₹199 మాత్రమే · టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు',
-    courierRuleTitle: 'కొరియర్ & స్పాట్ డెలివరీ రేట్లు',
-    courierRuleDesc: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8 మాత్రమే',
+    homeServiceRuleDesc:
+      'ఎలక్ట్రీషియన్, ప్లంబర్, AC, కార్పెంటర్ & వాషింగ్ మెషిన్ సర్వీసుల విజిట్/ఇన్‌స్పెక్షన్ రిజిస్ట్రేషన్ ఛార్జీ ₹199.',
     noteBannerPrefix: 'గమనిక:',
     noteBannerBody:
-      'కొరియర్, పార్సల్ & ఇన్‌స్టంట్ స్పాట్ డెలివరీ: 3 కి.మీ వరకు కనీస ఛార్జ్ ₹30, ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8. హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్: ₹199.',
-    availableServices: 'S Spot Courier సర్వీసులు',
-    filterAll: 'అన్నీ (16)',
-    filterServices: 'హోమ్ & ప్రొఫెషనల్ సర్వీసులు',
-    filterCourier: 'కొరియర్',
-    regChargeLabel: 'విజిటింగ్ ఛార్జ్: ₹199',
-    courierLabel: '3 కి.మీ ₹30 + ₹8/అదనపు కి.మీ',
-    bookNow: 'బుక్ చేయండి',
-    estimatorTitle: 'తక్షణ కొరియర్ ధర అంచనా',
-    estimatorSub: 'పికప్ నుండి డ్రాప్ దూరాన్ని ఎంచుకుని ధరను ముందే తెలుసుకోండి',
-    distanceLabel: 'అంచనా దూరం',
-    estimatedFareLabel: 'అంచనా కొరియర్ చార్జ్',
-    fareFormulaNote: '3 కి.మీ వరకు కనీస ఛార్జ్ ₹30 + అదనపు కి.మీకు ₹8',
-    bookCourierAt: 'ఈ ధరతో కొరియర్ బుక్ చేయండి',
-    bookingsHistory: 'మీ బుకింగ్స్ హిస్టరీ',
-    bookingsSub: 'మీ హోమ్ సర్వీస్ మరియు కొరియర్ ఆర్డర్ల స్థితిని ఇక్కడ చూడండి',
-    noBookingsTitle: 'ఈ విభాగంలో బుకింగ్స్ లేవు',
-    noBookingsDesc: 'మీకు కావాల్సిన హోమ్ సర్వీస్ లేదా కొరియర్‌ను తక్షణమే బుక్ చేయండి.',
-    exploreServices: 'సర్వీసులు చూడండి',
-    statusAll: 'అన్నీ',
-    statusPending: 'పెండింగ్',
-    statusAccepted: 'యాక్సెప్ట్ అయింది',
-    statusCompleted: 'పూర్తయింది',
-    statusCancelled: 'రద్దు చేయబడింది',
-    cancelBooking: 'రద్దు చేయి',
-    rebookService: 'మళ్ళీ బుక్ చేయి',
-    phoneLabel: 'ఫోన్',
-    timeSlotLabel: 'సమయం',
-    regFeeTag: 'రిజిస్ట్రేషన్ ఫీజు',
-    courierFareTag: 'అంచనా కొరియర్ ఫీజు',
-    profileHeader: 'S Spot Courier కస్టమర్ ప్రొఫైల్',
-    editProfile: 'వివరాలు మార్చు',
-    saveProfile: 'సేవ్ చేయి',
-    savedAddresses: 'సేవ్ చేసిన చిరునామాలు',
-    addAddress: 'కొత్త అడ్రస్ జోడించు',
-    addressLabelInput: 'పేరు (ఉదా: ఇల్లు / ఆఫీస్)',
-    localityInput: 'హైదరాబాద్ ప్రాంతం',
-    fullAddressInput: 'పూర్తి చిరునామా (ఇంటి నం., వీధి, ల్యాండ్‌మార్క్)',
-    saveAddressBtn: 'చిరునామా సేవ్ చేయి',
-    removeBtn: 'తొలగించు',
-    supportHelp: 'కస్టమర్ సపోర్ట్ & హెల్ప్',
-    supportDesc: 'బుకింగ్స్ లేదా ధరలపై సందేహాల కోసం హైదరాబాద్ హెల్ప్‌లైన్',
-    helplineLabel: 'హెల్ప్‌లైన్ (ఉదయం 7 – రాత్రి 10)',
-    faq1Q: '₹199 రిజిస్ట్రేషన్ చార్జ్ ఎందుకు?',
-    faq1A:
-      'టెక్నీషియన్ మీ ఇంటికి వచ్చి సమస్యను పరిశీలించడానికి ఇది విజిట్ ఫీజు. పని ఖర్చును తనిఖీ తర్వాతే చెప్తారు.',
-    faq2Q: 'కొరియర్ డెలివరీ ఎంత సమయంలో పూర్తవుతుంది?',
-    faq2A: 'హైదరాబాద్ నగరంలో పికప్ చేసిన అదే రోజు (2–4 గంటల్లో) డెలివరీ చేయబడుతుంది.',
-    techAdminMode: 'పార్టనర్ / అడ్మిన్ మోడ్',
-    techAdminDesc: 'వచ్చిన కొత్త ఆర్డర్లను యాక్సెప్ట్ చేయడానికి అడ్మిన్ డ్యాష్‌బోర్డ్‌కు వెళ్ళండి',
-    adminDashboard: 'S Spot Courier అడ్మిన్ & డెలివరీ డ్యాష్‌బోర్డ్',
-    adminSub: 'హైదరాబాద్ లైవ్ సర్వీస్ లీడ్స్ & పార్సల్ డెలివరీ నిర్వహణ',
-    backToCustomer: 'కస్టమర్ వ్యూకి వెళ్ళు',
-    totalLeads: 'మొత్తం (Total)',
-    pendingLeads: 'పెండింగ్ (New)',
-    acceptedJobs: 'పనిలో ఉన్నవి (Accepted)',
-    estimatedValue: 'మొత్తం అంచనా విలువ',
-    newBookings: 'అన్ని బుకింగ్‌ల స్టేటస్',
-    searchPlaceholder: 'కస్టమర్ పేరు, ఫోన్ లేదా ప్రాంతం వెతకండి...',
-    customerLabel: 'కస్టమర్',
-    addressLabel: 'అడ్రస్ / వివరాలు',
-    acceptBtn: 'యాక్సెప్ట్ చేయి',
-    completeBtn: 'పూర్తయిందని గుర్తించు',
-    callBtn: 'కాల్ చేయి',
-    copyPhone: 'నంబర్ కాపీ',
-    bookingModalTitle: 'బుకింగ్ వివరాలు నమోదు చేయండి',
-    pickupLocality: 'పికప్ ప్రాంతం (హైదరాబాద్)',
-    dropLocality: 'డ్రాప్ ప్రాంతం (హైదరాబాద్)',
-    fullNameLabel: 'మీ పూర్తి పేరు',
-    mobileNumberLabel: '10-అంకెల మొబైల్ నంబర్',
-    serviceAddressLabel: 'ఇంటి చిరునామా / ల్యాండ్‌మార్క్',
-    quickFillAddress: 'సేవ్ చేసిన చిరునామా ఎంచుకోండి:',
-    notesLabel: 'అదనపు వివరాలు (ఐచ్ఛికం)',
-    notesPlaceholder: 'సమస్య లేదా పార్సల్ వివరాలు వ్రాయండి...',
-    inspectionNotice: 'టెక్నీషియన్ విజిట్ చేసి పని చూశాక అసలు అమౌంట్ చెబుతారు. ఇప్పుడే ఆన్‌లైన్ పేమెంట్ అవసరం లేదు.',
-    confirmBookingBtn: 'బుకింగ్ ఖరారు చేయి',
-    cancelBtn: 'వద్దు',
-    validationError: 'దయచేసి సరైన పేరు, 10-అంకెల ఫోన్ నంబర్ మరియు చిరునామా నమోదు చేయండి.',
-    bookingSuccessToast:
-      'మీ బుకింగ్ విజయవంతమైంది! Sspart కస్టమర్ కేర్ (9491954341) కు సమాచారం పంపబడింది. త్వరలోనే మిమ్మల్ని సంప్రదిస్తారు.',
-    statusUpdatedToast: 'బుకింగ్ స్థితి అప్‌డేట్ చేయబడింది.',
-    phoneCopiedToast: 'ఫోన్ నంబర్ కాపీ చేయబడింది.',
-    profileSavedToast: 'ప్రొఫైల్ వివరాలు సేవ్ చేయబడ్డాయి.',
-    addressSavedToast: 'కొత్త చిరునామా సేవ్ చేయబడింది.',
-    hyderabadMapTitle: 'హైదరాబాద్ లైవ్ పికప్ & డ్రాప్ రూట్ మ్యాప్',
-    hyderabadMapSub:
-      'మీ లైవ్ లొకేషన్ లేదా మ్యాప్‌పై క్లిక్ చేసి పికప్ మరియు డ్రాప్ పాయింట్లను ఎంచుకోండి',
-    useLiveLocation: 'నా ప్రస్తుత లొకేషన్ వాడండి',
-    locatingLabel: 'లొకేషన్ వెతుకుతోంది...',
-    locationDeniedError: 'లొకేషన్ యాక్సెస్ అనుమతించబడలేదు. మ్యాప్ లేదా ప్రాంతాన్ని ఎంచుకోండి.',
-    pinPickupMode: 'పికప్ పిన్',
-    pinDropMode: 'డ్రాప్ పిన్',
-    pickupPointLabel: 'పికప్ లొకేషన్',
-    dropPointLabel: 'డ్రాప్ లొకేషన్',
-    liveGpsLabel: 'మీ లైవ్ లొకేషన్',
-    mapPinLabel: 'మ్యాప్ పిన్',
-    tapMapHint: 'పిన్ ఉంచడానికి హైదరాబాద్ మ్యాప్‌పై ఎక్కడైనా క్లిక్ చేయండి',
-    routeDistanceLabel: 'డ్రైవింగ్ దూరం',
-    routeDurationLabel: 'అంచనా సమయం',
-    calculatingRoute: 'రూట్ లెక్కిస్తోంది...',
-    routeError: 'రూట్ లోడ్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.',
-    mapsUnavailable: 'మ్యాప్ లోడ్ చేయడానికి నెట్‌వర్క్ లేదా API కీ తనిఖీ చేయండి.',
-    dropAddressPlaceholder: 'డ్రాప్ అడ్రస్ ఎంటర్ చేయండి (ఉదా: LB Nagar, Hyderabad)',
-    showRouteTrackingBtn: 'రూట్ మరియు లైవ్ ట్రాకింగ్ చూపించు',
-    gpsCapturedLabel: 'ప్రస్తుత లైవ్ లొకేషన్ (GPS Captured)',
-    invalidDropAddress: 'దయచేసి సరైన డ్రాప్ అడ్రస్ ఇవ్వండి.',
-    searchingAddress: 'అడ్రస్ వెతుకుతోంది...',
-    liveTrackingActive: 'లైవ్ ట్రాకింగ్ సక్రియంగా ఉంది',
-    stopTracking: 'ట్రాకింగ్ ఆపండి',
-    incomingAlertTitle: 'కొత్త బుకింగ్ వచ్చింది! (New Booking)',
-    incomingAlertBody: 'కస్టమర్ నుండి పార్సల్/సర్వీస్ బుకింగ్ వచ్చింది.',
-    stopRingtoneBtn: 'రింగ్‌టోన్ ఆపండి',
-    acceptAndSilenceBtn: 'యాక్సెప్ట్ చేసి ఆపండి',
-    enableAlertsBtn: 'సౌండ్ & నోటిఫికేషన్లు ఆన్ చేయి',
-    alertsEnabledLabel: 'అలర్ట్‌లు సిద్ధంగా ఉన్నాయి',
-    testAlertBtn: 'టెస్ట్ అలర్ట్ మోగించు',
-    ringingStatus: 'కొత్త బుకింగ్ రింగ్‌టోన్ మోగుతోంది',
-    loginTitle: 'S Spot Courier - sspartcourier.online',
-    loginSub: 'మీ పేరు మరియు ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి',
-    loginNameLabel: 'పేరు (Name)',
-    loginNamePlaceholder: 'మీ పూర్తి పేరు నమోదు చేయండి',
-    invalidNameMsg: 'దయచేసి మీ పేరు నమోదు చేయండి!',
-    loginPhoneLabel: 'ఫోన్ నంబర్ (Phone Number)',
-    loginPhonePlaceholder: '10 అంకెల మొబైల్ నంబర్',
-    sendOtpBtn: 'OTP పంపండి',
-    sendingOtpBtn: 'OTP పంపుతోంది...',
-    invalidPhoneMsg: 'దయచేసి సరైన 10 అంకెల ఫోన్ నంబర్ నమోదు చేయండి!',
-    otpSentNotice: 'మీ ఫోన్ నంబర్‌కు Firebase OTP పంపబడింది.',
-    enterOtpLabel: 'OTP',
-    otpPlaceholder: '6 అంకెల OTP నమోదు చేయండి',
-    verifyOtpBtn: 'OTP వెరిఫై',
-    verifyingOtpBtn: 'వెరిఫై అవుతోంది...',
-    otpRequiredFirstMsg: 'దయచేసి ముందుగా "OTP పంపండి" క్లిక్ చేయండి.',
-    invalidOtpFormatMsg: 'దయచేసి సరైన 6 అంకెల OTP నమోదు చేయండి.',
-    wrongOtpMsg: 'తప్పు OTP! దయచేసి SMS కోడ్‌ను సరిచూసి మళ్లీ ప్రయత్నించండి.',
-    otpExpiredMsg: 'OTP గడువు ముగిసింది. దయచేసి మళ్లీ "OTP పంపండి" క్లిక్ చేయండి.',
-    phoneAuthDisabledMsg: 'Firebase Console లో Phone Authentication ఆన్ చేయబడలేదు. Authentication -> Sign-in method లో Phone ఎనేబుల్ చేయండి.',
-    phoneAuthDomainErrorMsg: 'ఈ డొమైన్ Firebase Authorized Domains లో లేదు. దయచేసి sspartcourier.vercel.app లేదా ప్రస్తుత డొమైన్‌ను యాడ్ చేయండి.',
-    phoneAuthBillingErrorMsg: 'రియల్ SMS OTP కోసం Firebase Phone Auth / Test Phone Number సెట్టింగ్ చెక్ చేయండి.',
-    phoneAuthTooManyMsg: 'చాలా సార్లు ప్రయత్నించారు. దయచేసి కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
-    accessRestrictedError: 'Access restricted to authorized number only.',
-    continueSignInBtn: 'సైన్ ఇన్ చేసి కొనసాగండి',
-    devBypassBtn: 'డెవలపర్ మోడ్ (9491954341 · OTP లేదు)',
-    bookingSignInPromptTitle: 'బుకింగ్ కొనసాగించడానికి సైన్ ఇన్ చేయండి',
-    bookingSignInPromptSub: 'కొరియర్ లేదా డెలివరీ బుక్ చేయడానికి మీ పేరు మరియు ఫోన్ నంబర్ ఇవ్వండి',
-    changeNumberBtn: 'నెంబర్ మార్చండి',
-    resendOtpBtn: 'OTP మళ్ళీ పంపండి',
-    loginSuccessTitle: 'వెరిఫికేషన్ విజయవంతమైంది!',
-    loginRedirectingMsg: 'వెబ్‌సైట్‌లోకి ప్రవేశిస్తున్నారు...',
-    welcomeAppToast: 'S Spot Courier - sspartcourier.online కు స్వాగతం!',
-    loggedInAccountLabel: 'లాగిన్ అయిన మొబైల్',
-    logoutBtn: 'లాగౌట్',
-    loggedOutToast: 'మీరు లాగౌట్ అయ్యారు.',
-    notSignedInLabel: 'OTP లాగిన్ ఇంకా పూర్తి కాలేదు',
-    signInWithOtpBtn: 'OTP తో లాగిన్ చేయండి',
-    sspartServicesTitle: 'S Spot Courier Services',
-    deliveryCourierSectionTitle: 'డెలివరీ & కొరియర్ సర్వీసెస్',
-    courierBookingCardTitle: 'కొరియర్ & పార్సల్ బుకింగ్',
-    courierBookingCardDesc: 'ఇంటివద్దనే పార్సల్ పికప్ మరియు సేఫ్ డెలివరీ',
-    deliveryTrackingCardTitle: 'డెలివరీ బాయ్ లైవ్ ట్రాకింగ్',
-    deliveryTrackingCardDesc: 'పికప్ నుండి డ్రాప్ వరకు లైవ్ మ్యాప్ రూట్',
-    technicianSectionTitle: 'టెక్నీషియన్ సర్వీసెస్',
-    elecPlumbCardTitle: 'ఎలక్ట్రీషియన్ & ప్లంబర్',
-    elecPlumbCardDesc: 'అర్జెంట్ హోమ్ రిపేర్ మరియు టెక్నీషియన్ సర్వీసెస్',
-    otherTechCardTitle: 'ఇతర టెక్నీషియన్ సర్వీసెస్',
-    otherTechCardDesc: 'అప్లయెన్సెస్ రిపేర్ మరియు హోమ్ సర్వీసెస్',
-    serviceSelectedToastSuffix: 'ఎంచుకోబడింది!',
-    spotDeliveryHubTitle: 'S Spot Courier - sspartcourier.online',
-    instantBookingKicker: 'ఇన్‌స్టెంట్ బుకింగ్ · హైదరాబాద్',
-    serviceTypeLabel: 'సేవ రకం (Service Type):',
-    spotDeliveryOption: 'స్పాట్ డెలివరీ (Instant Spot Delivery)',
-    standardCourierOption: 'సాధారణ కొరియర్ & పార్సల్ (Standard Courier)',
-    pickupGpsFieldLabel: 'పికప్ లొకేషన్ (Pickup Location - GPS):',
-    dropAddressFieldLabel: 'డ్రాప్ లొకేషన్ (Drop Location Address):',
-    spotDropPlaceholder: 'గమ్యస్థానం అడ్రస్ ఎంటర్ చేయండి (ఉదా: D-Mart, Vanasthalipuram)',
-    bookAndShowRouteBtn: 'బుక్ & లైవ్ రూట్ చూపించు',
-    gpsAutoSetLabel: 'ప్రస్తుత లైవ్ GPS లొకేషన్ ఆటో-సెట్ అయింది',
-    sendingTabLabel: "నేను పంపుతున్నాను (I'm sending)",
-    receivingTabLabel: "నేను తీసుకుంటున్నాను (I'm receiving)",
-    pickupYourLocationValue: 'పికప్ (మీ ప్రస్తుత లొకేషన్)',
-    dropYourLocationValue: 'డ్రాప్ (మీ ప్రస్తుత లొకేషన్)',
-    recipientsAddressPlaceholder: "గ్రహీత చిరునామా (Recipient's address)",
-    sendersAddressPlaceholder: "పంపేవారి పికప్ చిరునామా (Sender's address)",
-    continueBtnLabel: 'కొనసాగండి (Continue)',
-    enterRecipientError: 'దయచేసి గ్రహీత చిరునామాను నమోదు చేయండి.',
-    enterSenderError: 'దయచేసి పంపేవారి పికప్ చిరునామాను నమోదు చేయండి.',
-    gpsActiveSubLabel: 'మీ లైవ్ GPS లొకేషన్ ఉపయోగించబడుతోంది',
-    gpsLiveActiveDisplay: 'Current Live GPS Location Active',
-    fetchingLocationLabel: 'Fetching location...',
-    enterPickupOrGpsPlaceholder: 'హైదరాబాద్ ప్రాంతం / కాలనీ టైప్ చేయండి లేదా మ్యాప్‌పై పిన్ పెట్టండి',
-    enterDropOrGpsPlaceholder: 'హైదరాబాద్ ప్రాంతం / కాలనీ టైప్ చేయండి లేదా మ్యాప్‌పై పిన్ పెట్టండి',
-    dropRecipientLabel: "డ్రాప్ లొకేషన్ (Recipient's Address)",
-    pickupSenderLabel: "పికప్ లొకేషన్ (Sender's Address)",
-    searchDropOrMapPlaceholder: 'గ్రహీత ప్రాంతం / కాలనీ టైప్ చేయండి లేదా మ్యాప్‌లో ఎంచుకోండి',
-    searchSenderOrMapPlaceholder: 'పంపేవారి ప్రాంతం / కాలనీ టైప్ చేయండి లేదా మ్యాప్‌లో ఎంచుకోండి',
-    selectOnMapTitle: 'మ్యాప్‌లో ఎంచుకోండి (Select on Map)',
-    dropPinOnMapBtn: 'మ్యాప్‌పై పిన్ పెట్టండి (Drop Pin on Map)',
-    loadingAddressLabel: 'అడ్రస్ లోడ్ అవుతోంది...',
-    typeLocationOrMapPlaceholder: 'హైదరాబాద్ ప్రాంతం / కాలనీ టైప్ చేయండి లేదా మ్యాప్‌పై పిన్ పెట్టండి',
-    gpsUnsupportedError: 'మీ బ్రౌజర్ లైవ్ GPS లొకేషన్‌ను సపోర్ట్ చేయదు. దయచేసి పికప్ అడ్రస్ టైప్ చేయండి.',
-    gpsUnavailableError: 'మీ ప్రస్తుత GPS లొకేషన్ అందుబాటులో లేదు. దయచేసి అడ్రస్ టైప్ చేయండి.',
-    gpsTimeoutError: 'GPS లొకేషన్ సమయం ముగిసింది. దయచేసి మళ్ళీ ప్రయత్నించండి లేదా అడ్రస్ టైప్ చేయండి.',
-    safetyPolicyTitle: 'భద్రతా నిబంధనలు',
-    safetyPolicyKicker: 'Safety Policy',
-    restrictedItemsHeading: 'మేము తీసుకెళ్లని వస్తువులు (Restricted Items)',
-    verifiedAtPickupNote: 'భద్రత కోసం పికప్ వద్ద తనిఖీ చేయబడుతుంది (Verified at pickup for safety)',
-    restrictedCashTitle: 'Cash & valuables (నగదు & బంగారం)',
-    restrictedCashDesc: 'కరెన్సీ నోట్లు, బంగారం, వెండి, విలువైన రాళ్ళు మరియు బులియన్.',
-    restrictedAlcoholTitle: 'Alcohol & narcotics (మద్యం & నిషేధిత వస్తువులు)',
-    restrictedAlcoholDesc: 'మద్యం, బీరు, పొగాకు ఉత్పత్తులు, చట్టవిరుద్ధ డ్రగ్స్ మరియు నిషేధిత పదార్థాలు.',
-    restrictedHazardousTitle: 'Hazardous materials (ప్రమాదకర వస్తువులు)',
-    restrictedHazardousDesc: 'బాణసంచా, మండే ద్రవాలు, గ్యాస్ సిలిండర్లు, ఆమ్లాలు మరియు ఆయుధాలు.',
-    sspartCourierServicesTitle: 'S Spot Courier - sspartcourier.online',
-    spotDeliveryCardTitle: 'స్పాట్ డెలివరీ (Instant Spot Delivery)',
-    spotDeliveryCardDesc: 'క్షణాల్లో ఆన్-డిమాండ్ పికప్ మరియు తక్షణ డెలివరీ',
-    homeTechSectionTitle: 'హోమ్ & ప్రొఫెషనల్ సర్వీసెస్',
-    allTechniciansCardTitle: 'ఆల్ టెక్నీషియన్ సర్వీసెస్ (All Technicians)',
-    allTechniciansCardDesc:
-      'ఎలక్ట్రిషియన్, ప్లంబర్, ఏసీ మెకానిక్, కార్పెంటర్ & అన్ని రకాల హోమ్ రిపేర్ సర్వీసులు',
-    careLoginTitle: 'S Spot Courier కస్టమర్ కేర్ లాగిన్',
-    careLoginSub: 'అధికారిక సిబ్బందికి మాత్రమే (OTP వెరిఫికేషన్ అవసరం)',
-    carePinPlaceholder: '9491954341 ఎంటర్ చేయండి',
-    careLoginBtn: 'డాష్‌బోర్డ్ ఓపెన్ చేయండి',
-    careLoginInvalid: 'తప్పు కస్టమర్ కేర్ నంబర్! దయచేసి 9491954341 ఎంటర్ చేయండి.',
-    carePanelTitle: 'కస్టమర్ కేర్ లైవ్ ప్యానెల్',
-    careOnlineStatus: 'ఆన్‌లైన్',
-    careLogoutBtn: 'కేర్ లాగౌట్',
-    careDirectHelpLabel: 'అత్యవసర బుకింగ్ లేదా సహాయం కోసం:',
-    careCallLabel: 'కస్టమర్ కేర్',
-    careWaitingEmpty: 'కొత్త బుకింగ్స్ కోసం వేచి చూస్తోంది... కస్టమర్ బుక్ చేయగానే ఇక్కడ రింగ్ అవుతుంది.',
-    completedLeads: 'పూర్తయినవి (Completed)',
-    careStatusNew: 'కొత్తది (New)',
-    careStatusAccepted: 'పనిలో ఉంది (Accepted)',
-    careStatusCompleted: 'పూర్తయింది (Completed)',
-    careMarkCompletedBtn: 'పూర్తి అయిందిగా మార్చు',
-    heroCareSub: 'కొరియర్, డెలివరీ & టెక్నీషియన్ సహాయం కోసం',
-    heroCareTitle: 'కస్టమర్ కేర్ సేవలు అందుబాటులో ఉన్నాయి',
-    heroCourierBookBtn: 'కొరియర్, పార్సెల్ & డెలివరీ బుక్ చేసుకోండి',
-    heroTechnicianBookBtn: 'టెక్నీషియన్ బుకింగ్ / హోమ్ సర్వీస్',
-    carePhoneLabel: 'కస్టమర్ కేర్ మొబైల్ నంబర్',
-    careSendOtpBtn: 'OTP పంపండి (Send OTP)',
-    careUnauthorizedError:
-      'ఇది కస్టమర్ కేర్ నంబర్ కాదు! సాధారణ కస్టమర్‌లు ఇక్కడ లాగిన్ అవ్వడానికి అనుమతి లేదు.',
-    careOtpSentInfo: 'మీ కస్టమర్ కేర్ నంబర్‌కు OTP పంపబడింది:',
-    careOtpTestHint: 'మీ కస్టమర్ కేర్ OTP (SMS ప్రివ్యూ):',
-    careEnterOtpLabel: '4 అంకెల OTP ఎంటర్ చేయండి',
-    careVerifyLoginBtn: 'లాగిన్ నిర్ధారించండి (Verify & Login)',
-    careBackToPhoneBtn: 'నెంబర్ మార్చండి / వెనక్కి వెళ్ళండి',
-    careLoginSuccessToast: 'కస్టమర్ కేర్ లాగిన్ విజయవంతమైంది!',
-    savingBookingLabel: 'బుకింగ్ సేవ్ అవుతోంది...',
-    firestoreLiveSyncedLabel: 'Firestore లైవ్ సింక్ యాక్టివ్',
-    totalDeliveryChargeLabel: 'మొత్తం డెలివరీ ఛార్జ్ (3 కి.మీ ₹30 + ₹8/కి.మీ):',
-    distanceInputLabel: 'దూరం (కిలోమీటర్లు)',
-    instantBookAtBtn: 'డెలివరీ బుక్ చేయండి',
-    pickupCustomPlaceholder: 'ఉదా: తుర్కయంజాల్ / Vanasthalipuram',
-    dropCustomPlaceholder: 'ఉదా: దిల్‌సుఖ్‌నగర్ / LB Nagar',
-    whatsappSendBtn: 'WhatsApp లో పంపండి',
-    courierPerKmChargeLabel: 'మొత్తం కొరియర్ ఛార్జ్ (3 కి.మీ ₹30 + ₹8/కి.మీ):',
-    courierPerKmSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8',
-    spotFareRuleSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8',
-    bookCourierBtnLabel: 'కొరియర్ బుక్ చేయండి',
-    techVisitChargeTitle: 'హోమ్ టెక్నీషియన్ విజిటింగ్ ఛార్జ్',
-    techVisitChargeSub:
-      'టెక్నీషియన్ విజిట్ కోసం ₹199 చెల్లించి వెంటనే బుకింగ్ కన్ఫర్మ్ చేయండి',
-    scanAndPayQrTitle: 'కంపెనీ QR కోడ్ స్కాన్ & పే',
-    upiIdLabel: 'UPI ID',
-    copyUpiBtn: 'UPI ID కాపీ',
-    upiCopiedToast: 'కాపీ అయింది',
-    pay199NowBtn: 'Pay ₹199 Now',
-    upiAppsSupported: 'BHIM UPI, PhonePe, Google Pay, Paytm & VYOM అందుబాటులో ఉన్నాయి',
-    guestCustomerLabel: 'S Spot Courier కస్టమర్',
-    selectPickupPlaceholder: 'పికప్ ప్రాంతం ఎంచుకోండి (Select Pickup)',
-    distancePlaceholder: 'కి.మీ రాయండి (ఉదా: 5)',
-    techTermsTitle: 'హోమ్ టెక్నీషియన్ సర్వీస్ నిబంధనలు & బాధ్యత',
-    techTermsKicker: 'Home Technician Terms, Platform Role & Liability',
-    techPlatformRoleTitle: 'ప్లాట్‌ఫారమ్ పాత్ర (Platform Role)',
-    techPlatformRoleTe:
-      'Sspart కేవలం మిమ్మల్ని స్వతంత్ర సర్వీస్ టెక్నీషియన్లతో అనుసంధానించే వేదిక మాత్రమే. పని నాణ్యత, నిర్వహణ లేదా పని పూర్తి చేయడంపై మాకు ఎటువంటి బాధ్యత లేదు. రిపేర్ అంచనాలు, లేబర్ ఛార్జీలు మరియు తుది చెల్లింపులన్నీ నేరుగా టెక్నీషియన్‌తోనే పరిష్కరించుకోవాలి. రిపేర్ పని లేదా ఛార్జీలలో Sspart కు ఎటువంటి బాధ్యత లేదా ప్రమేయం లేదు.',
-    techPlatformRoleEn:
-      'Sspart is only a platform to connect you with independent service technicians. We are not responsible for the quality, execution, or completion of the work. All service estimates, labor charges, and final payments for repairs must be settled directly with the technician. Sspart has no liability or involvement in the repair work or charges.',
-    techCustomerLiabilityTitle:
-      'కస్టమర్ బాధ్యత (Customer Responsibility & Liability)',
-    techCustomerLiabilityTe:
-      'మీ ఇంటి వద్ద టెక్నీషియన్‌ను దగ్గరుండి పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యత. సర్వీస్ సమయంలో జరిగే ఏదైనా నష్టం, దొంగతనం, డ్యామేజ్ లేదా అనుకోని సంఘటనలకు Sspart బాధ్యత వహించదు. భద్రతను చూసుకోవడం మరియు పనిని పర్యవేక్షించడం పూర్తిగా కస్టమర్ బాధ్యతే.',
-    techCustomerLiabilityEn:
-      'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
-    ratingCompletedBadge: '✔ బుకింగ్ పూర్తయింది (Booking Completed)',
-    ratingModalTitle: 'మీ అభిప్రాయాన్ని తెలియజేయండి',
-    ratingSelectPrompt: 'రేటింగ్ ఎంచుకోండి',
-    ratingErrorSelectStar: 'దయచేసి కనీసం 1 స్టార్ రేటింగ్ ఇవ్వండి!',
-    ratingCommentPlaceholder: 'మీ అనుభవాన్ని ఇక్కడ రాయండి (ఐచ్ఛికం)...',
-    ratingSubmitBtn: 'రేటింగ్ సబ్మిట్ చేయండి',
-    ratingSubmittingBtn: 'సేవ్ అవుతోంది...',
-    ratingSuccessToast: 'ధన్యవాదాలు! మీ రేటింగ్ విజయవంతంగా నమోదు చేయబడింది.',
-    rateServiceBtn: 'రేటింగ్ ఇవ్వండి',
-    ratedBadgeLabel: 'మీ రేటింగ్',
-    ratingSendWhatsappBtn: 'WhatsApp లో పంపండి',
-    partnerPortalTitle: 'S Spot Courier - డెలివరీ పార్టనర్ పోర్టల్',
-    partnerPortalSub: 'డ్యూటీ లాగిన్ & లైవ్ డెలివరీ బుకింగ్స్',
-    partnerLoginTab: 'లాగిన్ (Login)',
-    partnerRegisterTab: 'కొత్త రిజిస్ట్రేషన్',
+      'అధిక బరువు పార్సెళ్లు, విడి భాగాలు లేదా అదనపు రిపేర్ పనులకు పని ప్రారంభించే ముందు కస్టమర్ అంగీకారంతో ఛార్జీలు నిర్ధారించబడతాయి. సహాయం కోసం 9491954341 కు కాల్ చేయండి.',
+  },
+  en: {
+    courierRuleTitle: 'Spot Delivery & Courier Rate',
+    courierRuleDesc:
+      '₹30 base fare for the first 3 km, plus ₹8 per additional km across Hyderabad. Transparent distance-based pricing.',
+    homeServiceRuleTitle: 'Home Service Registration',
+    homeServiceRuleDesc:
+      '₹199 standard visit & inspection registration fee for Electrician, Plumber, AC, Carpenter & Washing Machine services.',
+    noteBannerPrefix: 'Note:',
+    noteBannerBody:
+      'Spare parts, additional repair scope, or extra parcel weight charges are confirmed upfront before service. For assistance, call Customer Care at 9491954341.',
+  },
+};
+
+export const PARTNER_TRANSLATIONS: Record<Language, PartnerAppTranslations> = {
+  te: {
+    appName: 'S Spot Delivery Partner',
+    appShortName: 'S Spot Partner',
+    appSubtitle: 'హైదరాబాద్ బైక్ & సైకిల్ డెలివరీ రైడర్ పోర్టల్',
+    headerSubline: 'హైదరాబాద్ రైడర్ డిస్పాచ్ & లైవ్ ఆర్డర్స్',
+    splashTitle: 'S Spot డెలివరీ పార్టనర్',
+    splashSubtitle: 'హైదరాబాద్ ఫాస్ట్ పార్సెల్ డెలివరీ & లైవ్ ఆర్డర్స్',
+    splashActionBtn: 'రైడర్ లాగిన్‌కు వెళ్ళండి',
+    splashDashboardBtn: 'డ్యూటీ ప్రారంభించండి',
+    langToggle: 'English',
+    partnerHomeHeroTitle: 'S Spot కొరియర్ పార్ట్నర్',
+    startNavigationBtn: 'నావిగేషన్ ఆన్ చేయండి (Google Maps)',
+    liveMapGpsActiveLabel: 'లైవ్ GPS · హైదరాబాద్',
+    liveMapCenterBtnLabel: 'నా లొకేషన్',
+    partnerLoginTab: 'రైడర్ లాగిన్',
+    partnerRegisterTab: 'కొత్త రిజిస్ట్రేషన్ (Bike / Cycle)',
     partnerIdOrPhoneLabel: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID',
     partnerIdOrPhonePlaceholder: 'ఉదా: 9876543210 లేదా SSP-1234',
-    partnerLoginBtn: '🔔 లాగిన్ అవ్వండి (Duty ON)',
+    partnerLoginBtn: 'లాగిన్ అవ్వండి (Duty ON)',
     partnerNameLabel: 'పూర్తి పేరు (Full Name)',
     partnerNamePlaceholder: 'ఉదా: సురేష్ కుమార్',
     partnerPhoneLabel: 'మొబైల్ నంబర్ (WhatsApp)',
     partnerPhonePlaceholder: '10 అంకెల మొబైల్ నంబర్',
     partnerAreaLabel: 'ప్రాంతం (Area in Hyderabad)',
     partnerAreaPlaceholder: 'ఉదా: వనస్థలీపురం / LB నగర్',
-    partnerBikeLabel: 'బైక్ నంబర్ (Vehicle Number)',
-    partnerBikePlaceholder: 'ఉదా: TS 07 AB 1234',
+    partnerBikeLabel: 'బైక్ / సైకిల్ నంబర్ (Vehicle)',
+    partnerBikePlaceholder: 'ఉదా: TS 07 AB 1234 లేదా CYCLE',
     partnerRegisterBtn: 'ID క్రియేట్ చేసి రిజిస్టర్ అవ్వండి',
-    partnerWelcomePrefix: 'స్వాగతం,',
-    partnerAvailableOrdersTitle: '📦 అందుబాటులో ఉన్న డెలివరీ ఆర్డర్స్',
-    partnerMyDeliveriesTitle: '🛵 నా యాక్సెప్ట్ చేసిన డెలివరీలు',
-    partnerPickupLabel: 'పికప్',
-    partnerDropLabel: 'డ్రాప్',
-    partnerItemLabel: 'వస్తువు / వివరాలు',
-    partnerAcceptBtn: 'డెలివరీ బుక్ / యాక్సెప్ట్ చేయండి',
-    partnerAcceptedBadge: '✔ మీరు ఈ డెలివరీని బుక్ చేసుకున్నారు',
-    partnerMarkDeliveredBtn: 'డెలివరీ పూర్తయింది',
-    partnerCompletedBadge: '✔ డెలివరీ పూర్తయింది',
-    partnerSendWhatsappConfirmBtn: 'అడ్మిన్ WhatsApp కు పంపండి',
-    partnerSendNewIdWhatsappBtn: 'కొత్త రైడర్ ID WhatsApp లో పంపండి',
-    partnerNoAvailableOrders: 'ప్రస్తుతం కొత్త కొరియర్ ఆర్డర్స్ లేవు. కొత్త బుకింగ్ రాగానే ఇక్కడ కనిపిస్తుంది.',
-    partnerNoAcceptedOrders: 'మీరు ఇంకా ఏ డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయలేదు.',
-    partnerRegisteredToast: 'అభినందనలు! మీ పార్టనర్ ID క్రియేట్ అయింది.',
-    partnerAcceptedToast: 'డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయబడింది!',
-    partnerCompletedToast: 'డెలివరీ పూర్తయినట్లు అప్‌డేట్ చేయబడింది!',
-    partnerNotFoundError: 'మొబైల్ నంబర్ / పార్టనర్ ID దొరకలేదు. దయచేసి కొత్త రిజిస్ట్రేషన్ చేయండి.',
-    partnerAlreadyRegisteredNotice: 'మీ పార్టనర్ ప్రొఫైల్ ఇప్పటికే సిద్ధంగా ఉంది! లాగిన్ చేయండి.',
-    partnerAssignedLabel: 'డెలివరీ పార్టనర్',
-    partnerCardDesc: 'రైడర్ ID పొందడానికి లేదా లైవ్ కొరియర్ ఆర్డర్స్ యాక్సెప్ట్ చేయడానికి పార్టనర్ పోర్టల్ తెరవండి',
-    bookingDispatchedNote: 'కస్టమర్ కేర్ (9491954341) మరియు డెలివరీ రైడర్లకు లైవ్ సమాచారం పంపబడింది.',
-    sendCareAlertWhatsappBtn: 'WhatsApp కస్టమర్ కేర్ అలర్ట్ పంపండి',
-    partnerPendingApprovalTitle: '⏳ కస్టమర్ కేర్ అప్రూవల్ కోసం వేచి ఉంది (Waiting for Customer Care Approval)',
-    partnerPendingApprovalDesc:
-      'మీ రిజిస్ట్రేషన్ పూర్తయింది. కస్టమర్ కేర్ (9491954341) మీ వివరాలు చూసి అప్రూవల్ ఇచ్చిన తర్వాత మాత్రమే మీరు డెలివరీ ఆర్డర్స్ చూడగలరు మరియు యాక్సెప్ట్ చేయగలరు.',
-    partnerRejectedTitle: '✖ మీ పార్టనర్ అకౌంట్ అప్రూవల్ నిలిపివేయబడింది',
-    partnerRejectedDesc:
-      'దయచేసి మరిన్ని వివరాల కోసం Sspart కస్టమర్ కేర్ (9491954341) ను సంప్రదించండి.',
-    partnerApprovedBadge: '✔ కస్టమర్ కేర్ అప్రూవ్ చేసిన రైడర్ (Approved)',
-    partnerRegistrationPendingToast:
-      'రిజిస్ట్రేషన్ పూర్తయింది! కస్టమర్ కేర్ అప్రూవల్ తర్వాత మీకు డెలివరీలు కనిపిస్తాయి.',
-    carePartnerApprovalsTitle: '🛵 డెలివరీ బాయ్ అప్రూవల్స్ (Delivery Boy Approvals)',
-    carePartnerApprovalsSub:
-      'కొత్తగా రిజిస్టర్ అయిన డెలివరీ బాయ్‌లకు అప్రూవల్ ఇవ్వండి (అప్రూవల్ తర్వాత మాత్రమే వారు ఆర్డర్స్ తీసుకోగలరు)',
-    carePartnerPendingEmpty: 'ప్రస్తుతం రిజిస్టర్ అయిన డెలివరీ పార్టనర్లు ఎవరూ లేరు.',
-    careApprovePartnerBtn: 'అప్రూవ్ చేయి (Approve)',
-    careRejectPartnerBtn: 'తిరస్కరించు',
-    partnerStatusPending: 'అప్రూవల్ పెండింగ్',
-    partnerStatusApproved: 'Approved',
-    partnerStatusRejected: 'తిరస్కరించబడింది',
-    partnerStatusUpdatedToast: 'డెలివరీ పార్టనర్ అప్రూవల్ స్థితి అప్‌డేట్ చేయబడింది.',
     partnerPasswordLabel: 'పాస్‌వర్డ్ (Password)',
     partnerPasswordPlaceholder: 'కనీసం 6 అక్షరాలు / అంకెలు',
     partnerPasswordMinError: 'దయచేసి కనీసం 6 అక్షరాల పాస్‌వర్డ్ నమోదు చేయండి.',
-    partnerInvalidCredentialsError: 'తప్పు మొబైల్ నంబర్ / పార్టనర్ ID లేదా పాస్‌వర్డ్! దయచేసి సరిచూసుకోండి.',
-    partnerDuplicatePhoneError: 'ఈ మొబైల్ నంబర్‌తో ఇప్పటికే పార్టనర్ ID రిజిస్టర్ అయి ఉంది. దయచేసి లాగిన్ చేయండి.',
-    partnerLoginSubNote: 'మొబైల్ నంబర్ లేదా పార్టనర్ ID మరియు పాస్‌వర్డ్‌తో నేరుగా లాగిన్ అవ్వండి',
-    partnerDutyOffLogoutBtn: '🔕 లాగౌట్ (Duty OFF)',
-    partnerGpsLiveBadge: '🟢 ఆన్‌లైన్ · లైవ్ GPS యాక్టివ్',
-    partnerGpsSearchingBadge: '📡 GPS లొకేషన్ తీసుకుంటోంది...',
-    partnerGpsManualFallbackTitle: 'GPS లభించకపోతే మీ ప్రస్తుత ప్రాంతాన్ని ఎంచుకోండి:',
+    partnerInvalidCredentialsError:
+      'తప్పు మొబైల్ నంబర్ / పార్టనర్ ID లేదా పాస్‌వర్డ్! దయచేసి సరిచూసుకోండి.',
+    partnerAccountNotFoundError:
+      'ఈ మొబైల్ నంబర్ లేదా పార్టనర్ ID తో రైడర్ అకౌంట్ కనుగొనబడలేదు. దయచేసి కొత్త రిజిస్ట్రేషన్ చేయండి లేదా నంబర్ సరిచూసుకోండి.',
+    partnerWrongPasswordError:
+      'పాస్‌వర్డ్ సరిపోలలేదు. దయచేసి సరైన పాస్‌వర్డ్ నమోదు చేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerLegacyNoPasswordError:
+      'ఈ పాత పార్టనర్ ID కు పాస్‌వర్డ్ సెట్ కాలేదు. దయచేసి మీ 10-అంకెల మొబైల్ నంబర్‌తో కొత్త రిజిస్ట్రేషన్ చేయండి లేదా కస్టమర్ కేర్‌ను సంప్రదించండి.',
+    partnerNetworkConnectionError:
+      'డేటాబేస్ / ఇంటర్నెట్ కనెక్షన్ సమస్య ఉంది. దయచేసి నెట్‌వర్క్ చెక్ చేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerPermissionDeniedError:
+      'డేటాబేస్ అనుమతి సమస్య (Permission Error). దయచేసి కస్టమర్ కేర్ (9491954341) ను సంప్రదించండి.',
+    partnerDuplicatePhoneError:
+      'ఈ మొబైల్ నంబర్‌తో ఇప్పటికే పార్టనర్ ID రిజిస్టర్ అయి ఉంది. దయచేసి లాగిన్ చేయండి.',
+    partnerLoginSubNote:
+      'మొబైల్ నంబర్ లేదా పార్టనర్ ID మరియు పాస్‌వర్డ్‌తో నేరుగా లాగిన్ అవ్వండి',
+    partnerForgotPasswordLink:
+      'పాస్‌వర్డ్ మర్చిపోయారా? కొత్త పాస్‌వర్డ్ క్రియేట్ చేయండి',
+    partnerResetTitle: 'కొత్త పాస్‌వర్డ్ క్రియేట్ చేయండి',
+    partnerResetSubNote:
+      'మీ రిజిస్టర్ అయిన మొబైల్ నంబర్ లేదా పార్టనర్ ID నమోదు చేసి కొత్త పాస్‌వర్డ్ సెట్ చేసుకోండి.',
+    partnerNewPasswordLabel: 'కొత్త పాస్‌వర్డ్ (New Password)',
+    partnerConfirmPasswordLabel: 'కొత్త పాస్‌వర్డ్ నిర్ధారించండి (Confirm Password)',
+    partnerConfirmPasswordPlaceholder: 'కొత్త పాస్‌వర్డ్‌ను మళ్ళీ నమోదు చేయండి',
+    partnerPasswordMismatchError:
+      'కొత్త పాస్‌వర్డ్ మరియు నిర్ధారణ పాస్‌వర్డ్ సరిపోలలేదు. దయచేసి సరిచూసుకోండి.',
+    partnerResetSubmitBtn: 'కొత్త పాస్‌వర్డ్ సేవ్ చేయండి',
+    partnerResetSubmittingBtn: 'పాస్‌వర్డ్ అప్‌డేట్ అవుతోంది...',
+    partnerBackToLoginBtn: 'లాగిన్‌కు తిరిగి వెళ్ళండి',
+    partnerResetSuccessToast:
+      'కొత్త పాస్‌వర్డ్ అప్‌డేట్ అయింది! దయచేసి కొత్త పాస్‌వర్డ్‌తో లాగిన్ చేయండి',
+    validationError:
+      'దయచేసి సరైన పేరు, 10-అంకెల ఫోన్ నంబర్, ప్రాంతం మరియు వాహనం/సైకిల్ వివరాలు నమోదు చేయండి.',
+    partnerWelcomePrefix: 'స్వాగతం,',
+    partnerDutyOffLogoutBtn: 'లాగౌట్ (Duty OFF)',
+    partnerGpsLiveBadge: 'ఆన్‌లైన్ · లైవ్ GPS యాక్టివ్',
+    partnerGpsSearchingBadge: 'GPS లొకేషన్ తీసుకుంటోంది...',
+    partnerGpsManualFallbackTitle:
+      'GPS లభించకపోతే మీ ప్రస్తుత హైదరాబాద్ ప్రాంతాన్ని ఎంచుకోండి:',
     partnerGpsManualSelectLabel: 'నా ప్రస్తుత ప్రాంతం సెట్ చేయి',
+    partnerApprovedBadge: 'అప్రూవ్ చేసిన పార్టనర్',
+    partnerStatusPending: 'అప్రూవల్ పెండింగ్',
+    partnerStatusRejected: 'తిరస్కరించబడింది',
+    partnerPendingApprovalTitle: 'కస్టమర్ కేర్ అప్రూవల్ కోసం వేచి ఉంది',
+    partnerPendingApprovalDesc:
+      'మీ రిజిస్ట్రేషన్ పూర్తయింది. కస్టమర్ కేర్ (9491954341) మీ వివరాలు చూసి అప్రూవల్ ఇచ్చిన తర్వాత మాత్రమే మీరు డెలివరీ ఆర్డర్స్ చూడగలరు మరియు యాక్సెప్ట్ చేయగలరు.',
+    partnerRejectedTitle: 'మీ పార్టనర్ అకౌంట్ అప్రూవల్ నిలిపివేయబడింది',
+    partnerRejectedDesc:
+      'దయచేసి మరిన్ని వివరాల కోసం Sspart కస్టమర్ కేర్ (9491954341) ను సంప్రదించండి.',
+    partnerRegistrationPendingToast:
+      'రిజిస్ట్రేషన్ పూర్తయింది! కస్టమర్ కేర్ అప్రూవల్ తర్వాత మీకు డెలివరీలు కనిపిస్తాయి.',
+    partnerSendNewIdWhatsappBtn: 'కొత్త రైడర్ ID WhatsApp లో పంపండి',
+    partnerRefreshStatusBtn: 'అప్రూవల్ స్టేటస్ రీఫ్రెష్ చేయి',
+    partnerStatusRefreshedToast: 'అప్రూవల్ స్టేటస్ అప్‌డేట్ చేయబడింది.',
+    careCallLabel: 'కస్టమర్ కేర్',
+    partnerAvailableOrdersTitle: 'అందుబాటులో ఉన్న ఆర్డర్స్',
+    partnerMyBookingsTitle: 'మై బుకింగ్స్ (My Bookings)',
+    partnerMyBookingsSub:
+      'మీరు యాక్సెప్ట్ చేసిన, పికప్ చేసిన మరియు పూర్తి చేసిన డెలివరీ ఆర్డర్లు',
+    partnerPickupLabel: 'పికప్',
+    partnerDropLabel: 'డ్రాప్',
+    partnerItemLabel: 'వస్తువు / వివరాలు',
+    partnerAcceptBtn: 'Accept Order (ఆర్డర్ తీసుకోండి)',
+    partnerAcceptingLabel: 'యాక్సెప్ట్ అవుతోంది...',
+    partnerAcceptedBadge: 'యాక్సెప్ట్ చేయబడింది',
+    partnerMarkPickedUpBtn: 'పికప్ పూర్తయింది (Picked Up)',
+    partnerPickedUpBadge: 'పికప్ అయింది (On Route to Drop)',
+    partnerMarkDeliveredBtn: 'డెలివరీ పూర్తయింది (Delivered)',
+    partnerCompletedBadge: 'డెలివరీ పూర్తయింది',
+    partnerNoAvailableOrders:
+      'ప్రస్తుతం కొత్త బుకింగ్స్ లేవు · No active bookings right now — Ready for new orders',
+    partnerNoAcceptedOrders:
+      'ప్రస్తుతం యాక్టివ్ బుకింగ్స్ లేవు · No active bookings right now — Ready for new orders',
+    partnerAvailableStatLabel: 'అందుబాటులో ఉన్నవి',
+    partnerActiveStatLabel: 'యాక్టివ్ ఆర్డర్స్',
+    partnerCompletedStatLabel: 'పూర్తయిన ఆర్డర్స్',
+    partnerActiveTabLabel: 'యాక్టివ్ ఆర్డర్స్',
+    partnerCompletedTabLabel: 'పూర్తయిన ఆర్డర్స్',
+    partnerNoCompletedOrders:
+      'ప్రస్తుతం పూర్తయిన బుకింగ్స్ లేవు · No completed bookings right now — Ready for new orders',
+    partnerAcceptedToast: 'డెలివరీ ఆర్డర్ యాక్సెప్ట్ చేయబడింది!',
+    partnerPickedUpToast: 'పార్సల్ పికప్ అయింది! డ్రాప్ లొకేషన్‌కు వెళ్ళండి.',
+    partnerCompletedToast: 'డెలివరీ పూర్తయినట్లు అప్‌డేట్ చేయబడింది!',
     partnerKmAwayLabel: 'కి.మీ దూరంలో',
     partnerIncomingModalTitle: 'కొత్త డెలివరీ ఆర్డర్ వచ్చింది!',
-    partnerIncomingModalSub: '5–10 కి.మీ పరిధిలో కొత్త పికప్ అభ్యర్థన · వెంటనే స్పందించండి',
+    partnerIncomingModalSub:
+      'సమీప 10 కి.మీ పరిధిలో కొత్త పికప్ అభ్యర్థన · వెంటనే స్పందించండి',
     partnerDistanceLabel: 'ట్రిప్ దూరం',
     partnerEarningsLabel: 'మీ ఆదాయం',
     partnerAcceptActionBtn: 'ACCEPT (యాక్సెప్ట్)',
     partnerDeclineActionBtn: 'DECLINE (తిరస్కరించు)',
-    partnerOrderAlreadyClaimedToast: 'ఈ ఆర్డర్‌ను ఇప్పటికే మరో రైడర్ యాక్సెప్ట్ చేశారు.',
-    partnerOpenMapsNavBtn: 'నావిగేట్ / Google Maps లో తెరవండి',
+    partnerOrderAlreadyClaimedToast:
+      'ఈ ఆర్డర్‌ను ఇప్పటికే మరో రైడర్ యాక్సెప్ట్ చేశారు.',
     partnerPickupOtpAskLabel: 'పికప్ వద్ద కస్టమర్‌ను 4-అంకెల OTP అడగండి',
-    partnerAcceptingLabel: 'యాక్సెప్ట్ అవుతోంది...',
-    partnerAcceptPermissionErrorToast: 'బుకింగ్ స్టేటస్ అప్‌డేట్ చేయడానికి అనుమతి లేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.',
-    partnerAcceptNetworkErrorToast: 'నెట్‌వర్క్ సమస్య ఉంది. దయచేసి ఇంటర్నెట్ చెక్ చేసి మళ్ళీ ప్రయత్నించండి.',
-    partnerAcceptGenericErrorToast: 'బుకింగ్ అప్‌డేట్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.',
-    partnerSyncWarningToast: 'బుకింగ్స్ సింక్‌లో తాత్కాలిక సమస్య ఉంది. మళ్ళీ ప్రయత్నిస్తోంది...',
+    partnerAcceptPermissionErrorToast:
+      'బుకింగ్ స్టేటస్ అప్‌డేట్ చేయడానికి అనుమతి లేదు. దయచేసి కస్టమర్ కేర్‌ను సంప్రదించండి.',
+    partnerAcceptNetworkErrorToast:
+      'నెట్‌వర్క్ సమస్య ఉంది. దయచేసి ఇంటర్నెట్ చెక్ చేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerAcceptGenericErrorToast:
+      'బుకింగ్ అప్‌డేట్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    partnerSyncWarningToast:
+      'బుకింగ్స్ సింక్‌లో తాత్కాలిక సమస్య ఉంది. మళ్ళీ ప్రయత్నిస్తోంది...',
     partnerCustomerDetailsHeading: 'కస్టమర్ / సెండర్ & రిసీవర్ వివరాలు',
-    partnerSenderReceiverPhoneLabel: 'ఫోన్ నంబర్',
+    partnerCustomerLabel: 'కస్టమర్',
     partnerCallCustomerBtn: 'కాల్ చేయండి',
     partnerFullAddressLabel: 'పూర్తి చిరునామా / రూట్',
     partnerLoadingCustomerDetails: 'కస్టమర్ వివరాలు లోడ్ అవుతున్నాయి...',
-    gpsAccuracyLockedLabel: 'ఖచ్చితమైన GPS లాక్ అయింది',
-    gpsRefiningLabel: 'ఖచ్చితమైన GPS సిగ్నల్ తీసుకుంటోంది...',
-    careCustomersListTitle: 'కస్టమర్ వ్యూ — నమోదైన కస్టమర్ల వివరాలు',
-    careCustomersListSub: 'Firestore నుండి సింక్ అయిన కొత్తగా చేరిన మరియు నమోదైన కస్టమర్ల వివరాలు',
-    careRegisteredCustomersBtn: 'కస్టమర్ వ్యూ',
-    careBackHomeBtn: 'హోమ్ పేజీ',
-    careTotalCustomersLabel: 'మొత్తం కస్టమర్లు',
-    careSearchCustomersPlaceholder: 'పేరు, ఫోన్, ఇమెయిల్ లేదా అడ్రస్‌తో వెతకండి...',
-    careCustomersEmpty: 'ఇంకా నమోదైన కస్టమర్లు లేరు.',
-    careColCustomerName: 'కస్టమర్ పేరు',
-    careColPhone: 'ఫోన్ / కాంటాక్ట్ వివరాలు',
-    careColLocation: 'ప్రస్తుత / పికప్ లొకేషన్',
-    careColDateTime: 'తేదీ & సమయం',
-    careColEmailAddress: 'ఇమెయిల్ & చిరునామా',
-    careColJoinDate: 'నమోదు తేదీ & సమయం',
-    careGuestVisitorLabel: 'కస్టమర్',
-    careNoPhoneLabel: 'నంబర్ ఇంకా ఇవ్వలేదు',
-    careWhatsappBtn: 'WhatsApp',
-    emailLabel: 'ఇమెయిల్ (Email - ఐచ్ఛికం)',
-    emailPlaceholder: 'ఉదా: name@example.com',
-    addressInputLabel: 'చిరునామా / ప్రాంతం (Address / Locality)',
-    addressInputPlaceholder: 'మీ పూర్తి ఇల్లు / ఆఫీసు చిరునామా రాయండి',
-    trackingModalTitle: 'మీ రైడర్ వస్తున్నారు! (Live Tracking)',
-    trackingModalSub: 'రైడర్ లైవ్ లొకేషన్ మరియు పికప్ OTP వివరాలు',
-    trackingRiderOnWayBadge: 'రైడర్ లైవ్ లో మీ వైపు వస్తున్నారు',
-    trackingPartnerIdLabel: 'పార్టనర్ ID',
-    trackingBikeNumberLabel: 'బైక్ నంబర్',
-    trackingPickupOtpLabel: 'పికప్ OTP',
-    trackingPickupOtpHint: 'పార్సల్ ఇచ్చేటప్పుడు ఈ 4-అంకెల OTP రైడర్‌కు చెప్పండి',
-    trackingCallRiderBtn: 'రైడర్‌కు కాల్ చేయండి',
-    trackingOpenLiveMapBtn: 'Google Maps లో చూడండి',
-    trackingLiveMapTitle: 'రైడర్ లైవ్ లొకేషన్ మ్యాప్',
-    trackingDistanceAwayLabel: 'మీ పికప్ నుండి దూరం',
-    trackingLiveTrackBtn: 'లైవ్ ట్రాక్ చేయండి',
-    trackingWaitingGpsNote: 'రైడర్ GPS సిగ్నల్ కోసం వేచి చూస్తోంది...',
-    sameDayCardTitle: 'Same Day Delivery (సేమ్ డే డెలివరీ)',
-    sameDayCardDesc: 'అదే రోజు తక్షణ డోర్‌స్టెప్ పార్సల్ పికప్ మరియు వేగవంతమైన డెలివరీ',
-    sameDayMinChargeLabel: 'కనీస ఛార్జ్ (3 కి.మీ వరకు):',
-    sameDayExtraChargeLabel: 'అదనపు దూరం:',
-    sameDayExtraRateValue: 'అదనపు కి.మీకు ₹8',
-    sameDayPaymentSupported: 'తక్షణ ఆన్‌లైన్ & కార్డ్ పేమెంట్ సౌకర్యం ఉంది',
-    sameDayOption: 'సేమ్ డే డెలివరీ (3 కి.మీ ₹30 + ₹8/కి.మీ)',
-    sameDayFareRuleSub: 'మొదటి 3 కి.మీ వరకు ₹30 · ఆ తర్వాత ప్రతి అదనపు కి.మీకు ₹8 · ఆన్‌లైన్ & కార్డ్ పేమెంట్ అందుబాటులో ఉంది',
-    sameDayRateBreakdownLabel: 'సేమ్ డే డెలివరీ ఛార్జ్ (3 కి.మీ ₹30 + ₹8/కి.మీ):',
-    paymentMethodLabel: 'చెల్లింపు విధానం (Payment Method)',
-    paymentOnlineCardOption: 'తక్షణ ఆన్‌లైన్ / క్రెడిట్ లేదా డెబిట్ కార్డ్ / UPI',
-    paymentCodOption: 'పికప్ / డెలివరీ వద్ద నగదు (Cash)',
+    enableAlertsBtn: 'రింగ్‌టోన్ & అలర్ట్స్ ఆన్ చేయి',
+    alertsEnabledLabel: 'అలర్ట్‌లు సిద్ధంగా ఉన్నాయి',
+    testAlertBtn: 'రింగ్‌టోన్ టెస్ట్',
+    testAlertToast: 'డెలివరీ రింగ్‌టోన్ & వైబ్రేషన్ టెస్ట్ ప్లే అయింది!',
+    wakeLockActiveLabel: 'స్క్రీన్ Wake-Lock ఆన్',
+    wakeLockKeepAwakeBtn: 'స్క్రీన్ ఆన్ ఉంచు',
+    wakeLockUnsupportedLabel: 'Wake-Lock సపోర్ట్ లేదు',
+    partnerLoggedOutToast: 'మీరు డ్యూటీ నుండి లాగౌట్ అయ్యారు.',
+    footerText: 'S Spot Delivery Partner · హైదరాబాద్ రైడర్ నెట్‌వర్క్',
+    appInfoRatesBtn: 'యాప్ సమాచారం & రేట్లు',
   },
   en: {
-    brand: 'S Spot Courier',
-    subtitle: 'sspartcourier.online · Courier & Home Services',
+    appName: 'S Spot Delivery Partner',
+    appShortName: 'S Spot Partner',
+    appSubtitle: 'Hyderabad Bike & Cycle Delivery Rider Portal',
+    headerSubline: 'Hyderabad Rider Dispatch & Live Orders',
+    splashTitle: 'S Spot Delivery Partner',
+    splashSubtitle: 'Fast Hyderabad Parcel Dispatch & Live Orders',
+    splashActionBtn: 'Continue to Rider Login',
+    splashDashboardBtn: 'Continue to Start Duty',
     langToggle: 'తెలుగు',
-    navHome: 'Home',
-    navBookings: 'My Bookings',
-    navProfile: 'Profile',
-    navPartner: 'Partner Portal',
-    navAdmin: 'Care Login',
-    navLogin: 'Login',
-    cityTag: 'Hyderabad · Same-Day Courier & Spot Delivery',
-    heroTitle: 'Same-Day Courier & Trusted Home Repairs',
-    heroDesc:
-      'Rapid point-to-point courier and spot parcel delivery across Hyderabad, followed by verified home technician services at your doorstep with upfront, transparent pricing.',
-    homeServiceRuleTitle: 'Home Service Registration',
-    homeServiceRuleDesc: '₹199 only · Final repair quote provided after on-site inspection',
-    courierRuleTitle: 'Courier & Spot Delivery Rates',
-    courierRuleDesc: '₹30 up to 3 km · ₹8 per extra km beyond 3 km',
-    noteBannerPrefix: 'Note:',
-    noteBannerBody:
-      'Courier, Parcel & Instant Spot Delivery: ₹30 up to 3 km, then ₹8 per extra km. Home Technician Visiting Charge: ₹199.',
-    availableServices: 'S Spot Courier Services',
-    filterAll: 'All (16)',
-    filterServices: 'Home & Professional',
-    filterCourier: 'Courier',
-    regChargeLabel: 'Visiting Charge: ₹199',
-    courierLabel: '₹30 (≤3 km) + ₹8/extra km',
-    bookNow: 'Book Now',
-    estimatorTitle: 'Quick Courier Fare Estimator',
-    estimatorSub: 'Slide or adjust distance between Hyderabad pickup and drop points',
-    distanceLabel: 'Estimated Distance',
-    estimatedFareLabel: 'Estimated Courier Fare',
-    fareFormulaNote: 'Minimum ₹30 up to 3 km + ₹8 per extra km',
-    bookCourierAt: 'Book Courier at',
-    bookingsHistory: 'Your Bookings History',
-    bookingsSub: 'Track status of your home technician visits and parcel deliveries',
-    noBookingsTitle: 'No bookings in this view',
-    noBookingsDesc: 'Book a verified technician or same-day courier across Hyderabad.',
-    exploreServices: 'Browse Services',
-    statusAll: 'All',
-    statusPending: 'Pending',
-    statusAccepted: 'Accepted',
-    statusCompleted: 'Completed',
-    statusCancelled: 'Cancelled',
-    cancelBooking: 'Cancel',
-    rebookService: 'Book Again',
-    phoneLabel: 'Phone',
-    timeSlotLabel: 'Preferred Slot',
-    regFeeTag: 'Registration Charge',
-    courierFareTag: 'Estimated Courier Fare',
-    profileHeader: 'S Spot Courier Customer Profile',
-    editProfile: 'Edit Profile',
-    saveProfile: 'Save Changes',
-    savedAddresses: 'Saved Addresses',
-    addAddress: 'Add New Address',
-    addressLabelInput: 'Label (e.g. Home, Office)',
-    localityInput: 'Hyderabad Locality',
-    fullAddressInput: 'Flat / House No., Street, Landmark',
-    saveAddressBtn: 'Save Address',
-    removeBtn: 'Remove',
-    supportHelp: 'Customer Support & Help',
-    supportDesc: 'Hyderabad support desk for bookings, rescheduling, and billing clarity',
-    helplineLabel: 'Helpline (7:00 AM – 10:00 PM)',
-    faq1Q: 'What does the ₹199 registration charge cover?',
-    faq1A:
-      'It covers the technician doorstep visit and inspection in Hyderabad. Final work charges are shared transparently before repair begins.',
-    faq2Q: 'How fast is Sspart same-day courier delivery?',
-    faq2A: 'Pickups happen within 30 minutes and point-to-point drops complete within 2–4 hours across Hyderabad.',
-    techAdminMode: 'Partner / Admin Mode',
-    techAdminDesc: 'Switch to partner operations dashboard to review and accept incoming leads',
-    adminDashboard: 'S Spot Courier Admin & Delivery Dashboard',
-    adminSub: 'Live Hyderabad home service leads and parcel dispatch queue',
-    backToCustomer: 'Customer View',
-    totalLeads: 'Total Bookings',
-    pendingLeads: 'Pending (New)',
-    acceptedJobs: 'Accepted',
-    estimatedValue: 'Est. Lead Value',
-    newBookings: 'All Bookings Status',
-    searchPlaceholder: 'Search by customer, phone, or locality...',
-    customerLabel: 'Customer',
-    addressLabel: 'Address / Details',
-    acceptBtn: 'Accept Job',
-    completeBtn: 'Mark Completed',
-    callBtn: 'Call Now',
-    copyPhone: 'Copy Phone',
-    bookingModalTitle: 'Confirm Booking Details',
-    pickupLocality: 'Pickup Locality (Hyderabad)',
-    dropLocality: 'Drop Locality (Hyderabad)',
-    fullNameLabel: 'Full Name',
-    mobileNumberLabel: '10-Digit Mobile Number',
-    serviceAddressLabel: 'Doorstep Address & Landmark',
-    quickFillAddress: 'Fill from Saved Addresses:',
-    notesLabel: 'Issue or Parcel Notes (Optional)',
-    notesPlaceholder: 'Describe repair issue or parcel instructions...',
-    inspectionNotice:
-      'Final repair quote is confirmed on-site after inspection. Pay directly upon visit/delivery.',
-    confirmBookingBtn: 'Confirm Booking',
-    cancelBtn: 'Cancel',
-    validationError: 'Please enter your name, a valid 10-digit mobile number, and full address.',
-    bookingSuccessToast:
-      'Booking confirmed! Details sent to Sspart Customer Care (9491954341). Our team will reach out shortly.',
-    statusUpdatedToast: 'Booking status updated.',
-    phoneCopiedToast: 'Phone number copied to clipboard.',
-    profileSavedToast: 'Profile details updated.',
-    addressSavedToast: 'Saved address added.',
-    hyderabadMapTitle: 'Live Hyderabad Pickup & Drop Route Map',
-    hyderabadMapSub:
-      'Detect your live pickup location or tap anywhere on the map to pin your drop point',
-    useLiveLocation: 'Use My Current Location',
-    locatingLabel: 'Locating...',
-    locationDeniedError: 'Location access was declined. Select a locality or tap the map instead.',
-    pinPickupMode: 'Pin Pickup',
-    pinDropMode: 'Pin Drop',
-    pickupPointLabel: 'Pickup Location',
-    dropPointLabel: 'Drop Location',
-    liveGpsLabel: 'Live GPS Location',
-    mapPinLabel: 'Pinned on Map',
-    tapMapHint: 'Tap anywhere on the Hyderabad map to place the active pin',
-    routeDistanceLabel: 'Driving Distance',
-    routeDurationLabel: 'Est. Drive Time',
-    calculatingRoute: 'Calculating route...',
-    routeError: 'Unable to load route data. Please check your network or try again.',
-    mapsUnavailable: 'Unable to load Google Maps right now. You can still use locality distance estimates.',
-    dropAddressPlaceholder: 'Enter drop address (e.g. LB Nagar, Hyderabad)',
-    showRouteTrackingBtn: 'Show Route & Live Tracking',
-    gpsCapturedLabel: 'Current Live Location (GPS Captured)',
-    invalidDropAddress: 'Please enter a valid Hyderabad drop address.',
-    searchingAddress: 'Finding address...',
-    liveTrackingActive: 'Live Courier Tracking Active',
-    stopTracking: 'Pause Tracking',
-    incomingAlertTitle: 'New Booking Received! (కొత్త బుకింగ్)',
-    incomingAlertBody: 'A new parcel delivery or home service booking has arrived.',
-    stopRingtoneBtn: 'Stop Ringtone',
-    acceptAndSilenceBtn: 'Accept & Silence',
-    enableAlertsBtn: 'Enable Sound & Alerts',
-    alertsEnabledLabel: 'Alerts Enabled',
-    testAlertBtn: 'Test Alert Ringtone',
-    ringingStatus: 'Incoming booking alert ringing',
-    loginTitle: 'S Spot Courier - sspartcourier.online',
-    loginSub: 'Sign in with your Name and Phone Number',
-    loginNameLabel: 'Name (పేరు)',
-    loginNamePlaceholder: 'Enter your name',
-    invalidNameMsg: 'Please enter your name!',
-    loginPhoneLabel: 'Phone Number (ఫోన్ నంబర్)',
-    loginPhonePlaceholder: '10-digit phone number',
-    sendOtpBtn: 'Send OTP',
-    sendingOtpBtn: 'Sending OTP...',
-    invalidPhoneMsg: 'Please enter a valid 10-digit phone number!',
-    otpSentNotice: 'Firebase OTP sent via SMS to your phone.',
-    enterOtpLabel: 'OTP',
-    otpPlaceholder: 'Enter 6-digit OTP',
-    verifyOtpBtn: 'Verify OTP',
-    verifyingOtpBtn: 'Verifying...',
-    otpRequiredFirstMsg: 'Please click "Send OTP" first to receive your OTP.',
-    invalidOtpFormatMsg: 'Please enter a valid 6-digit OTP.',
-    wrongOtpMsg: 'Invalid OTP! Please check your SMS code and try again.',
-    otpExpiredMsg: 'OTP expired. Please click "Send OTP" again.',
-    phoneAuthDisabledMsg: 'Phone Authentication is not enabled in Firebase Console. Enable Phone under Authentication -> Sign-in method.',
-    phoneAuthDomainErrorMsg: 'This domain is not in Firebase Authorized Domains. Add sspartcourier.vercel.app or your current domain in Firebase Console.',
-    phoneAuthBillingErrorMsg: 'Firebase Phone Auth SMS requires billing enabled or a configured test phone number in Firebase Console.',
-    phoneAuthTooManyMsg: 'Too many OTP attempts. Please wait a moment and try again.',
-    accessRestrictedError: 'Access restricted to authorized number only.',
-    continueSignInBtn: 'Continue & Sign In',
-    devBypassBtn: 'Developer Mode (9491954341 · No OTP)',
-    bookingSignInPromptTitle: 'Sign in to continue booking',
-    bookingSignInPromptSub: 'Enter your Name and Phone Number to proceed with courier/delivery booking',
-    changeNumberBtn: 'Change Number',
-    resendOtpBtn: 'Resend OTP',
-    loginSuccessTitle: 'Verification Successful!',
-    loginRedirectingMsg: 'Entering website...',
-    welcomeAppToast: 'Welcome to S Spot Courier - sspartcourier.online!',
-    loggedInAccountLabel: 'Signed-in Mobile',
-    logoutBtn: 'Log Out',
-    loggedOutToast: 'You have signed out.',
-    notSignedInLabel: 'OTP verification not completed yet',
-    signInWithOtpBtn: 'Sign In with OTP',
-    sspartServicesTitle: 'S Spot Courier Services',
-    deliveryCourierSectionTitle: 'Delivery & Courier Services',
-    courierBookingCardTitle: 'Courier & Parcel Booking',
-    courierBookingCardDesc: 'Doorstep parcel pickup and safe delivery',
-    deliveryTrackingCardTitle: 'Delivery Boy Live Tracking',
-    deliveryTrackingCardDesc: 'Live map route from pickup to drop',
-    technicianSectionTitle: 'Technician Services',
-    elecPlumbCardTitle: 'Electrician & Plumber',
-    elecPlumbCardDesc: 'Urgent home repair and technician services',
-    otherTechCardTitle: 'Other Technician Services',
-    otherTechCardDesc: 'Appliance repair and home services',
-    serviceSelectedToastSuffix: 'selected!',
-    spotDeliveryHubTitle: 'S Spot Courier - sspartcourier.online',
-    instantBookingKicker: 'Instant Booking · Hyderabad',
-    serviceTypeLabel: 'Service Type:',
-    spotDeliveryOption: 'Instant Spot Delivery',
-    standardCourierOption: 'Standard Courier & Parcel',
-    pickupGpsFieldLabel: 'Pickup Location (GPS):',
-    dropAddressFieldLabel: 'Drop Location Address:',
-    spotDropPlaceholder: 'Enter destination address (e.g. D-Mart, Vanasthalipuram)',
-    bookAndShowRouteBtn: 'Book & Show Live Route',
-    gpsAutoSetLabel: 'Current live GPS location auto-set',
-    sendingTabLabel: "I'm sending",
-    receivingTabLabel: "I'm receiving",
-    pickupYourLocationValue: 'Pickup (your location)',
-    dropYourLocationValue: 'Drop (your location)',
-    recipientsAddressPlaceholder: "Recipient's address",
-    sendersAddressPlaceholder: "Sender's pickup address",
-    continueBtnLabel: 'Continue',
-    enterRecipientError: "Please enter recipient's address.",
-    enterSenderError: "Please enter sender's pickup address.",
-    gpsActiveSubLabel: 'Current live GPS location active',
-    gpsLiveActiveDisplay: 'Current Live GPS Location Active',
-    fetchingLocationLabel: 'Fetching location...',
-    enterPickupOrGpsPlaceholder: 'Type Hyderabad area/colony or Drop Pin on Map',
-    enterDropOrGpsPlaceholder: 'Type Hyderabad area/colony or Drop Pin on Map',
-    dropRecipientLabel: "Drop Location (Recipient's Address)",
-    pickupSenderLabel: "Pickup Location (Sender's Address)",
-    searchDropOrMapPlaceholder: 'Type recipient Hyderabad area/colony or Drop Pin on Map',
-    searchSenderOrMapPlaceholder: 'Type sender Hyderabad area/colony or Drop Pin on Map',
-    selectOnMapTitle: 'Select on Map',
-    dropPinOnMapBtn: 'Drop Pin on Map',
-    loadingAddressLabel: 'Loading address...',
-    typeLocationOrMapPlaceholder: 'Type any Hyderabad area/colony or Drop Pin on Map',
-    gpsUnsupportedError: 'Geolocation is not supported by this browser. Please enter your pickup address manually.',
-    gpsUnavailableError: 'Current GPS location is unavailable right now. Please try again or type your pickup address.',
-    gpsTimeoutError: 'Location request timed out. Please click the GPS icon again or enter your pickup address.',
-    safetyPolicyTitle: 'Safety Policy',
-    safetyPolicyKicker: 'Sspart Courier Guidelines',
-    restrictedItemsHeading: 'Restricted Items We Do Not Carry',
-    verifiedAtPickupNote: 'Verified at pickup for safety',
-    restrictedCashTitle: 'Cash & valuables (నగదు & బంగారం)',
-    restrictedCashDesc: 'Currency notes, gold, silver, precious stones, and high-value bullion.',
-    restrictedAlcoholTitle: 'Alcohol & narcotics (మద్యం & నిషేధిత వస్తువులు)',
-    restrictedAlcoholDesc: 'Liquor, beer, tobacco products, illegal drugs, and banned substances.',
-    restrictedHazardousTitle: 'Hazardous materials (ప్రమాదకర వస్తువులు)',
-    restrictedHazardousDesc: 'Fireworks, flammable liquids, gas cylinders, acids, and weapons.',
-    sspartCourierServicesTitle: 'S Spot Courier - sspartcourier.online',
-    spotDeliveryCardTitle: 'Instant Spot Delivery',
-    spotDeliveryCardDesc: 'On-demand pickup and rapid doorstep delivery in minutes',
-    homeTechSectionTitle: 'Home & Professional Services',
-    allTechniciansCardTitle: 'All Technician Services',
-    allTechniciansCardDesc:
-      'Electrician, plumber, AC mechanic, carpenter & all home repair services',
-    careLoginTitle: 'S Spot Courier Customer Care Login',
-    careLoginSub: 'Authorized staff only (OTP verification required)',
-    carePinPlaceholder: 'Enter 9491954341',
-    careLoginBtn: 'Open Care Dashboard',
-    careLoginInvalid: 'Incorrect Customer Care number. Please enter 9491954341.',
-    carePanelTitle: 'Customer Care Live Panel',
-    careOnlineStatus: 'Online',
-    careLogoutBtn: 'Care Log Out',
-    careDirectHelpLabel: 'For urgent bookings or immediate assistance:',
-    careCallLabel: 'Customer Care',
-    careWaitingEmpty: 'Waiting for incoming bookings... Alerts will ring here when a customer books.',
-    completedLeads: 'Completed',
-    careStatusNew: 'New',
-    careStatusAccepted: 'Accepted',
-    careStatusCompleted: 'Completed',
-    careMarkCompletedBtn: 'Mark Completed',
-    heroCareSub: 'For courier, delivery & technician assistance',
-    heroCareTitle: 'Customer Care Support Available',
-    heroCourierBookBtn: 'Courier, Parcel & Delivery Booking',
-    heroTechnicianBookBtn: 'Technician Booking',
-    carePhoneLabel: 'Customer Care Mobile Number',
-    careSendOtpBtn: 'Send Care OTP',
-    careUnauthorizedError:
-      'Not an official Customer Care number. Regular customers cannot sign in here.',
-    careOtpSentInfo: 'OTP sent to your Care number:',
-    careOtpTestHint: 'Your Care OTP (SMS preview):',
-    careEnterOtpLabel: 'Enter 4-Digit OTP',
-    careVerifyLoginBtn: 'Verify & Open Dashboard',
-    careBackToPhoneBtn: 'Change Number / Go Back',
-    careLoginSuccessToast: 'Customer Care login verified!',
-    savingBookingLabel: 'Saving booking...',
-    firestoreLiveSyncedLabel: 'Firestore Live Sync Active',
-    totalDeliveryChargeLabel: 'Total Delivery Fare (₹30 up to 3 km + ₹8/extra km):',
-    distanceInputLabel: 'Distance (km)',
-    instantBookAtBtn: 'Book Delivery Now',
-    pickupCustomPlaceholder: 'e.g. Turkayamjal / Vanasthalipuram',
-    dropCustomPlaceholder: 'e.g. Dilsukhnagar / LB Nagar',
-    whatsappSendBtn: 'Send via WhatsApp',
-    courierPerKmChargeLabel: 'Total Courier Fare (₹30 up to 3 km + ₹8/extra km):',
-    courierPerKmSub: '₹30 base fare up to 3 km · +₹8 per extra km',
-    spotFareRuleSub: '₹30 base fare up to 3 km · +₹8 per extra km',
-    bookCourierBtnLabel: 'Book Courier',
-    techVisitChargeTitle: 'Home Technician Visiting Charge',
-    techVisitChargeSub:
-      'Pay the ₹199 visiting charge via Company QR or UPI app to book your technician visit',
-    scanAndPayQrTitle: 'Company QR Code · Scan & Pay',
-    upiIdLabel: 'UPI ID',
-    copyUpiBtn: 'Copy UPI ID',
-    upiCopiedToast: 'Copied',
-    pay199NowBtn: 'Pay ₹199 Now',
-    upiAppsSupported: 'Supports BHIM UPI, PhonePe, Google Pay, Paytm & VYOM',
-    guestCustomerLabel: 'S Spot Courier Customer',
-    selectPickupPlaceholder: 'Select Pickup Locality',
-    distancePlaceholder: 'Enter km (e.g. 5)',
-    techTermsTitle: 'Home Technician Service Terms & Liability',
-    techTermsKicker: 'Important Notice for Home Technician Visits',
-    techPlatformRoleTitle: 'Platform Role',
-    techPlatformRoleTe: '',
-    techPlatformRoleEn:
-      'Sspart is only a platform to connect you with independent service technicians. We are not responsible for the quality, execution, or completion of the work. All service estimates, labor charges, and final payments for repairs must be settled directly with the technician. Sspart has no liability or involvement in the repair work or charges.',
-    techCustomerLiabilityTitle: 'Customer Responsibility & Liability',
-    techCustomerLiabilityTe: '',
-    techCustomerLiabilityEn:
-      'The customer is solely responsible for monitoring and supervising the technician closely at their home. Sspart is not responsible or liable for any loss, theft, damage, or any untoward incidents during the service. Ensuring safety and overseeing the work is entirely the customer’s responsibility.',
-    ratingCompletedBadge: '✔ Booking Completed',
-    ratingModalTitle: 'Share Your Feedback',
-    ratingSelectPrompt: 'Select a rating',
-    ratingErrorSelectStar: 'Please select at least 1 star rating!',
-    ratingCommentPlaceholder: 'Write about your experience (optional)...',
-    ratingSubmitBtn: 'Submit Rating',
-    ratingSubmittingBtn: 'Saving rating...',
-    ratingSuccessToast: 'Thank you! Your rating has been recorded.',
-    rateServiceBtn: 'Rate Service',
-    ratedBadgeLabel: 'Your Rating',
-    ratingSendWhatsappBtn: 'Send via WhatsApp',
-    partnerPortalTitle: 'S Spot Courier - Delivery Partner Portal',
-    partnerPortalSub: 'Duty Login & Live Delivery Bookings',
-    partnerLoginTab: 'Login',
-    partnerRegisterTab: 'New Registration',
+    partnerHomeHeroTitle: 'S Spot Courier Partner',
+    startNavigationBtn: 'Start Navigation (Google Maps)',
+    liveMapGpsActiveLabel: 'Live GPS · Hyderabad',
+    liveMapCenterBtnLabel: 'My GPS',
+    partnerLoginTab: 'Rider Login',
+    partnerRegisterTab: 'New Registration (Bike / Cycle)',
     partnerIdOrPhoneLabel: 'Mobile Number or Partner ID',
     partnerIdOrPhonePlaceholder: 'e.g. 9876543210 or SSP-1234',
-    partnerLoginBtn: '🔔 Login (Duty ON)',
+    partnerLoginBtn: 'Login (Duty ON)',
     partnerNameLabel: 'Full Name',
     partnerNamePlaceholder: 'e.g. Suresh Kumar',
     partnerPhoneLabel: 'Mobile Number (WhatsApp)',
     partnerPhonePlaceholder: '10-digit WhatsApp mobile number',
     partnerAreaLabel: 'Area in Hyderabad',
     partnerAreaPlaceholder: 'e.g. Vanasthalipuram / LB Nagar',
-    partnerBikeLabel: 'Bike / Vehicle Number',
-    partnerBikePlaceholder: 'e.g. TS 07 AB 1234',
+    partnerBikeLabel: 'Bike / Cycle Details',
+    partnerBikePlaceholder: 'e.g. TS 07 AB 1234 or BICYCLE',
     partnerRegisterBtn: 'Create Partner ID & Register',
-    partnerWelcomePrefix: 'Welcome,',
-    partnerAvailableOrdersTitle: '📦 Available Delivery Orders',
-    partnerMyDeliveriesTitle: '🛵 My Accepted Deliveries',
-    partnerPickupLabel: 'Pickup',
-    partnerDropLabel: 'Drop',
-    partnerItemLabel: 'Parcel / Item',
-    partnerAcceptBtn: 'Accept Booking',
-    partnerAcceptedBadge: '✔ You accepted this delivery',
-    partnerMarkDeliveredBtn: 'Mark Delivered',
-    partnerCompletedBadge: '✔ Delivered',
-    partnerSendWhatsappConfirmBtn: 'Confirm on Admin WhatsApp',
-    partnerSendNewIdWhatsappBtn: 'Send New Rider ID via WhatsApp',
-    partnerNoAvailableOrders: 'No pending courier orders right now. New bookings appear here automatically.',
-    partnerNoAcceptedOrders: 'You have not accepted any delivery orders yet.',
-    partnerRegisteredToast: 'Congratulations! Your Delivery Partner ID has been created.',
-    partnerAcceptedToast: 'Delivery order accepted and synced!',
-    partnerCompletedToast: 'Delivery marked as completed!',
-    partnerNotFoundError: 'No Partner ID matches that Mobile/ID. Please complete New Registration.',
-    partnerAlreadyRegisteredNotice: 'Your Partner ID is already registered on this account. Sign in via Login.',
-    partnerAssignedLabel: 'Delivery Partner',
-    partnerCardDesc: 'Register for an S Spot Rider ID or claim live courier & spot delivery orders',
-    bookingDispatchedNote: 'Sent live to S Spot Customer Care (9491954341) and active Delivery Riders.',
-    sendCareAlertWhatsappBtn: 'Send WhatsApp Care Alert',
-    partnerPendingApprovalTitle: '⏳ Waiting for Customer Care Approval',
-    partnerPendingApprovalDesc:
-      'Your registration is saved with status "pending". You cannot view or accept delivery orders until Customer Care (9491954341) approves your Partner ID.',
-    partnerRejectedTitle: '✖ Partner Account Suspended / Rejected',
-    partnerRejectedDesc:
-      'Please contact Sspart Customer Care (9491954341) for assistance with your Rider ID.',
-    partnerApprovedBadge: '✔ Approved Delivery Partner',
-    partnerRegistrationPendingToast:
-      'Registration submitted! Status is pending until Customer Care approves your ID.',
-    carePartnerApprovalsTitle: '🛵 Delivery Boy Approvals',
-    carePartnerApprovalsSub:
-      'Approve pending delivery boy registrations to unlock live customer bookings on their device',
-    carePartnerPendingEmpty: 'No delivery partners registered yet.',
-    careApprovePartnerBtn: 'Approve',
-    careRejectPartnerBtn: 'Reject / Pause',
-    partnerStatusPending: 'Pending Approval',
-    partnerStatusApproved: 'Approved',
-    partnerStatusRejected: 'Rejected',
-    partnerStatusUpdatedToast: 'Delivery partner status updated.',
     partnerPasswordLabel: 'Password',
     partnerPasswordPlaceholder: 'Minimum 6 characters',
     partnerPasswordMinError: 'Please enter a password of at least 6 characters.',
-    partnerInvalidCredentialsError: 'Invalid Mobile Number / Partner ID or Password. Please try again.',
-    partnerDuplicatePhoneError: 'This Mobile Number is already registered. Please sign in on the Login tab.',
-    partnerLoginSubNote: 'Sign in directly with your Mobile Number (or Partner ID) and Password',
-    partnerDutyOffLogoutBtn: '🔕 Logout (Duty OFF)',
-    partnerGpsLiveBadge: '🟢 ONLINE · Live GPS Active',
-    partnerGpsSearchingBadge: '📡 Acquiring Live GPS...',
-    partnerGpsManualFallbackTitle: 'GPS unavailable? Select your current Hyderabad zone:',
+    partnerInvalidCredentialsError:
+      'Invalid Mobile Number / Partner ID or Password. Please try again.',
+    partnerAccountNotFoundError:
+      'No Delivery Partner account found for that Mobile Number or Partner ID. Please check it or register as a new partner.',
+    partnerWrongPasswordError:
+      'Incorrect password. Please check your password and try again.',
+    partnerLegacyNoPasswordError:
+      'This older Partner ID does not have a login password set. Please register with your 10-digit mobile number or contact Customer Care.',
+    partnerNetworkConnectionError:
+      'Unable to connect to the database. Please check your internet connection and try again.',
+    partnerPermissionDeniedError:
+      'Database permission denied while signing in. Please contact Customer Care (9491954341).',
+    partnerDuplicatePhoneError:
+      'This Mobile Number is already registered. Please sign in on the Login tab.',
+    partnerLoginSubNote:
+      'Sign in directly with your Mobile Number (or Partner ID) and Password',
+    partnerForgotPasswordLink: 'Forgot Password? Create New Password',
+    partnerResetTitle: 'Create New Password',
+    partnerResetSubNote:
+      'Enter your registered mobile number or Partner ID to set a new login password.',
+    partnerNewPasswordLabel: 'New Password',
+    partnerConfirmPasswordLabel: 'Confirm New Password',
+    partnerConfirmPasswordPlaceholder: 'Re-enter your new password',
+    partnerPasswordMismatchError:
+      'New password and confirm password do not match. Please check and try again.',
+    partnerResetSubmitBtn: 'Save New Password',
+    partnerResetSubmittingBtn: 'Updating Password...',
+    partnerBackToLoginBtn: 'Back to Login',
+    partnerResetSuccessToast:
+      'Password updated successfully! Please log in with your new password',
+    validationError:
+      'Please enter your name, 10-digit mobile number, Hyderabad area, and vehicle/cycle details.',
+    partnerWelcomePrefix: 'Welcome,',
+    partnerDutyOffLogoutBtn: 'Logout (Duty OFF)',
+    partnerGpsLiveBadge: 'ONLINE · Live GPS Active',
+    partnerGpsSearchingBadge: 'Acquiring Live GPS...',
+    partnerGpsManualFallbackTitle:
+      'GPS unavailable? Select your current Hyderabad zone:',
     partnerGpsManualSelectLabel: 'Set Current Area',
+    partnerApprovedBadge: 'Approved Delivery Partner',
+    partnerStatusPending: 'Pending Approval',
+    partnerStatusRejected: 'Rejected',
+    partnerPendingApprovalTitle: 'Waiting for Customer Care Approval',
+    partnerPendingApprovalDesc:
+      'Your registration is saved with status "pending". You cannot view or accept delivery orders until Customer Care (9491954341) approves your Partner ID.',
+    partnerRejectedTitle: 'Partner Account Suspended / Rejected',
+    partnerRejectedDesc:
+      'Please contact Sspart Customer Care (9491954341) for assistance with your Rider ID.',
+    partnerRegistrationPendingToast:
+      'Registration submitted! Status is pending until Customer Care approves your ID.',
+    partnerSendNewIdWhatsappBtn: 'Send New Rider ID via WhatsApp',
+    partnerRefreshStatusBtn: 'Check Approval Status Now',
+    partnerStatusRefreshedToast: 'Partner approval status refreshed.',
+    careCallLabel: 'Customer Care',
+    partnerAvailableOrdersTitle: 'Available Orders',
+    partnerMyBookingsTitle: 'My Bookings (మై బుకింగ్స్)',
+    partnerMyBookingsSub:
+      'Your assigned active deliveries, pickup progress, and completed trips',
+    partnerPickupLabel: 'Pickup',
+    partnerDropLabel: 'Drop',
+    partnerItemLabel: 'Parcel / Item',
+    partnerAcceptBtn: 'Accept Order (ఆర్డర్ తీసుకోండి)',
+    partnerAcceptingLabel: 'Accepting...',
+    partnerAcceptedBadge: 'Accepted',
+    partnerMarkPickedUpBtn: 'Mark Picked Up',
+    partnerPickedUpBadge: 'Picked Up (En Route to Drop)',
+    partnerMarkDeliveredBtn: 'Mark Delivered',
+    partnerCompletedBadge: 'Delivered',
+    partnerNoAvailableOrders:
+      'No active bookings right now / ప్రస్తుతం కొత్త బుకింగ్స్ లేవు — Ready for new orders',
+    partnerNoAcceptedOrders:
+      'No active bookings right now / ప్రస్తుతం కొత్త బుకింగ్స్ లేవు — Ready for new orders',
+    partnerAvailableStatLabel: 'Available',
+    partnerActiveStatLabel: 'Active Orders',
+    partnerCompletedStatLabel: 'Completed Orders',
+    partnerActiveTabLabel: 'Active Orders',
+    partnerCompletedTabLabel: 'Completed Orders',
+    partnerNoCompletedOrders:
+      'No completed bookings right now / ప్రస్తుతం పూర్తయిన బుకింగ్స్ లేవు — Ready for new orders',
+    partnerAcceptedToast: 'Delivery order accepted and synced!',
+    partnerPickedUpToast: 'Marked as Picked Up! Head to drop location.',
+    partnerCompletedToast: 'Delivery marked as completed!',
     partnerKmAwayLabel: 'km away',
     partnerIncomingModalTitle: 'New Delivery Order Incoming!',
-    partnerIncomingModalSub: 'Live pickup request within 5–10 km · Respond immediately',
+    partnerIncomingModalSub:
+      'Live pickup request within 10 km · Respond immediately',
     partnerDistanceLabel: 'Trip Distance',
     partnerEarningsLabel: 'Earnings',
     partnerAcceptActionBtn: 'ACCEPT',
     partnerDeclineActionBtn: 'DECLINE',
-    partnerOrderAlreadyClaimedToast: 'This order was already claimed by another rider.',
-    partnerOpenMapsNavBtn: 'Navigate / Open in Google Maps',
-    partnerPickupOtpAskLabel: 'Ask customer for the 4-digit Pickup OTP at pickup',
-    partnerAcceptingLabel: 'Accepting...',
-    partnerAcceptPermissionErrorToast: 'Permission issue updating booking status. Please contact Customer Care or try again.',
-    partnerAcceptNetworkErrorToast: 'Network issue updating booking status. Please check your connection and try again.',
-    partnerAcceptGenericErrorToast: 'Unable to update booking status right now. Please try again.',
-    partnerSyncWarningToast: 'Temporary network or permission issue syncing bookings.',
+    partnerOrderAlreadyClaimedToast:
+      'This order was already claimed by another rider.',
+    partnerPickupOtpAskLabel:
+      'Ask customer for the 4-digit Pickup OTP at pickup',
+    partnerAcceptPermissionErrorToast:
+      'Permission issue updating booking status. Please contact Customer Care or try again.',
+    partnerAcceptNetworkErrorToast:
+      'Network issue updating booking status. Please check your connection and try again.',
+    partnerAcceptGenericErrorToast:
+      'Unable to update booking status right now. Please try again.',
+    partnerSyncWarningToast:
+      'Temporary network or permission issue syncing bookings.',
     partnerCustomerDetailsHeading: 'Customer / Sender & Receiver Details',
-    partnerSenderReceiverPhoneLabel: 'Phone',
-    partnerCallCustomerBtn: 'Call Now',
+    partnerCustomerLabel: 'Customer',
+    partnerCallCustomerBtn: 'Call Customer',
     partnerFullAddressLabel: 'Full Route / Address',
     partnerLoadingCustomerDetails: 'Loading customer details...',
-    gpsAccuracyLockedLabel: 'Exact GPS locked',
-    gpsRefiningLabel: 'Refining exact GPS signal...',
-    careCustomersListTitle: 'కస్టమర్ వ్యూ — Registered Customers',
-    careCustomersListSub: 'Newly added and registered customers synced live from Firebase Firestore',
-    careRegisteredCustomersBtn: 'కస్టమర్ వ్యూ',
-    careBackHomeBtn: 'Home',
-    careTotalCustomersLabel: 'Total Customers',
-    careSearchCustomersPlaceholder: 'Search by name, phone, email, or address...',
-    careCustomersEmpty: 'No registered customers synced from Firestore yet.',
-    careColCustomerName: 'Customer Name',
-    careColPhone: 'Phone & Contact Info',
-    careColLocation: 'Current / Pickup Location',
-    careColDateTime: 'Date & Time',
-    careColEmailAddress: 'Email & Address',
-    careColJoinDate: 'Registration Date & Time',
-    careGuestVisitorLabel: 'Customer',
-    careNoPhoneLabel: 'Not provided yet',
-    careWhatsappBtn: 'WhatsApp',
-    emailLabel: 'Email Address (Optional)',
-    emailPlaceholder: 'e.g. name@example.com',
-    addressInputLabel: 'Full Address / Locality',
-    addressInputPlaceholder: 'Enter your house, street, or locality in Hyderabad',
-    trackingModalTitle: 'Rider Assigned & On The Way!',
-    trackingModalSub: 'Live rider location and Pickup OTP verification',
-    trackingRiderOnWayBadge: 'Rider live GPS moving toward pickup',
-    trackingPartnerIdLabel: 'Partner ID',
-    trackingBikeNumberLabel: 'Bike Number',
-    trackingPickupOtpLabel: 'Pickup OTP',
-    trackingPickupOtpHint: 'Share this 4-digit OTP with your rider at pickup',
-    trackingCallRiderBtn: 'Call Rider',
-    trackingOpenLiveMapBtn: 'Open Live Map',
-    trackingLiveMapTitle: 'Live Rider Location Map',
-    trackingDistanceAwayLabel: 'Rider distance from pickup',
-    trackingLiveTrackBtn: 'Live Track Rider',
-    trackingWaitingGpsNote: 'Waiting for rider GPS ping...',
-    sameDayCardTitle: 'Same Day Delivery',
-    sameDayCardDesc: 'Express doorstep parcel pickup & rapid delivery within the same day',
-    sameDayMinChargeLabel: 'Minimum Charge (Up to 3 km):',
-    sameDayExtraChargeLabel: 'Additional Distance:',
-    sameDayExtraRateValue: '₹8 per extra km',
-    sameDayPaymentSupported: 'Instant Online & Card Payment Supported',
-    sameDayOption: 'Same Day Delivery (₹30 up to 3 km + ₹8/extra km)',
-    sameDayFareRuleSub: '₹30 up to 3 km · ₹8 per extra km · Instant Online & Card Payment Supported',
-    sameDayRateBreakdownLabel: 'Same Day Delivery Charge (₹30 + ₹8/km):',
-    paymentMethodLabel: 'Payment Method',
-    paymentOnlineCardOption: 'Instant Online / Credit or Debit Card / UPI',
-    paymentCodOption: 'Cash at Pickup / Delivery',
+    enableAlertsBtn: 'Enable Sound & Alerts',
+    alertsEnabledLabel: 'Alerts Enabled',
+    testAlertBtn: 'Test Ringtone',
+    testAlertToast: 'Dispatch ringtone & vibration test played!',
+    wakeLockActiveLabel: 'Screen Wake-Lock ON',
+    wakeLockKeepAwakeBtn: 'Keep Screen Awake',
+    wakeLockUnsupportedLabel: 'Wake-Lock unsupported',
+    partnerLoggedOutToast: 'You have logged out from duty.',
+    footerText: 'S Spot Delivery Partner · Hyderabad Rider Network',
+    appInfoRatesBtn: 'App Info & Rates',
   },
 };

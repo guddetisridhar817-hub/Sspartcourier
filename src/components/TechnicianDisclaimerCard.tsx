@@ -1,69 +1,74 @@
-import { AlertTriangle, ShieldAlert } from 'lucide-react';
-import { Language } from '../types';
-import { TRANSLATIONS } from '../data/sspartData';
+import { AlertTriangle, Wrench } from 'lucide-react';
+import type { Language } from '../types';
 
 interface TechnicianDisclaimerCardProps {
   lang: Language;
-  compact?: boolean;
 }
 
 export function TechnicianDisclaimerCard({
   lang,
-  compact = false,
 }: TechnicianDisclaimerCardProps) {
-  const t = TRANSLATIONS[lang];
+  const isTe = lang === 'te';
+
+  const items = isTe
+    ? [
+        '₹199 హోమ్ సర్వీస్ రిజిస్ట్రేషన్ ఛార్జీ టెక్నీషియన్ విజిట్ మరియు సమస్య తనిఖీ (Inspection) కోసం మాత్రమే వర్తిస్తుంది.',
+        'విడి భాగాలు, మెటీరియల్ ఖర్చు మరియు అదనపు రిపేర్ ఛార్జీలు పని ప్రారంభించే ముందు కస్టమర్‌కు స్పష్టంగా తెలియజేసి అంగీకారం తీసుకుంటారు.',
+        'టెక్నీషియన్ల సేవలు స్వతంత్ర భాగస్వాముల ద్వారా అందించబడతాయి; పని నాణ్యత లేదా వివాదాలపై సహాయం కోసం 9491954341 కస్టమర్ కేర్‌ను సంప్రదించవచ్చు.',
+        'విలువైన వస్తువులు, నగదు లేదా సున్నితమైన పరికరాలను సర్వీస్ సమయంలో కస్టమర్లు స్వయంగా జాగ్రత్తగా చూసుకోవాలి.',
+      ]
+    : [
+        'The ₹199 registration fee covers technician visit and primary issue inspection only.',
+        'Spare parts, materials, and repair labor estimates are confirmed with the customer before any work begins.',
+        'Home services are fulfilled by verified independent technicians; for dispute support or escalation, contact Customer Care at 9491954341.',
+        'Customers are advised to secure valuables, cash, and personal items while home repair work is underway.',
+      ];
 
   return (
     <section
-      aria-label={t.techTermsTitle}
-      className={`rounded-3xl border border-amber-200/85 bg-amber-50/60 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_12px_28px_-12px_rgba(217,119,6,0.12)] ${
-        compact ? 'p-4 sm:p-5 space-y-3.5' : 'p-6 sm:p-7 space-y-4'
-      }`}
+      aria-label={
+        isTe
+          ? 'హోమ్ టెక్నీషియన్ సర్వీస్ నిబంధనలు'
+          : 'Home Technician Service Terms & Liability'
+      }
+      className="bento-card p-5 sm:p-6 space-y-4"
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 shadow-2xs">
-          <ShieldAlert className="w-4 h-4" />
+        <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/80 text-[#EA580C] flex items-center justify-center shrink-0">
+          <Wrench className="w-5 h-5" />
         </div>
-        <div>
-          <h3 className="text-xs sm:text-sm font-extrabold text-amber-950">
-            {t.techTermsTitle}
+        <div className="min-w-0">
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+            {isTe
+              ? 'హోమ్ టెక్నీషియన్ సర్వీస్ నిబంధనలు & బాధ్యత'
+              : 'Home Technician Service Terms & Liability'}
           </h3>
-          <p className="text-[11px] font-medium text-amber-800 mt-0.5">
-            {t.techTermsKicker}
+          <p className="text-xs text-slate-500 mt-0.5">
+            {isTe
+              ? 'విజిట్ ఛార్జీలు, అంచనాలు & కస్టమర్ బాధ్యతలు'
+              : 'Inspection fee, repair estimates & liability notice'}
           </p>
         </div>
       </div>
 
-      <div className="space-y-3">
-        <div className="p-3.5 rounded-2xl bg-white/95 border border-amber-200/75 space-y-1 shadow-2xs">
-          <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-            <span>1. {t.techPlatformRoleTitle}</span>
-          </p>
-          {lang === 'te' && (
-            <p className="text-xs text-slate-800 leading-relaxed">
-              {t.techPlatformRoleTe}
-            </p>
-          )}
-          <p className="text-xs text-slate-600 leading-relaxed">
-            {t.techPlatformRoleEn}
-          </p>
-        </div>
+      <ul className="space-y-2.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+        {items.map((text, idx) => (
+          <li key={idx} className="flex items-start gap-2.5">
+            <span className="font-mono text-[11px] font-bold text-slate-400 tabular-nums mt-0.5 shrink-0">
+              0{idx + 1}.
+            </span>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
 
-        <div className="p-3.5 rounded-2xl bg-white/95 border border-amber-200/75 space-y-1 shadow-2xs">
-          <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-            <span>2. {t.techCustomerLiabilityTitle}</span>
-          </p>
-          {lang === 'te' && (
-            <p className="text-xs text-slate-800 leading-relaxed">
-              {t.techCustomerLiabilityTe}
-            </p>
-          )}
-          <p className="text-xs text-slate-600 leading-relaxed">
-            {t.techCustomerLiabilityEn}
-          </p>
-        </div>
+      <div className="pt-3 border-t border-slate-100 flex items-start gap-2 text-xs text-slate-600">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <span>
+          {isTe
+            ? 'అధికారిక బిల్లు లేదా UPI చెల్లింపును ధృవీకరించుకున్న తర్వాతే చెల్లింపు చేయండి.'
+            : 'Always confirm the final service quote before approving additional repair work.'}
+        </span>
       </div>
     </section>
   );

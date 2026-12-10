@@ -1,234 +1,195 @@
 import { useEffect, useRef } from 'react';
-import L from 'leaflet';
-import { MapPin, Navigation } from 'lucide-react';
-import { Language } from '../types';
-import { buildGoogleMapsDirectionsUrl } from '../utils/geo';
+import { ExternalLink } from 'lucide-react';
+import type { Language } from '../types';
+import {
+  buildGoogleMapsDirectionsUrl,
+  resolveHyderabadCoords,
+} from '../utils/geo';
 
-interface Coord {
-  lat: number;
-  lng: number;
+interface LeafletMapLike {
+  remove: () => void;
+  fitBounds: (
+    bounds: Array<[number, number]>,
+    options?: { padding?: [number, number]; maxZoom?: number }
+  ) => void;
 }
 
 interface PartnerOrderRouteMapProps {
-  pickupCoord: Coord;
-  dropCoord: Coord;
-  pickupLabel: string;
-  dropLabel: string;
-  riderCoord?: Coord | null;
   lang: Language;
-  orderNumber: number;
-}
-
-function createOrderPinIcon(type: 'pickup' | 'drop'): L.DivIcon {
-  const isPickup = type === 'pickup';
-  const bg = isPickup ? '#059669' : '#DC2626';
-  const ring = isPickup ? 'rgba(5,150,105,0.28)' : 'rgba(220,38,38,0.28)';
-  const label = isPickup ? 'P' : 'D';
-  return L.divIcon({
-    className: `sspart-partner-${type}-pin`,
-    html: `<div style="width:24px;height:24px;border-radius:9999px;background:${bg};color:#ffffff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;box-shadow:0 0 0 4px ${ring},0 3px 8px rgba(15,23,42,0.35);">${label}</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-    popupAnchor: [0, -14],
-  });
-}
-
-function createPartnerRiderIcon(): L.DivIcon {
-  return L.divIcon({
-    className: 'sspart-partner-live-rider',
-    html: `<div style="width:32px;height:32px;border-radius:9999px;background:#2563EB;color:#ffffff;border:2px solid #ffffff;box-shadow:0 0 0 4px rgba(37,99,235,0.28),0 4px 12px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg></div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-  });
+  pickupLocality: string;
+  dropLocality: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  dropLat?: number;
+  dropLng?: number;
+  riderCoords: { lat: number; lng: number } | null;
 }
 
 export function PartnerOrderRouteMap({
-  pickupCoord,
-  dropCoord,
-  pickupLabel,
-  dropLabel,
-  riderCoord,
   lang,
-  orderNumber,
+  pickupLocality,
+  dropLocality,
+  pickupLat,
+  pickupLng,
+  dropLat,
+  dropLng,
+  riderCoords,
 }: PartnerOrderRouteMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const pickupMarkerRef = useRef<L.Marker | null>(null);
-  const dropMarkerRef = useRef<L.Marker | null>(null);
-  const riderMarkerRef = useRef<L.Marker | null>(null);
-  const lineRef = useRef<L.Polyline | null>(null);
+  const mapRef = useRef<LeafletMapLike | null>(null);
+
+  const pickup =
+    typeof pickupLat === 'number' && typeof pickupLng === 'number'
+      ? { lat: pickupLat, lng: pickupLng }
+      : resolveHyderabadCoords(pickupLocality);
+
+  const drop =
+    typeof dropLat === 'number' && typeof dropLng === 'number'
+      ? { lat: dropLat, lng: dropLng }
+      : resolveHyderabadCoords(dropLocality);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || mapRef.current) return;
+    const container = containerRef.current;
+    const L = (
+      window as Window & {
+        L?: {
+          map: (el: HTMLElement, opts?: Record<string, unknown>) => LeafletMapLike;
+          tileLayer: (
+            url: string,
+            opts?: Record<string, unknown>
+          ) => { addTo: (map: LeafletMapLike) => void };
+          circleMarker: (
+            latlng: [number, number],
+            opts?: Record<string, unknown>
+          ) => {
+            addTo: (map: LeafletMapLike) => {
+              bindTooltip: (text: string) => void;
+            };
+          };
+          polyline: (
+            pts: Array<[number, number]>,
+            opts?: Record<string, unknown>
+          ) => { addTo: (map: LeafletMapLike) => void };
+        };
+      }
+    ).L;
 
-    const map = L.map(el, {
-      center: [pickupCoord.lat, pickupCoord.lng],
-      zoom: 13,
+    if (!container || !L) return;
+
+    if (mapRef.current) {
+      mapRef.current.remove();
+      mapRef.current = null;
+    }
+
+    const map = L.map(container, {
       zoomControl: true,
+      attributionControl: false,
+      scrollWheelZoom: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
+      maxZoom: 18,
     }).addTo(map);
 
-    mapRef.current = map;
-
-    const invalidate = () => {
-      map.invalidateSize();
-    };
-    const resizeObserver = new ResizeObserver(invalidate);
-    resizeObserver.observe(el);
-    const t1 = window.setTimeout(invalidate, 80);
-    const t2 = window.setTimeout(invalidate, 280);
-    const t3 = window.setTimeout(invalidate, 600);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      map.remove();
-      mapRef.current = null;
-      pickupMarkerRef.current = null;
-      dropMarkerRef.current = null;
-      riderMarkerRef.current = null;
-      lineRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderNumber]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const buildPopupEl = (prefix: string, label: string) => {
-      const container = document.createElement('div');
-      const strong = document.createElement('strong');
-      strong.textContent = `${prefix}: `;
-      container.appendChild(strong);
-      container.appendChild(document.createTextNode(label));
-      return container;
-    };
-
-    const pickupPrefix = lang === 'te' ? 'పికప్' : 'Pickup';
-    const dropPrefix = lang === 'te' ? 'డ్రాప్' : 'Drop';
-
-    if (!pickupMarkerRef.current) {
-      pickupMarkerRef.current = L.marker([pickupCoord.lat, pickupCoord.lng], {
-        icon: createOrderPinIcon('pickup'),
-      })
-        .bindPopup(buildPopupEl(pickupPrefix, pickupLabel))
-        .addTo(map);
-    } else {
-      pickupMarkerRef.current
-        .setLatLng([pickupCoord.lat, pickupCoord.lng])
-        .setPopupContent(buildPopupEl(pickupPrefix, pickupLabel));
-    }
-
-    if (!dropMarkerRef.current) {
-      dropMarkerRef.current = L.marker([dropCoord.lat, dropCoord.lng], {
-        icon: createOrderPinIcon('drop'),
-      })
-        .bindPopup(buildPopupEl(dropPrefix, dropLabel))
-        .addTo(map);
-    } else {
-      dropMarkerRef.current
-        .setLatLng([dropCoord.lat, dropCoord.lng])
-        .setPopupContent(buildPopupEl(dropPrefix, dropLabel));
-    }
-
-    if (riderCoord) {
-      if (!riderMarkerRef.current) {
-        riderMarkerRef.current = L.marker([riderCoord.lat, riderCoord.lng], {
-          icon: createPartnerRiderIcon(),
-          zIndexOffset: 500,
-        })
-          .bindPopup(lang === 'te' ? 'మీ ప్రస్తుత లొకేషన్' : 'Your Live Location')
-          .addTo(map);
-      } else {
-        riderMarkerRef.current.setLatLng([riderCoord.lat, riderCoord.lng]);
-      }
-    } else if (riderMarkerRef.current) {
-      riderMarkerRef.current.remove();
-      riderMarkerRef.current = null;
-    }
-
-    if (lineRef.current) {
-      lineRef.current.remove();
-      lineRef.current = null;
-    }
-
-    const points: L.LatLngExpression[] = [
-      ...(riderCoord
-        ? [[riderCoord.lat, riderCoord.lng] as L.LatLngExpression]
-        : []),
-      [pickupCoord.lat, pickupCoord.lng],
-      [dropCoord.lat, dropCoord.lng],
+    const points: Array<[number, number]> = [
+      [pickup.lat, pickup.lng],
+      [drop.lat, drop.lng],
     ];
 
-    lineRef.current = L.polyline(points, {
-      color: '#1D6FB8',
-      weight: 4,
-      opacity: 0.85,
-      dashArray: '6 6',
-    }).addTo(map);
+    if (riderCoords) {
+      points.unshift([riderCoords.lat, riderCoords.lng]);
+      L.polyline(
+        [
+          [riderCoords.lat, riderCoords.lng],
+          [pickup.lat, pickup.lng],
+        ],
+        { color: '#1D6FB8', weight: 3, dashArray: '6 6' }
+      ).addTo(map);
 
-    map.invalidateSize();
-    const bounds = L.latLngBounds(points);
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      L.circleMarker([riderCoords.lat, riderCoords.lng], {
+        radius: 8,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#1D6FB8',
+        fillOpacity: 1,
+      })
+        .addTo(map)
+        .bindTooltip(lang === 'te' ? 'మీరు (Rider)' : 'Rider');
     }
-  }, [pickupCoord, dropCoord, pickupLabel, dropLabel, riderCoord, lang]);
 
-  const googleMapsNavUrl = riderCoord
-    ? buildGoogleMapsDirectionsUrl(riderCoord, dropCoord, [pickupCoord])
-    : buildGoogleMapsDirectionsUrl(pickupCoord, dropCoord);
+    L.polyline(
+      [
+        [pickup.lat, pickup.lng],
+        [drop.lat, drop.lng],
+      ],
+      { color: '#EA580C', weight: 4 }
+    ).addTo(map);
+
+    L.circleMarker([pickup.lat, pickup.lng], {
+      radius: 8,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#059669',
+      fillOpacity: 1,
+    })
+      .addTo(map)
+      .bindTooltip(`${lang === 'te' ? 'పికప్' : 'Pickup'}: ${pickupLocality}`);
+
+    L.circleMarker([drop.lat, drop.lng], {
+      radius: 8,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#EA580C',
+      fillOpacity: 1,
+    })
+      .addTo(map)
+      .bindTooltip(`${lang === 'te' ? 'డ్రాప్' : 'Drop'}: ${dropLocality}`);
+
+    map.fitBounds(points, { padding: [28, 28], maxZoom: 14 });
+    mapRef.current = map;
+
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, [
+    pickup.lat,
+    pickup.lng,
+    drop.lat,
+    drop.lng,
+    riderCoords?.lat,
+    riderCoords?.lng,
+    pickupLocality,
+    dropLocality,
+    lang,
+  ]);
+
+  const gmapsUrl = buildGoogleMapsDirectionsUrl(
+    riderCoords ?? pickup,
+    drop,
+    [pickup]
+  );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="font-bold text-slate-800 inline-flex items-center gap-1.5">
-          <Navigation className="w-3.5 h-3.5 text-[#1D6FB8]" />
-          <span>
-            {lang === 'te'
-              ? 'పికప్ & డ్రాప్ రూట్ మ్యాప్'
-              : 'Pickup & Drop Route Map'}
-          </span>
+    <div className="space-y-2">
+      <div className="h-44 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+        <div ref={containerRef} className="w-full h-full z-10" />
+      </div>
+      <a
+        href={gmapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+      >
+        <span>
+          {lang === 'te'
+            ? 'Google Maps నావిగేషన్ తెరవండి'
+            : 'Navigate in Google Maps'}
         </span>
-        <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold text-slate-600">
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
-            {lang === 'te' ? 'పికప్' : 'Pickup'}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block" />
-            {lang === 'te' ? 'డ్రాప్' : 'Drop'}
-          </span>
-          {riderCoord && (
-            <span className="inline-flex items-center gap-1 text-[#2563EB]">
-              <MapPin className="w-3 h-3" />
-              {lang === 'te' ? 'మీరు' : 'You'}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="w-full h-48 sm:h-52 bg-slate-100 relative isolate z-0">
-        <div ref={containerRef} className="w-full h-full" />
-        <div className="pointer-events-none absolute bottom-5 right-2.5 z-[450]">
-          <a
-            href={googleMapsNavUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pointer-events-auto min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1D6FB8] hover:bg-[#1557b0] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_8px_20px_-4px_rgba(29,111,184,0.7)] ring-2 ring-white/90 transition-all cursor-pointer tap-spring whitespace-nowrap"
-          >
-            <span aria-hidden="true">🧭</span>
-            <span>Navigate in Google Maps</span>
-          </a>
-        </div>
-      </div>
+        <ExternalLink className="w-3.5 h-3.5" />
+      </a>
     </div>
   );
 }

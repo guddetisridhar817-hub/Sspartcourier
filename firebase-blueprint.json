@@ -121,7 +121,7 @@
         "status": {
           "type": "string",
           "description": "Lifecycle status of the booking.",
-          "enum": ["pending", "accepted", "completed", "cancelled"],
+          "enum": ["pending", "searching_rider", "accepted", "picked_up", "delivered", "completed", "cancelled"],
           "maxLength": 20
         },
         "createdAtLabel": {
@@ -385,7 +385,7 @@
         "status": {
           "type": "string",
           "description": "Lifecycle status of the courier dispatch.",
-          "enum": ["pending", "accepted", "completed", "cancelled"],
+          "enum": ["pending", "searching_rider", "accepted", "picked_up", "delivered", "completed", "cancelled"],
           "maxLength": 20
         },
         "createdAtLabel": {

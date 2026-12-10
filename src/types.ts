@@ -1,30 +1,17 @@
 export type Language = 'te' | 'en';
 
-export type ViewType =
-  | 'customer'
-  | 'technicians'
-  | 'my-bookings'
-  | 'profile'
-  | 'partner'
-  | 'admin'
-  | 'login';
-
 export type ServiceCategory = 'service' | 'courier';
 
 export type CourierDeliveryMode = 'SpotDelivery' | 'Courier' | 'SameDayDelivery';
 
-export type BookingStatus = 'pending' | 'accepted' | 'completed' | 'cancelled';
-
-export interface ServiceItem {
-  id: string;
-  te: string;
-  en: string;
-  descTe: string;
-  descEn: string;
-  etaTe: string;
-  etaEn: string;
-  type: ServiceCategory;
-}
+export type BookingStatus =
+  | 'pending'
+  | 'searching_rider'
+  | 'accepted'
+  | 'picked_up'
+  | 'delivered'
+  | 'completed'
+  | 'cancelled';
 
 export interface Booking {
   id: number;
@@ -38,6 +25,8 @@ export interface Booking {
   address: string;
   pickupLocality?: string;
   dropLocality?: string;
+  pickupAddress?: string;
+  dropAddress?: string;
   pickupLat?: number;
   pickupLng?: number;
   dropLat?: number;
@@ -57,11 +46,8 @@ export interface Booking {
   acceptedByName?: string;
   acceptedByPhone?: string;
   acceptedByBikeNumber?: string;
-  rating?: number;
-  ratingTags?: string[];
-  ratingComment?: string;
-  ratedAtMs?: number;
   bookingEpoch?: number;
+  sourceCollection?: 'bookings' | 'sspart_bookings';
 }
 
 export interface DeliveryPartner {
@@ -94,6 +80,11 @@ export interface CourierDispatchOrder {
   distanceKm: number;
   estimatedAmount: number;
   itemSummary?: string;
+  customerName?: string;
+  customerPhone?: string;
+  pickupAddress?: string;
+  dropAddress?: string;
+  pickupOtp?: string;
   status: BookingStatus;
   createdAtLabel: string;
   acceptedByUid?: string;
@@ -104,34 +95,3 @@ export interface CourierDispatchOrder {
   createdAtMs?: number;
   bookingEpoch?: number;
 }
-
-export interface SavedAddress {
-  id: string;
-  labelTe: string;
-  labelEn: string;
-  locality: string;
-  details: string;
-}
-
-export interface UserProfile {
-  name: string;
-  phone: string;
-  email?: string;
-  defaultLocality: string;
-}
-
-export interface CustomerRecord {
-  uid: string;
-  name: string;
-  phone: string;
-  email?: string;
-  location: string;
-  pickupAddress: string;
-  lat?: number;
-  lng?: number;
-  source?: 'app_open' | 'gps' | 'login' | 'profile' | 'booking';
-  createdAtLabel?: string;
-  registeredAtMs?: number;
-  lastActiveMs: number;
-}
-

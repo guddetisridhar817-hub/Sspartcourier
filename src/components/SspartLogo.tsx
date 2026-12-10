@@ -8,7 +8,7 @@ interface SspartLogoProps {
 
 export function SspartLogo({
   className = 'w-9 h-9',
-  alt = 'S Spot Courier - sspartcourier.online',
+  alt = 'S Spot Delivery Partner',
 }: SspartLogoProps) {
   return (
     <img

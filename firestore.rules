@@ -154,7 +154,7 @@ service cloud.firestore {
       && data.type in ['service', 'courier']
       && data.status is string
       && data.status.size() <= 20
-      && data.status in ['pending', 'accepted', 'completed', 'cancelled']
+      && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled']
       && data.createdAtLabel is string
       && data.createdAtLabel.size() >= 1
       && data.createdAtLabel.size() <= 60
@@ -309,7 +309,7 @@ service cloud.firestore {
       && (!('itemSummary' in data) || (data.itemSummary is string && data.itemSummary.size() <= 200))
       && data.status is string
       && data.status.size() <= 20
-      && data.status in ['pending', 'accepted', 'completed', 'cancelled']
+      && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled']
       && data.createdAtLabel is string
       && data.createdAtLabel.size() >= 1
       && data.createdAtLabel.size() <= 60
@@ -324,23 +324,28 @@ service cloud.firestore {
     }
 
     function isOperationalStatusUpdateAction() {
-      return existing().status in ['pending', 'accepted']
-        && incoming().status in ['accepted', 'completed', 'cancelled']
+      return existing().status in ['pending', 'searching_rider', 'accepted', 'picked_up']
+        && incoming().status in ['accepted', 'picked_up', 'delivered', 'completed', 'cancelled']
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
 
     function isRateBookingAction() {
-      return existing().status == 'completed'
+      return existing().status in ['completed', 'delivered']
         && !('rating' in existing())
-        && incoming().status == 'completed'
+        && incoming().status == existing().status
         && 'rating' in incoming()
         && incoming().ratedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingTags', 'ratingComment', 'ratedAt', 'updatedAt']);
     }
 
-    function isPartnerAcceptBookingAction() {
+    function isCourierOrDeliveryBooking() {
       return existing().type == 'courier'
-        && existing().status == 'pending'
+        || existing().serviceId in ['courier', 'spot-courier', 'delivery-boy', 'parcel', 'parcel-delivery'];
+    }
+
+    function isPartnerAcceptBookingAction() {
+      return isCourierOrDeliveryBooking()
+        && existing().status in ['pending', 'searching_rider']
         && incoming().status == 'accepted'
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status',
@@ -354,12 +359,22 @@ service cloud.firestore {
         && isApprovedPartnerClaim(incoming());
     }
 
-    function isPartnerCompleteBookingAction() {
-      return existing().type == 'courier'
+    function isPartnerPickupBookingAction() {
+      return isCourierOrDeliveryBooking()
         && existing().status == 'accepted'
         && 'acceptedByUid' in existing()
         && isApprovedPartnerById(existing().acceptedByUid)
-        && incoming().status == 'completed'
+        && incoming().status == 'picked_up'
+        && incoming().acceptedByUid == existing().acceptedByUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isPartnerCompleteBookingAction() {
+      return isCourierOrDeliveryBooking()
+        && existing().status in ['accepted', 'picked_up']
+        && 'acceptedByUid' in existing()
+        && isApprovedPartnerById(existing().acceptedByUid)
+        && incoming().status in ['delivered', 'completed']
         && incoming().acceptedByUid == existing().acceptedByUid
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
     }
@@ -381,7 +396,7 @@ service cloud.firestore {
       allow create: if isValidId(bookingId)
         && isValidBooking(incoming())
         && isValidClientUid(incoming().ownerUid)
-        && incoming().status == 'pending'
+        && incoming().status in ['pending', 'searching_rider']
         && !('acceptedByUid' in incoming())
         && !('acceptedByPartnerId' in incoming())
         && !('acceptedByName' in incoming())
@@ -405,6 +420,7 @@ service cloud.firestore {
           isOperationalStatusUpdateAction()
           || isRateBookingAction()
           || isPartnerAcceptBookingAction()
+          || isPartnerPickupBookingAction()
           || isPartnerCompleteBookingAction()
         );
 
@@ -435,21 +451,27 @@ service cloud.firestore {
         && incoming().name == existing().name
         && incoming().area == existing().area
         && incoming().bikeNumber == existing().bikeNumber
-        && incoming().passwordHash == existing().passwordHash
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
           // Action 1: Customer Care approval / status update
           (
-            incoming().status in ['approved', 'rejected']
+            incoming().passwordHash == existing().passwordHash
+            && incoming().status in ['approved', 'rejected']
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           )
           // Action 2: Approved Delivery Partner live GPS ping & duty online toggle
           || (
-            existing().status in ['approved', 'active']
+            incoming().passwordHash == existing().passwordHash
+            && existing().status in ['approved', 'active']
             && incoming().status == existing().status
             && (!('lastLocationAt' in incoming()) || incoming().lastLocationAt == request.time)
             && incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'lat', 'lng', 'lastLocationAt', 'updatedAt'])
+          )
+          // Action 3: Delivery Partner password reset (all identity & status fields immutable)
+          || (
+            incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'updatedAt'])
           )
         );
 
@@ -466,7 +488,7 @@ service cloud.firestore {
         && isValidCourierDispatch(incoming())
         && incoming().bookingId == dispatchId
         && isValidClientUid(incoming().ownerUid)
-        && incoming().status == 'pending'
+        && incoming().status in ['pending', 'searching_rider']
         && !('acceptedByUid' in incoming())
         && !('acceptedByPartnerId' in incoming())
         && !('acceptedByName' in incoming())
@@ -488,7 +510,7 @@ service cloud.firestore {
         && (
           isOperationalStatusUpdateAction()
           || (
-            existing().status == 'pending'
+            existing().status in ['pending', 'searching_rider']
             && incoming().status == 'accepted'
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status',
@@ -506,11 +528,21 @@ service cloud.firestore {
             existing().status == 'accepted'
             && 'acceptedByUid' in existing()
             && isApprovedPartnerById(existing().acceptedByUid)
-            && incoming().status == 'completed'
+            && incoming().status == 'picked_up'
             && incoming().acceptedByUid == existing().acceptedByUid
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
             && existsAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId))
-            && getAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId)).data.status == 'completed'
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId)).data.status == 'picked_up'
+          )
+          || (
+            existing().status in ['accepted', 'picked_up']
+            && 'acceptedByUid' in existing()
+            && isApprovedPartnerById(existing().acceptedByUid)
+            && incoming().status in ['delivered', 'completed']
+            && incoming().acceptedByUid == existing().acceptedByUid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId))
+            && getAfter(/databases/$(database)/documents/sspart_bookings/$(incoming().bookingId)).data.status in ['delivered', 'completed']
           )
         );
 

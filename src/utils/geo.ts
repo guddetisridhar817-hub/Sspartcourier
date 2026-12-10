@@ -76,10 +76,6 @@ export function resolveHyderabadCoords(text?: string): {
   return HYDERABAD_CENTER;
 }
 
-export function generateFourDigitOtp(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
-
 export function buildGoogleMapsDirectionsUrl(
   origin: { lat: number; lng: number } | string | null | undefined,
   destination: { lat: number; lng: number } | string,
